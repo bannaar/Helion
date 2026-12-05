@@ -1,5 +1,26 @@
 # Helion project state
 
+## Main consolidation accepted · 2026-12-05
+
+NEXUS-MERGE-001 merged approved head `7a7232dcda54ccbbf930609be3613859e106de5b`
+through [PR #7](https://github.com/bannaar/Helion/pull/7), producing main commit
+`b3d5233f2ab6c272cc8f292dd56210c353752cd8`. Its tree matches all 463 reviewed manifest files.
+[Main CI run 95](https://github.com/bannaar/Helion/actions/runs/47569201854) passed
+47 native tests, 32 sanitizer tests and packaging. Existing remote branches and
+original private history/recovery remain preserved. See [Nexus execution](development/NEXUS_EXECUTION.md).
+
+The six-file documentation update is local pending publication review. Next work
+is HELION core readiness: repository/documentation synchronization, EliteBook
+development tools and agent continuity, conditional Compaq read-only preflight,
+optimization planning and TEST server preparation. **Commander is deferred, not
+completed, and excluded from current Nexus acceptance.** Preserve local repair
+`2d6d598` and its tests/docs/evidence; stop Android tooling/downloads, APK/device
+work and Commander publication. Native companion protocol functionality remains
+unchanged. First Light and Shakedown execution
+remain gated; G1–G12 and Batch 15/16 are proposals. Native accepted release remains
+0.2.2 at `3a517042`; no package identity or physical acceptance is redefined.
+Earlier status sections below are retained dated provenance, superseded here.
+
 ## Current checkpoint: Operation Nexus v1.2 · 2026-12-05
 
 Batch 14 M0–M9 and G0/G0-R/G0-R1/G0-C are complete. The sanitized equivalent

@@ -1,5 +1,34 @@
 # Alpha readiness and launcher bridge
 
+## Main source readiness checkpoint · 2026-12-05
+
+The normal PR #7 merge is main `b3d5233f2ab6c272cc8f292dd56210c353752cd8`. A fresh clone matches
+all 463 approved files; [run 95](https://github.com/bannaar/Helion/actions/runs/47569201854)
+passed 47 native tests, 32 sanitizer tests and packaging. This verifies the
+published source checkpoint, not host installation or physical compatibility.
+See [Nexus execution](NEXUS_EXECUTION.md) and the [current handoff](CURRENT_DEVELOPMENT_HANDOFF.md).
+
+The local six-file documentation follow-up awaits publication review. PROVING
+read-only preflight remains conditional on the owner-confirmed working SSH alias.
+Verify its current OS, architecture, storage and runtime libraries after hardware
+replacement; do not reuse old host assumptions. No service/network configuration,
+credential provisioning or operational installation is authorized. First Light
+and Shakedown remain separate gates.
+
+## Current Nexus core readiness checklist
+
+| Requirement | Current checkpoint |
+| --- | --- |
+| Main integration and CI | Complete: normal merge `b3d5233`, run 95 passed. |
+| Repository/documentation synchronization | Main manifest verified; six-file local follow-up awaits publication review. |
+| EliteBook tools and agent continuity | Core native toolchain verified; pinned Gemini, then Antigravity, then OpenCode reserve plan prepared; installations need approval. |
+| Compaq access and preflight | Await owner-confirmed working SSH alias; observe current OS/storage/runtime after replacement. |
+| Optimization and TEST server preparation | Planning only until observed host facts support a reviewed scope; no operational activation. |
+| Commander | **Deferred, not completed and excluded from Nexus acceptance.** Preserve repair/evidence; stop Android/download/device/publication work. |
+
+Existing native companion protocol functionality stays intact. Commander may be
+resumed later only under a new owner scope. Earlier overlays below are dated provenance.
+
 ## Nexus readiness overlay · 2026-12-05
 
 Nexus v1.2 authorizes FORGE review and conditional read-only PROVING preflight

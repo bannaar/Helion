@@ -1,5 +1,26 @@
 # HELION roadmap
 
+## Nexus main gate complete · 2026-12-05
+
+NEXUS-MERGE-001 produced main `b3d5233f2ab6c272cc8f292dd56210c353752cd8` by normal merge of PR #7.
+Main CI run 95 passed native build/tests, sanitizer tests and packaging; a fresh
+clone matches the approved tree. See [Nexus execution](NEXUS_EXECUTION.md).
+
+| Next gate | Status / required authorization |
+| --- | --- |
+| Documentation follow-up | Six-file local branch; exact diff and publication remain for owner review. |
+| FORGE agent readiness | Pinned Gemini CLI plan first, Antigravity second, OpenCode reserve; no installation or activation yet. |
+| PROVING preflight | Conditional read-only observations after owner-confirmed SSH alias; no install or service/network change. |
+| Commander | **Deferred, not completed; outside current Nexus acceptance.** Preserve repair `2d6d598` and evidence; stop repair/downloads, Android/device work and publication until later owner resumption. Native companion code remains. |
+| First Light / Shakedown | Separate explicit operational assignments after readiness acceptance. |
+| G1–G12 / Batch 15–16 | Future engineering proposals; no gameplay work started. |
+
+Current engineering goal is HELION core synchronization and documentation,
+EliteBook tools/agent continuity, and Compaq remote access, optimization planning
+and TEST server preparation. Commander is excluded from this acceptance scope.
+Alpha Readiness remains the operational envelope. The dated overlays below retain
+prior sequencing/provenance; this section supersedes their synchronization status.
+
 ## Nexus and operational gates · 2026-12-05
 
 This section supersedes earlier synchronization/authorization status, retaining the

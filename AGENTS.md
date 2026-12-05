@@ -6,6 +6,23 @@ reference. Do not create a competing runtime, database or game authority.
 The [original App Builder instructions](docs/history/AGENTS_GROK_APP_BUILDER_2026.md)
 are preserved for historical browser work and do not control native engineering.
 
+## Current Nexus checkpoint · 2026-12-05
+
+NEXUS-MERGE-001 merged [PR #7](https://github.com/bannaar/Helion/pull/7) with a
+normal merge commit, `b3d5233f2ab6c272cc8f292dd56210c353752cd8`. Main CI run 95 passed. The owner
+now authorizes the local six-file documentation follow-up and readiness planning;
+its publication needs separate review. Read the [current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md)
+and [Nexus record](docs/development/NEXUS_EXECUTION.md) for evidence and next gates.
+No tool installation/agent activation, operational TEST service or First Light
+execution is implied. PROVING read-only preflight still needs the owner-confirmed
+working SSH alias. Preserve the hierarchy and technical invariants below.
+
+Owner scope update: **Commander is deferred, not completed**, and is outside
+current Nexus acceptance. Stop its repair, Android tooling/dependency downloads,
+APK/device testing and publication. Preserve its repository, `2d6d598`, tests,
+documentation and recovery evidence. Existing native companion protocol code
+and server behavior remain intact; this deferral authorizes no removals.
+
 ## Read before work
 
 1. Latest explicit owner authorization and [current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md): scope and stop boundary.
@@ -39,14 +56,19 @@ Do not claim historical tests as fresh or local tests as physical acceptance.
 ## Validation and current boundary
 
 Follow `CMakeLists.txt`, `.github/workflows/native.yml` and
-[release/deployment](docs/release-deployment.md). Native Debug tests use
-`cmake -S . -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Debug`,
-`cmake --build build-native --parallel 2` and
+[release/deployment](docs/release-deployment.md). Native Debug builds use
+`cmake -S . -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Debug` and
+`cmake --build build-native --parallel 2`. With FORGE's verified working display,
+run `ctest --test-dir build-native --output-on-failure`. Headless CI instead uses
 `HELION_HEADLESS_SOFTWARE_GL=1 xvfb-run -a ctest --test-dir build-native --output-on-failure`.
+Xvfb is not installed on FORGE; do not install it or claim a headless result
+without authorization. Record the actual display/renderer used.
 Use a separate server-only build with `-DHELION_BUILD_CLIENT=OFF
 -DHELION_SANITIZERS=ON`, then `ASAN_OPTIONS=detect_leaks=1 ctest` in that build.
 Run applicable security, packaging and installation checks in disposable isolated
 state; do not point tests at operational TEST or Production state.
+
+## Historical pre-merge authorization record
 
 NEXUS-PUB-001 authorized only public commit `14f5db77d1b1dac5b59d2ad787807c5a234c3d0f`
 on `nexus/public-sync-v1.1`; it does not authorize later publication. Nexus v1.2

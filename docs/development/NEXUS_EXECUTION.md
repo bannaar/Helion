@@ -1,5 +1,52 @@
 # Operation Nexus execution and review record
 
+## NEXUS-MERGE-001 main acceptance · 2026-12-05
+
+Immediately before merging [PR #7](https://github.com/bannaar/Helion/pull/7), the
+approved head `7a7232dcda54ccbbf930609be3613859e106de5b` and main
+`41b21607db7179cf24b73c17c2d742df3febd1e6` matched the owner's authorization.
+All four PUB002 checks remained successful; there were no reviews, comments or
+unresolved threads. Automatic branch deletion was disabled. The API used normal
+merge with the exact expected head, preserving both public histories.
+
+Result: **`b3d5233f2ab6c272cc8f292dd56210c353752cd8`**, parents `41b2160` and `7a7232d`, tree
+`28a5b623a74ec22267f36291e983c85f4683bc5d`. The commit and fresh main clone match
+all 463 files in the reviewed publication manifest. Only main moved; all 12
+existing remote branches remain. Original private refs/stashes/worktrees and
+sealed recovery evidence are intact. No private recovery/runtime content was uploaded.
+
+[Main run 95](https://github.com/bannaar/Helion/actions/runs/47569201854) passed
+build-test job `145827878191` (47 tests plus TGZ/DEB packaging) and sanitizers job
+`145827877959` (32 tests). Both job logs checked out the exact resulting main
+commit, and every step succeeded. These are 79 fresh hosted invocations, separate
+from PUB002 [push 93](https://github.com/bannaar/Helion/actions/runs/47566399833)
+and [PR 94](https://github.com/bannaar/Helion/actions/runs/47566469302), each with
+47+32 tests. Historical run 92 remains failed evidence at its original revision.
+
+No new native runtime source, version, protocol, persistence format or accepted
+release identity is introduced. Existing accepted 0.2.2 binaries still identify
+`3a517042e03546cc202740dcf2b6fa59fce696bd`; main/source documentation commits
+and CI-generated packages are distinct provenance.
+
+The authorized next checkpoint is a local six-file documentation reconciliation
+for publication review, plus HELION core workstation/agent continuity and Compaq
+access, optimization planning and TEST server preparation. PROVING awaits the
+verified SSH alias and fresh read-only hardware/OS/storage/runtime observations.
+No First Light, operational service activation, Production, branch deletion or
+gameplay expansion is authorized.
+
+Owner scope update: **Commander is deferred, not completed**, and removed from
+current Nexus acceptance. Preserve the unchanged local repository/repair
+`2d6d598`, tests, documentation and recovery evidence. The earlier completed
+28-test exact-dependency JVM run and synthetic native PROFILE/wrong-SAN smoke
+remain evidence, not Android completion. Additional negative-case experiments
+are incomplete and their failures/diagnostics are retained privately for later
+review. Stop further Commander repair, dependency downloads, Android tooling,
+APK/device testing and publication. Deferral does not remove or disable any
+existing native companion protocol/server functionality.
+The earlier sections below are preserved historical Nexus records; their pending
+publication/main/CI statements are superseded by this acceptance section.
+
 ## Scope and identity · 2026-12-05
 
 NEXUS-PUB-001 authorized exactly commit

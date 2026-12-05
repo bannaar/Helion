@@ -1,5 +1,45 @@
 # HELION current development handoff
 
+## Current gate: documentation review and readiness · 2026-12-05
+
+NEXUS-MERGE-001 completed the normal merge of [PR #7](https://github.com/bannaar/Helion/pull/7).
+Main is `b3d5233f2ab6c272cc8f292dd56210c353752cd8`, with parents `41b2160` and approved `7a7232d`.
+Main CI run 95 passed both native jobs, including 47 tests, 32 ASan/UBSan tests
+and packaging. The fresh clone matches all 463 approved files. Original private
+refs, stashes, worktrees and accepted release evidence are preserved; no remote
+branch was deleted. Full receipts are summarized in [Nexus execution](NEXUS_EXECUTION.md).
+
+This six-file documentation follow-up is an isolated local checkpoint for owner
+publication review. No further push, merge, tag, licensing/visibility change,
+agent installation/activation or operational HELION service is authorized by it.
+Alpha Readiness remains the operational envelope. PROVING preflight is read-only
+and waits for the owner's confirmed working SSH alias; replacement hardware must
+be observed anew. First Light, Shakedown execution, Batch 15/16 and G1–G12 remain gated.
+
+## Active goal: HELION core Nexus readiness
+
+Continue main/CI verification, repository synchronization and documentation
+reconciliation, EliteBook development tools and shared agent continuity, and
+Compaq access, optimization planning and TEST server preparation. Compaq remote
+preflight still waits for the owner's confirmed working alias. Operational
+changes and First Light retain their separate approval boundaries.
+
+## Deferred Commander checkpoint
+
+**Commander is deferred, not completed, and is not a current Nexus acceptance
+gate.** Preserve its repository and local repair `2d6d598`, tests, documentation
+and recovery evidence. Prior exact-dependency JVM tests and the completed
+synthetic native TLS PROFILE/wrong-SAN smoke remain recorded evidence; they do
+not establish Android build/device completion. Additional negative-case JVM
+experiments are incomplete and retained for later review. Android/CA onboarding,
+APK/device validation and publication are future work requiring a later owner
+resumption. Stop further Commander work and dependency downloads now. Preserve
+all existing native companion protocol/server functionality without removal.
+
+Codex stays primary; pinned Gemini CLI installation planning comes first, then
+Antigravity, with OpenCode reserve. No secondary agent was activated.
+Earlier sections below preserve prior checkpoint status, not current authorization.
+
 ## Operation Nexus v1.2 · 2026-12-05
 
 NEXUS-PUB-001 published the exact sanitized checkpoint

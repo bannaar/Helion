@@ -1,4 +1,6 @@
 #include "client/render.h"
+#include "client/presentation.h"
+#include "shared/organizations.h"
 #include <SDL2/SDL_opengl.h>
 #include <algorithm>
 #include <array>
@@ -10,7 +12,7 @@ namespace {
 struct Color { float r, g, b; };
 constexpr Color ink{0.025f, 0.042f, 0.064f}, panel{0.047f, 0.075f, 0.105f},
   line{0.14f, 0.23f, 0.28f}, white{0.83f, 0.89f, 0.9f}, muted{0.42f, 0.57f, 0.61f},
-  teal{0.25f, 0.88f, 0.76f}, amber{1.0f, 0.67f, 0.29f};
+  teal{0.25f, 0.88f, 0.76f}, amber{1.0f, 0.67f, 0.29f}, hostileColor{1.0f, 0.32f, 0.32f};
 void color(Color c) { glColor3f(c.r, c.g, c.b); }
 void rect(float x, float y, float w, float h, Color c) {
   color(c); glBegin(GL_QUADS);
@@ -123,34 +125,7 @@ void shipAsset(const View& v) {
 } // namespace
 
 std::string redactCommand(const std::string& command) {
-  std::string result = command;
-  std::string normalized=command;
-  std::transform(normalized.begin(),normalized.end(),normalized.begin(),[](unsigned char c){return std::toupper(c);});
-  const auto start=normalized.find_first_not_of(" /\t");
-  if (start==std::string::npos) return result;
-  const auto end=normalized.find_first_of(" \t",start);
-  const auto verb=normalized.substr(start,end-start);
-  if (verb=="COMPANION") {
-    const auto actionStart=normalized.find_first_not_of(" \t",end);
-    if (actionStart==std::string::npos) return result;
-    const auto actionEnd=normalized.find_first_of(" \t",actionStart);
-    const auto action=normalized.substr(actionStart,actionEnd-actionStart);
-    if (action!="AUTH") return result;
-    const auto tokenStart=normalized.find_first_not_of(" \t",actionEnd);
-    if (tokenStart==std::string::npos) return result;
-    const auto tokenEnd=normalized.find_first_of(" \t",tokenStart);
-    result.replace(tokenStart,tokenEnd==std::string::npos ? result.size()-tokenStart : tokenEnd-tokenStart,"********");
-    return result;
-  }
-  if (verb!="LOGIN" && verb!="CREATE") return result;
-  auto user=normalized.find_first_not_of(" \t",end);
-  if (user==std::string::npos) return result;
-  auto userEnd=normalized.find_first_of(" \t",user);
-  auto pass=normalized.find_first_not_of(" \t",userEnd);
-  if (pass==std::string::npos) return result;
-  auto passEnd=normalized.find_first_of(" \t",pass);
-  result.replace(pass,passEnd==std::string::npos ? result.size()-pass : passEnd-pass,"********");
-  return result;
+  return maskedCommand(command);
 }
 
 void render(int width, int height, const View& v) {
@@ -188,7 +163,11 @@ void render(int width, int height, const View& v) {
   }
   shipAsset(v);
   for (const auto& contact : v.contacts) {
-    if (contact.id == "HAULER-7") {
+    if (contact.hostile) {
+      ring(contact.x, contact.y, contact.id == v.targetId ? 23 : 18, hostileColor, 6);
+      triangle(contact.x, contact.y + 14, contact.x - 9, contact.y - 8,
+               contact.x + 9, contact.y - 8, hostileColor);
+    } else if (contact.id == "HAULER-7") {
       ring(contact.x, contact.y, 18, amber, 6);
       triangle(contact.x, contact.y + 14, contact.x - 9, contact.y - 8,
                contact.x + 9, contact.y - 8, amber);
@@ -206,19 +185,33 @@ void render(int width, int height, const View& v) {
   text(24,18,"HELION",white,3); text(24,48,"KEPLER REACH / MINING SECTOR",muted,1.5f);
   text(400,20,v.connected ? (v.authenticated ? "COMMAND LINK / ONLINE" : "COMMAND LINK / SIGN IN") : "COMMAND LINK / OFFLINE",
        v.connected ? teal : amber,1.5f);
-  text(400,46,"SIDEWINDER / "+std::string(v.ship.docked ? "DOCKED" : "FREE FLIGHT"),white,1.5f);
+  text(400,46,v.ui.activeHullName+" / "+std::string(v.ship.docked ? "DOCKED" : "FREE FLIGHT"),white,1.5f);
+  const auto kepler = v.reputation.find("authority.kepler");
+  const auto orion = v.reputation.find("corp.orion");
+  const auto redWake = v.reputation.find("criminal.red_wake");
+  text(400,62,"KEPLER "+std::string(kepler == v.reputation.end() ? "NEUTRAL" : helion::organizations::standingLabel(kepler->second))+
+       " / ORION "+std::string(orion == v.reputation.end() ? "NEUTRAL" : helion::organizations::standingLabel(orion->second))+
+       " / RED WAKE "+std::string(redWake == v.reputation.end() ? "NEUTRAL" : helion::organizations::standingLabel(redWake->second)), muted, 1.1f);
   text(758,18,std::to_string(v.credits)+" CR",amber,2);
   text(758,46,std::to_string(v.experience)+" XP",muted,1.5f);
   rect(20,92,254,107,panel); text(34,106,"FLIGHT CONTRACT",teal,1.5f);
   text(34,132,v.ship.docked ? "01 / LAUNCH FROM KEPLER" : v.ship.cargo==0 ? "02 / EXTRACT ORE" : "03 / RETURN AND SELL",white,1.5f);
   text(34,155,"ORE VALUE / 60 CR PER UNIT",muted,1.5f);
-  text(34,178,"B BUY FOOD / CONSOLE MARKET",amber,1.5f);
+  const int displayedFuel=std::max(0,static_cast<int>(std::ceil(v.ship.fuel)));
+  const int displayedMaxFuel=std::max(1,static_cast<int>(std::ceil(v.ship.maxFuel)));
+  text(34,178,"FUEL / "+std::to_string(displayedFuel)+" OF "+std::to_string(displayedMaxFuel),
+       v.ship.fuel < v.ship.maxFuel*0.2 ? amber : muted,1.5f);
   // Sector radar and a station vector always remain visible when flying away.
   if (v.showTelemetry) rect(788,92,152,152,panel);
   if (v.showTelemetry) text(800,103,"SECTOR SCAN",muted,1.5f);
   if (v.showTelemetry) ring(864,180,49,line);
   if (v.showTelemetry) rect(861,177,6,6,amber);
   if (v.showTelemetry) for(const auto& r:flight::kRocks) rect(863+static_cast<float>(r.x)*0.1f,179-static_cast<float>(r.y)*0.1f,3,3,muted);
+  if (v.showTelemetry) for(const auto& contact: v.contacts) {
+    const Color contactColor = contact.hostile ? hostileColor : amber;
+    rect(863+static_cast<float>(contact.x)*0.1f,179-static_cast<float>(contact.y)*0.1f,
+      contact.id == v.targetId ? 5 : 3, contact.id == v.targetId ? 5 : 3, contactColor);
+  }
   const float radarX=864+static_cast<float>(v.ship.x)*0.1f,radarY=180-static_cast<float>(v.ship.y)*0.1f;
   if (v.showTelemetry) rect(std::clamp(radarX,800.f,928.f)-2,std::clamp(radarY,126.f,230.f)-2,4,4,teal);
   if (v.showTelemetry) text(800,228,"BASE "+std::to_string(static_cast<int>(std::hypot(v.ship.x,v.ship.y)))+" M",amber,1.5f);
@@ -234,14 +227,30 @@ void render(int width, int height, const View& v) {
   text(24,bottom+96,std::to_string(v.ship.hull)+" / "+std::to_string(v.ship.maxHull),hullBars<=2 ? amber : white,1.5f);
   const double range=std::hypot(v.ship.x-target.x,v.ship.y-target.y);
   text(392,bottom+16,"ORE TARGET / "+std::to_string(static_cast<int>(range))+" M",muted,1.5f);
-  std::string prompt=v.ship.docked ? (v.ship.hull<v.ship.maxHull ? "[R] REPAIR HULL" : "[L] LAUNCH") :
+  const auto hostileTarget = std::find_if(v.contacts.begin(), v.contacts.end(),
+    [&v](const auto& contact) { return contact.hostile && contact.id == v.targetId; });
+  const bool hasTarget = hostileTarget != v.contacts.end();
+  const int targetRange = hasTarget ? static_cast<int>(std::hypot(v.ship.x-hostileTarget->x,v.ship.y-hostileTarget->y)) : 0;
+  if (hasTarget) {
+    std::string affiliation = hostileTarget->affiliationName;
+    std::replace(affiliation.begin(), affiliation.end(), '_', ' ');
+    text(392,bottom+16,"HOSTILE / "+hostileTarget->id,hostileColor,1.5f);
+    if (!affiliation.empty()) text(392,bottom+29,"AFFILIATION / "+affiliation,hostileColor,1.1f);
+    text(392,bottom+38,"HULL "+std::to_string(hostileTarget->hull)+" / "+std::to_string(hostileTarget->maxHull)+
+      "  RANGE "+std::to_string(targetRange)+" M",white,1.5f);
+  } else {
+    text(392,bottom+16,"HOSTILE / NO CONTACT",muted,1.5f);
+  }
+  std::string prompt=v.ship.destroyed ? "SHIP DISABLED / [R] RECOVER AT SAFE STATION" : v.ship.docked ? (v.ship.hull<v.ship.maxHull ? "[R] REPAIR HULL" :
+    v.ship.fuel<v.ship.maxFuel ? "[T] REFUEL / [L] LAUNCH" : "[L] LAUNCH") :
+    hasTarget ? (v.ship.weaponCooldown>0 ? "LASER RECHARGING" : "[SPACE] FIRE AT TARGET") :
     v.ship.cargo==8 ? "HOLD FULL / RETURN TO BASE" :
     range>flight::kMineRange ? "APPROACH TO 85 M" : flight::speed(v.ship)>flight::kWorkSpeed ? "[S] BRAKE TO MINE" :
     v.ship.cooldown>0 ? "EXTRACTOR RECHARGING" : "[E] EXTRACT ORE";
   if (!v.ship.docked && std::hypot(v.ship.x,v.ship.y)<=flight::kDockRange)
     prompt=flight::speed(v.ship)>flight::kWorkSpeed ? "[S] BRAKE TO DOCK" : "[F] DOCK AND SELL ORE";
   text(392,bottom+39,prompt,teal,1.5f);
-  text(185,bottom+77,"W THRUST   A/D TURN   S BRAKE   E MINE   F DOCK   L LAUNCH   R REPAIR   B TRADE   ENTER COMMS",muted,1.5f);
+  text(185,bottom+77,"W THRUST   A/D TURN   S BRAKE   E MINE   SPACE FIRE   F DOCK   L LAUNCH",muted,1.5f);
   if (!v.log.empty() && !v.console) {
     rect(20,bottom-37,740,26,panel); text(30,bottom-30,v.log.back().substr(0,78),amber,1.5f);
   }
@@ -260,5 +269,22 @@ void render(int width, int height, const View& v) {
     if (typed.size()>73) typed=typed.substr(typed.size()-73);
     text(42,bottom-36,"> "+typed+(static_cast<int>(v.time*2)%2==0 ? "_" : ""),teal,1.5f);
   }
+}
+
+void render(int width, int height, const View& view, const PresentationSnapshot& snapshot) {
+  View presentationView = view;
+  presentationView.ship = snapshot.player;
+  presentationView.credits = snapshot.credits;
+  presentationView.experience = snapshot.experience;
+  presentationView.targetId = snapshot.selectedTarget;
+  presentationView.beamUntil = snapshot.miningActive ? snapshot.time + 0.1 : snapshot.time - 1.0;
+  presentationView.weaponUntil = snapshot.weaponFired ? snapshot.time + 0.1 : snapshot.time - 1.0;
+  presentationView.damageUntil = snapshot.incomingDamage ? snapshot.time + 0.1 : snapshot.time - 1.0;
+  presentationView.contacts.clear();
+  for (const auto& contact : snapshot.contacts)
+    presentationView.contacts.push_back({contact.id, contact.kind, contact.x, contact.y, contact.yaw,
+      contact.docked, contact.hostile, contact.hull, contact.maxHull,
+      contact.affiliationId, contact.affiliationName});
+  render(width, height, presentationView);
 }
 } // namespace helion::client

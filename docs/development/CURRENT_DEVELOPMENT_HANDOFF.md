@@ -1,0 +1,143 @@
+# HELION current development handoff
+
+## Operation Nexus v1.2 · 2026-12-05
+
+NEXUS-PUB-001 published the exact sanitized checkpoint
+`14f5db77d1b1dac5b59d2ad787807c5a234c3d0f` on `nexus/public-sync-v1.1`,
+with sole parent `a3c7802d42185d2e4dd6954791884eab56b6a0da`.
+All 459 public files match the approved manifest. Main and existing remote branches
+were not changed. The eleven original private commits and recovery evidence remain
+private and preserved. The public checkpoint represents equivalent native source,
+with reviewed documentation redactions; it does not reidentify accepted packages.
+
+[Actions run 92](https://github.com/bannaar/Helion/actions/runs/47504100122)
+failed in both jobs: OpenSSL rejected the expired test certificate's negative
+validity duration. Local integration replaces that fixture with ordered dates in
+the past. The published commit remains unchanged. Local verification does not
+establish a passing public CI run for this repair.
+
+Current assignment is local Nexus consolidation and readiness, plus the scoped
+Commander PROFILE parser repair. Read-only PROVING preflight is authorized only
+after owner-confirmed SSH connectivity and verified alias. Operation First Light,
+TEST installation/activation, Shakedown execution, Batch 15, Batch 16, new gameplay
+and further publication are not authorized. Main integration requires review.
+Alpha Readiness remains the operational envelope; G1–G12 remain proposed engineering
+assignments. [Nexus execution record](NEXUS_EXECUTION.md) controls this checkpoint.
+
+The G0-C section below is retained as dated closure provenance; its no-publication
+boundary was superseded only for the exact NEXUS-PUB-001 candidate.
+
+## G0-C owner-accepted planning closure · 2026-12-04
+
+G0 baseline audit is complete. The owner accepted G0-R planning reconciliation and the passed G0-R1 corrective repair, closing the Industrial Age planning checkpoint. G0-C authorizes final documentation validation and one local Git checkpoint containing the seven reviewed paths. The [decision register and G1–G3 scopes](../design/INDUSTRIAL_AGE.md), [roadmap](HELION_ROADMAP.md) and [Compaq TEST procedure](../compaq610-server-elitebook-client.md) remain planning references. Alpha Readiness remains the selected next operational milestone. AR-01 awaits separate execution authorization, and G1–G12 remain proposed engineering assignments. Batch 15, Batch 16, physical deployment and publication remain unauthorized. Stop after the local documentation checkpoint for owner review. Existing native release acceptance evidence retains its recorded identity and results; this documentation commit identifies no new native release.
+
+At entry, branch `batch14/implementation-v0.11` was at documentation HEAD `d368f0bd9eceacdb4aeee09fee9adacdfcb64c76`, with clean tracked files and index, pre-existing untracked `.agents/` and `plugins/`, two stashes and the retained M8 worktree entry. The owner independently observed the GitHub branch at `a3c7802` and could not retrieve the newer local documentation or accepted release revisions there. The cached upstream agrees and trails local HEAD by ten commits. No remote refresh or reconciliation was performed. Use the release identity below for existing artifacts.
+
+Shared handoff for **Codex CLI, Gemini CLI, Google Antigravity and OpenCode**.
+Official priority is Codex, Gemini, Antigravity, then OpenCode. The retained
+2026-12-01 closure directive is historical; the Nexus section above is current. This is the single current engineering handoff;
+historical goals/control bundles remain provenance. Latest explicit owner
+authorization always controls scope. Canon remains
+[DraftComp8](../lore/HELION_World_Bible_draftcomp8.txt) and
+[sync v0.21](../lore/HELION_CANON_CHANGELOG_AI_SYNC_v0.21.txt); source/tests and
+[execution evidence](BATCH14_EXECUTION.md) establish implementation truth.
+
+## Current status and release identity
+
+**Batch 14 engineering acceptance complete; M9 PASSED.** The owner accepted the
+supplemental independent encrypted recovery checkpoint. Alpha Readiness is the
+selected next milestone, planning only. AR-01 hardware preflight is proposed,
+NOT RUN. Alpha Readiness implementation and Batch 15 are unauthorized.
+
+| Accepted release field | Value |
+| --- | --- |
+| Branch | `batch14/implementation-v0.11` |
+| Native version | `0.2.2` |
+| Release revision | `3a517042e03546cc202740dcf2b6fa59fce696bd` |
+| Release tree | `deadc4a11709a609bbac8fae663b4e7f957e0e5a` |
+| Source SHA-256 | `ca91908a78ba55297cb4ccab73d1f62e6f227fca09de80f30e5af32eb7ea0fa7` |
+
+A later documentation-only commit records closure. It does not identify the
+existing 0.2.2 executables or packages. Documentation contributes to future source
+digests; never relabel accepted artifacts as builds from the documentation HEAD.
+The exact closure commit and private recovery locators are in the separate
+owner-held local handoff. No source/version/protocol/persistence bump is implied.
+
+## Verified capabilities and evidence
+
+The native C++17 dedicated TLS server is authoritative; the SDL2/OpenGL client
+requests actions and renders server state. The browser is legacy reference.
+Verified capabilities include secure accounts, bounded binary/legacy protocols,
+TLS 1.2+ with server identity checks, transactional gameplay, galaxy/commander
+persistence, slow-client isolation, response ordering, TEST/Production separation,
+corrupt-state rejection and operational health/shutdown/recovery behavior.
+
+Accepted exact-revision evidence covers six native builds, 184 regression
+invocations, 16 identity checks, eight packages, sanitizers, split installation,
+TEST rehearsal, both reconstructed comparison-fixture upgrades/rollbacks and
+twelve installed hardware graphical journeys with 156 nonblank checkpoints.
+Direct A-left/D-right steering during forward movement, focus-loss handling and
+absence of stale input replay passed. The 120.009-second hardware soak rendered
+7,182 frames, completed 12 cycles, grew RSS by 656 KiB and reported zero
+GL/render/SDL/disconnect errors. Legacy protocol and legacy renderer are separate
+accepted gates.
+See [final acceptance](BATCH14_FINAL_ACCEPTANCE.md) for the full matrix and limits.
+Do not repeat accepted operations without an evidence-integrity problem or a
+separately approved new validation target.
+
+## Recovery and private handoff
+
+Both independent owner-controlled encrypted checkpoints passed retrieval,
+authenticated decryption and isolated restoration. The accepted-branch supplement
+verified 855 files, 44 commits and 1,349 objects without the original R1C archive.
+Evidence seals cover 387/241 entries and the linked baseline 212 entries. Original
+failed/interrupted attempts remain preserved. The specifically approved temporary
+supplemental recovery workspace/helper were removed after safety checks; no secure
+erasure claim is made. Durable ciphertexts, original evidence and receipts remain.
+
+Use logical evidence sets M9-GRAPHICAL, M9-PORTABILITY, M9-BASELINE, R1C and
+BATCH14-SUPPLEMENT. Resolve them through the private local handoff supplied by
+the owner. Do not commit private locations, cloud object IDs, workstation paths,
+encryption secrets or sensitive receipts. Keep any new documentation recovery
+supplement separate from the accepted encrypted release checkpoint.
+
+## Remaining limitations and decisions
+
+- Physical Compaq OS/architecture/runtime compatibility, installed service and
+  secure LAN path remain unverified. See the [two-machine guide](../compaq610-server-elitebook-client.md).
+- Another physical client/tester is needed for physical multiplayer acceptance.
+- M7/M8 comparison packages are reconstructed source fixtures, not original releases.
+- The original graphical SIGTERM sender remains unresolved; partial frames are
+  excluded. The original direct-steering numeric assertion sample was not logged;
+  the controlled replacement passed using ordered observations. First failures
+  and resolved bookkeeping/transfer diagnostics remain in private evidence.
+- Full launcher/update distribution, signed public delivery, destructive
+  Production restore, atomic package/state rollback and broader capacity remain
+  outside the accepted scope. Existing abuse/replay limits remain documented in
+  [final acceptance](BATCH14_FINAL_ACCEPTANCE.md).
+- Project licensing, contributor/template/content rights, third-party notices,
+  publication and visibility require owner decisions. Previously observed public
+  history and generated legacy output require bounded publication review.
+
+## Historical G0-C authorization boundary and next proposal
+
+Stop after documentation closure and its local recovery supplement. Explicitly
+defer GitHub synchronization while publication/licensing/visibility decisions
+remain unresolved. No push, merge, visibility/license changes, history rewriting,
+dependency/system upgrades, deployment, artwork/audio integration, interference
+with REFORGE, Alpha implementation or Batch 15 work is authorized.
+
+Proposed next assignment: separately authorize **AR-01 read-only hardware
+preflight**, as bounded in [ALPHA_READINESS.md](ALPHA_READINESS.md#ar-01-proposed-hardware-preflight).
+Collect compatibility/resource observations and a proposed installation plan;
+do not install, change services or provision operational credentials during AR-01.
+
+## Universal agent resume procedure
+
+Read root AGENTS.md, this handoff, project state, roadmap and NEXUS_EXECUTION.md.
+Revalidate the selected isolated checkout, HEAD, index and working tree; compare
+with the owner-held synchronization receipt. Preserve the original development
+checkout. Resume only unfinished authorized gates. Report passing, failing and
+unverified evidence separately. Do not transfer private audit material into Git.
+Stop for review before publishing local integration or Commander commits and
+before First Light. A change of AI provider does not expand authorization.

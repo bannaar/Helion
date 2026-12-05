@@ -1,150 +1,211 @@
-# HELION
+# Helion
 
-HELION is an actively developed **native, server-authoritative, persistent online
-science-fiction game**. Its authoritative architecture is a **C++17 server** and
-**native SDL2/OpenGL client**. The browser application under `src/` is retained as
-legacy/reference material, not the authoritative Production game runtime.
+Helion is a native, server-authoritative, persistent online science-fiction
+game with a validated native development slice. Its implementation and release
+baseline is the
+C++17 TLS server and SDL2/OpenGL client under `native/`, designed for Linux systems with OpenGL
+2.1-era hardware, including older Intel integrated graphics. The Three.js /
+TanStack application under `src/` is retained as a legacy design reference; it
+is not a peer authority path or the production game architecture.
 
-**Development status — 22 October 2026:** `main` is the previous accepted code
-baseline. Active Batch 14 development lives on
-[**batch14/implementation-v0.11**](https://github.com/bannaar/Helion/tree/batch14/implementation-v0.11),
-where **M0–M7 are complete**. **M8 and M9 are not started; Batch 14 is not complete.**
-The development reference is checkpoint
-[`5225592`](https://github.com/bannaar/Helion/commit/52255923de2ad26edeb74018a8acce656383b92f).
-This public documentation refresh does not bring Batch 14 implementation into main.
-See [current development](docs/CURRENT_DEVELOPMENT.md) for branch-specific references.
+The native runtime now provides a playable Kepler career arc, procedural
+ship/station/asteroid assets, account creation/login, durable commander
+profiles, shared chat, and mandatory verified TLS transport. Linux packages
+and a desktop local-play launcher/helper are available. The helper starts a local
+DEVELOPMENT server and client; the future full player launcher with account flow,
+authorized environment selection, updates/repair, STABLE/TEST channels, news/status
+and patch management is not implemented. See the
+[alpha-readiness plan](docs/development/ALPHA_READINESS.md). Separate server/client packages
+support a [Compaq 610 + EliteBook 8460p setup](docs/compaq610-server-elitebook-client.md).
+See [installation](docs/native-install.md) and
+[project state](docs/PROJECT_STATE.md). Current lore authority is
+[World Bible DraftComp8](docs/lore/HELION_World_Bible_draftcomp8.txt), with the
+[v0.21 canon checksum](docs/lore/HELION_CANON_CHANGELOG_AI_SYNC_v0.21.txt).
+The World Bible controls canon; repository source/tests and the
+[execution record](docs/development/BATCH14_EXECUTION.md) establish implementation
+truth. **Batch 14 M0–M9 are complete**, including clean-source final acceptance.
+The owner accepted fresh M9 validation at revision
+`3a517042e03546cc202740dcf2b6fa59fce696bd`, release **0.2.2**. Alpha Readiness is
+the selected next milestone, with planning only; implementation and Batch 15 are
+not authorized. The shared current agent handoff is
+`docs/development/CURRENT_DEVELOPMENT_HANDOFF.md`; documentation-only commits do
+not relabel the accepted binaries or packages. The sanitized implementation and planning checkpoint is published at
+`14f5db77d1b1dac5b59d2ad787807c5a234c3d0f` on `nexus/public-sync-v1.1` under
+NEXUS-PUB-001. Operation Nexus consolidation and Commander reconciliation are
+local review work. First Light installation and activation await explicit owner
+authorization after readiness verification. Broader licensing and main integration
+remain owner decisions.
+See the [M9 audit and acceptance record](docs/development/BATCH14_FINAL_ACCEPTANCE.md)
+for defects repaired, validation status and recovery boundaries.
 
-## Playable alpha-development slice
+Current canon begins in **1087 AS**, exactly **900 years after the Severance**
+(187 AS). Known Space has exactly **200 persistent systems**: **120
+faction-controlled** and **80 Zero Space**. Inter-Galactic Governance (IGG) is a
+non-sovereign treaty/service framework; UniNet is the information network and
+Galactic Standard Credit (GSC) the currency. Crownspire, Ironstar Forge and
+Verdance are current canon names. Future Riftspace lies outside the 200-system
+count. Lore and future systems are not claims of current playable scope.
 
-HELION is a playable vertical slice in active alpha development, with substantial
-work still ahead. The branches contain different stages of that slice:
+Operator references: [Production operations](docs/production-operations.md),
+[PRIVATE TEST administration](docs/private-test-admin.md),
+[native installation](docs/native-install.md),
+[server installation/configuration](docs/native-server.md) and
+[client installation](docs/native-client.md).
 
-| Branch | Implemented scope at this documentation checkpoint |
+## Native development screenshots
+
+These are screenshots captured from the native SDL/OpenGL client rather than
+presentation/concept renders. They are development-state evidence, not a claim
+that the final art direction or UI is complete.
+
+| Native mining | Station interface | Flight approach |
+| --- | --- | --- |
+| ![Helion native mining view](screenshots/native-mining.png) | ![Helion native station view](screenshots/station.png) | ![Helion native flight approach view](screenshots/approach.png) |
+
+## Repository layout
+
+| Path | Purpose |
 | --- | --- |
-| `main` | Native account creation/login, flight, launch/docking, mining, station trading/markets, First Ore mission and upgrades, persistent commander/flight/cargo state, chat and live player/NPC contacts; mandatory TLS and scoped companion credentials |
-| Active Batch 14 development | Extends that foundation with the Kepler career arc, persistent owned ships/shipyards, basic combat/recovery, reputation and UniNet event foundations, plus the galaxy/protocol/environment/operations foundations below |
+| `src/` | Legacy browser reference; not the authoritative release runtime |
+| `native/server/` | Standalone POSIX TCP server |
+| `native/client/` | Standalone SDL2/OpenGL client |
+| `native/README.md` | Native quick start and protocol reference |
+| `docs/installation.md` | Complete source, package, server, and client installation guide |
+| `docs/native-server.md` | Server installation and production configuration |
+| `docs/native-client.md` | Client installation, launcher usage, and graphics troubleshooting |
+| `migrations/` | Browser database migrations |
+| `CMakeLists.txt` | Native build entry point |
+| `startup.sh` | Browser preview startup contract |
 
-Deep combat, full outfitting, industry, large-scale faction warfare, player
-sovereignty, full dynamic-universe simulation and Riftspace gameplay remain future
-work. Neither AI Cores nor a full player launcher or finished companion ecosystem
-is implemented. A galaxy data foundation does not imply complete multi-system gameplay.
+## Legacy browser-reference development
 
-## Architecture and Batch 14 foundations
+Requirements: Node.js 22 or newer and npm.
 
-The standalone native server owns authoritative gameplay and persistent world
-state. Clients request actions and render permitted data; client presentation
-never grants movement, assets, rewards, roles or administrative authority.
-The Linux client retains an OpenGL 2.1 compatibility target; the development
-branch also has its separate OpenGL 3.3 core renderer.
+```sh
+npm install
+npm run dev
+```
 
-**The active development branch, not main, contains the completed M0–M7 work:**
+Open the preview served by the development environment. Useful checks:
 
-- mandatory TLS 1.2+, negotiated bounded binary protocol v1, explicit legacy
-  protocol compatibility, and companion authentication/scope boundaries;
-- persistent commander/world state and an authoritative **200-system Known Space**
-  foundation: **120 faction-controlled systems and 80 Zero Space systems**;
-- DEVELOPMENT / PRIVATE TEST / PRODUCTION separation and TEST-only administration;
-- Production service lifecycle, fail-closed startup, health/readiness, lightweight
-  metrics, maintenance preparation, bounded draining and graceful durable shutdown;
-- Production backup/integrity verification and non-destructive restore-planning
-  foundations, plus packaged combined/server/client builds.
+```sh
+npm run typecheck
+npm run test
+npm run build
+```
 
-These are development foundations, not a completed Batch 14 release or a claim
-that a public Production service is available. M7 supplies no destructive
-Production restore command. Detailed evidence and limitations are linked from
-[current development](docs/CURRENT_DEVELOPMENT.md).
+This path exists for historical reference and isolated UI experimentation.
+Its local or database-backed state is not part of the canonical native
+universe.
 
-## Production, PRIVATE TEST and alpha direction
+## Quick start: standalone native runtime
 
-Batch 14 establishes server-controlled environments: **DEVELOPMENT** for local and
-diagnostic work, **PRIVATE TEST** for isolated, noncanonical, resettable developer
-and invited-tester sessions, and **PRODUCTION** for the canonical persistent universe.
-TEST administrator privileges do not grant Production gameplay mutation authority;
-invited testers are not automatically developers or administrators.
+On Debian/Ubuntu, install the native build dependencies:
 
-Planned testing progression is internal testing → trusted PRIVATE TEST closed
-alpha → small persistent Production alpha → expanded closed alpha → later wider
-testing. This is a readiness plan, not an open-alpha invitation or announcement.
+```sh
+sudo apt install build-essential cmake libsdl2-dev libgl1-mesa-dev libssl-dev python3 openssl
+```
 
-## Current canon
+Build from the repository root:
 
-The current working canon master is
-[**HELION World Bible DraftComp8**](https://github.com/bannaar/Helion/blob/52255923de2ad26edeb74018a8acce656383b92f/docs/lore/HELION_World_Bible_draftcomp8.txt),
-with [**canon synchronization/checksum v0.21**](https://github.com/bannaar/Helion/blob/52255923de2ad26edeb74018a8acce656383b92f/docs/lore/HELION_CANON_CHANGELOG_AI_SYNC_v0.21.txt).
-These documents live on the development branch; they are linked here, not copied
-into this older main baseline. Lore describes the setting; source and tests
-establish what is implemented.
+```sh
+cmake -S . -B build-native -DCMAKE_BUILD_TYPE=Release
+cmake --build build-native --parallel
+```
 
-- The Severance occurred in **187 AS**. The current/game-start era is **1087 AS**,
-  exactly **900 years after the Severance**.
-- Known Space comprises **200 persistent systems**: **120 faction-controlled** and
-  **80 Zero Space**. Zero Space is the 0.0 frontier, distinct from **The Null**.
-  **Riftspace** lies outside that count and remains future gameplay direction.
-- **Inter-Galactic Governance (IGG)** is an independent, non-sovereign treaty/service
-  framework. **UniNet** is the information network; **Galactic Standard Credit
-  (GSC)** is the currency. **Crownspire**, **Ironstar Forge** and **Verdance** are
-  current canon names.
+Start the server:
 
-## Installation and development links
+```sh
+native/scripts/helion-dev-cert /tmp/helion-local-tls
+./build-native/native/helion_server 4242 helion-server.db \
+  --environment development \
+  --cert /tmp/helion-local-tls/server.crt --key /tmp/helion-local-tls/server.key
+```
 
-Use documentation matching the branch you build:
+Connect with the graphical client:
 
-| Previous accepted `main` baseline | Current Batch 14 development |
-| --- | --- |
-| [Native installation](docs/native-install.md), [complete installation guide](docs/installation.md) | [Development installation](https://github.com/bannaar/Helion/blob/batch14/implementation-v0.11/docs/native-install.md) |
-| [Server guide](docs/native-server.md), [client guide](docs/native-client.md), [native quick start](native/README.md) | [Production operations](https://github.com/bannaar/Helion/blob/batch14/implementation-v0.11/docs/production-operations.md), [PRIVATE TEST administration](https://github.com/bannaar/Helion/blob/batch14/implementation-v0.11/docs/private-test-admin.md) |
-| [Baseline project state](docs/PROJECT_STATE.md), [companion credentials](docs/companion-auth.md) | [Development project state](https://github.com/bannaar/Helion/blob/batch14/implementation-v0.11/docs/PROJECT_STATE.md), [canon index](https://github.com/bannaar/Helion/blob/batch14/implementation-v0.11/docs/lore/README.md) |
+```sh
+./build-native/native/helion_client 127.0.0.1 4242 --ca /tmp/helion-local-tls/server.crt
+```
 
-Baseline guides may retain historical terminology and earlier setup instructions;
-they do not define current canon or imply that newer development features exist
-on main. Do not apply Batch 14-only flags or save assumptions to the older binary.
+For protocol diagnostics without a graphical session:
 
-## Launcher and future roadmap
+```sh
+./build-native/native/helion_client 127.0.0.1 4242 --ca /tmp/helion-local-tls/server.crt --terminal
+```
 
-The existing **local-play launcher/helper**, `helion-play`, prepares local TLS,
-starts a local native server and client, and stops the server when the client
-closes. It is distinct from the **future full player launcher**, which may add
-account sign-in, authorized Production/PRIVATE TEST presentation, server status,
-maintenance messages, version checks, updates, repair/verify, release channels,
-diagnostics, news/status and launch configuration. That full launcher is not implemented.
+See the [native server guide](docs/native-server.md) and
+[native client guide](docs/native-client.md) for service setup, firewall
+configuration, data-file handling, and troubleshooting.
 
-| Stage | Status / direction |
-| --- | --- |
-| Batch 14 M0–M7 | Complete on the development branch |
-| Batch 14 M8 | Not started: Deployment, Packaging, Migration, Release and Recovery |
-| Batch 14 M9 | Not started: Final Hardening, Security Review, Documentation Reconciliation and Completion |
-| Alpha Readiness / full launcher bridge | Future planning after Batch 14 acceptance |
-| Batch 15 | Future ships, systems, combat, outfitting and AI Cores |
-| Batch 16 | Provisional equipment economy, manufacturing, salvage and industry |
-| Batch 17 | Provisional missions, NPC careers and shared-world activity |
-| Batch 18+ | Provisional Riftspace, xenotech and advanced/Sovereign intelligence |
+## Native protocol snapshot
 
-Future entries are direction, not completed features. Batch 15 is not started and
-requires completed Batch 14 plus explicit authorization.
+The graphical client negotiates M4 binary version 1 over TLS. Terminal mode and
+explicit `--legacy-protocol` use bounded text; there is no silent downgrade.
+See the [transport contract](docs/development/BATCH14_PROTOCOL.md).
+These commands are newline-terminated in legacy mode and carried as text-request
+payloads in binary mode (flight input also has a typed binary message):
 
-## Optional companions and future Ship AI Cores
+```text
+CREATE username password display
+LOGIN username password
+COMPANION ISSUE
+COMPANION AUTH bearer-token
+COMPANION LIST
+COMPANION REVOKE token-id
+CHAT message
+PROFILE
+STATE
+SHIPYARD LIST
+SHIPYARD OWNED
+SHIPYARD BUY TITAN_MULE
+LAUNCH
+INPUT 1 0 0
+FLIGHT
+MINE
+FIRE
+DOCK
+QUIT
+```
 
-Potential companion surfaces include HELION Commander, mobile/tablet applications,
-cockpit devices, Linux cyberdeck-style interfaces and other cockpit clients.
-They are optional and non-authoritative: permitted data and requests go through
-the authoritative server. Scoped credential foundations exist; the complete
-companion ecosystem and interoperability are not implemented. No device is required to play.
+The native server stores salted scrypt password hashes and requires TLS 1.2+
+for all connections. Scoped companion bearer credentials can be issued from a
+normal player session; only their SHA-256 verifiers are persisted, they expire
+after 30 days, and their initial authority is limited to `profile.read`.
+See [companion authentication](docs/companion-auth.md). Clients verify certificate trust and server identity;
+there is no plaintext fallback. Live player and NPC contacts are replicated,
+while shared asteroid depletion, player-to-player collision, and
+cross-connection/IP rate limiting remain future work.
 
-Future Ship AI Cores are intended as physical ship equipment with deterministic
-native automation, validated by the authoritative server and usable without LLMs.
-Optional asynchronous cognitive providers and companion interfaces may extend them;
-persistent identity/personality/memory are possible future capabilities. AI Cores
-are not implemented and require no particular provider/vendor. See the
-[development overview](docs/CURRENT_DEVELOPMENT.md) for design and planning links.
+## Graphics compatibility
 
-## Historical browser reference and contribution
+The client supports both an OpenGL 3.3 core shader renderer and a fixed-function
+compatibility renderer with an OpenGL 2.1 fallback. A 960×600 window is created
+by default and can be resized. Startup diagnostics identify hardware or
+software rendering and the selected context.
 
-The Three.js/TanStack application under `src/`, its browser migrations and preview
-helpers remain available for legacy/reference work. Their state is not a second
-canonical universe or a peer Production backend. Browser feature coverage is not
-evidence of native implementation.
+## Current gameplay scope
 
-For native contributions, consult the active development branch and its current
-instructions, preserve server authority, TLS, compatibility and persistent state,
-and validate changes against the relevant branch. This README refresh changes
-public documentation only; it does not merge implementation or advance a milestone.
+The native game currently provides account persistence, the Kepler career
+slice, mining, station markets, missions, upgrades and modules, combat and
+recovery, reputation, UniNet events, live contacts, persistent owned ships, distinct
+hull performance, and authoritative Kepler/Cinder shipyards. Later World Bible
+systems remain future native work unless the project-state documentation says
+otherwise. Current executables still use some superseded display labels; wire/save
+identifiers such as `GALNET`, `credits` and `TITAN_MULE` remain compatible. See the
+[v0.21 reconciliation](docs/development/HELION_CANON_AND_DOC_RECONCILIATION_v0.21.md)
+for the distinction between current canon, display cleanup and stable identifiers.
+
+## License and contribution
+
+This repository is evolving incrementally. Keep changes focused, preserve the
+OpenGL 2.1 compatibility target, and run the native CMake validation relevant
+to every native change. Run browser checks when modifying the legacy `src/`
+reference, but do not use browser behavior as evidence of native completion.
+
+## M8 release and upgrade workflow
+
+See [native release/deployment/recovery](docs/release-deployment.md) for 0.2.2 build identity,
+STABLE/TEST artifact channels, installed manifests, package inspection, TEST-first
+rehearsal and verified backup-before-upgrade. Production restore remains offline
+verification/planning; no destructive restore is implemented. See the final acceptance record for M9 status.

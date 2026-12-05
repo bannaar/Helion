@@ -1,30 +1,90 @@
 # Helion project state
 
-Helion has two runtimes. The browser prototype remains in `src/` and is not
-part of the native release work. The native runtime is a C++17 SDL2/OpenGL
-client plus a POSIX server under `native/`.
+## Current checkpoint: Operation Nexus v1.2 · 2026-12-05
+
+Batch 14 M0–M9 and G0/G0-R/G0-R1/G0-C are complete. The sanitized equivalent
+checkpoint `14f5db7` is public on `nexus/public-sync-v1.1` under NEXUS-PUB-001.
+Main remains unchanged. Public CI run 92 failed on the expired-certificate test
+fixture; a local repair and consolidation are under review, not published.
+[Current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md) and
+[Nexus execution](development/NEXUS_EXECUTION.md) supersede dated authorization
+statements below. Native release 0.2.2 and its accepted revision remain unchanged.
+
+Nexus is maintenance/readiness, not a gameplay milestone. Alpha Readiness remains
+selected; conditional PROVING read-only preflight awaits the owner's verified SSH
+alias. First Light installation/activation, Shakedown, G1–G12, Batch 15/16 and
+further publication require their applicable approvals. No physical readiness
+or new native release is claimed. Earlier G0-C status below is historical.
+
+## G0-C accepted planning checkpoint · 2026-12-04
+
+The owner reviewed G0. The accepted native release and the historical validation below still identify Batch 14. The pack's October M9-pending snapshot is superseded. The server currently supports generic ore, automatic dock sale, three cargo counters, ship-owned equipment definitions, four fitting addresses, onboarding XP, faction standings and station markets. Galaxy industry flags describe sites. Counted station inventory, processing facilities, blueprint assets, durable industrial jobs, professional ranks and product markets remain future work. The owner designated the Compaq 610 for TEST. Physical compatibility and multiplayer acceptance remain open.
+
+See the [industrial design and decision register](design/INDUSTRIAL_AGE.md) and [current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md). G0 baseline audit is complete, G0-R planning reconciliation is accepted and G0-R1 corrective repair passed owner review. The Industrial Age planning checkpoint is accepted. G0-C authorizes final documentation validation and a local Git checkpoint only. Alpha Readiness remains selected, AR-01 awaits separate execution authorization, and G1–G12 remain proposed. Batch 15, Batch 16, physical deployment and publication remain unauthorized.
+
+Status: 2026-12-01 owner closure directive. **M0–M9 COMPLETE; M9 PASSED.**
+The accepted release is **0.2.2**, revision
+`3a517042e03546cc202740dcf2b6fa59fce696bd`, source digest
+`ca91908a78ba55297cb4ccab73d1f62e6f227fca09de80f30e5af32eb7ea0fa7`.
+Six native builds, 184 regression invocations, 16 executable identity checks,
+eight release packages, sanitizers, installation/upgrade/rollback and twelve
+installed graphical journeys with 156 checkpoints passed. Hardware renderer,
+direct steering/focus and the bounded gameplay soak passed. Both independent
+encrypted recovery checkpoints passed; their sensitive locators remain in an
+owner-held private handoff. This documentation closure does not rebuild or
+relabel release artifacts.
+
+Alpha Readiness is selected, planning only. AR-01 hardware preflight is proposed;
+no Alpha Readiness implementation or Batch 15 is authorized. See the shared
+repository handoff at `docs/development/CURRENT_DEVELOPMENT_HANDOFF.md` and the
+[Alpha Readiness plan](development/ALPHA_READINESS.md). Publication, visibility
+and licensing decisions remain open, so GitHub synchronization is deferred.
+
+M9 began from verified M8
+`a3c7802d42185d2e4dd6954791884eab56b6a0da`. The
+[final audit/acceptance record](development/BATCH14_FINAL_ACCEPTANCE.md) identifies
+repairs, clean-candidate evidence and intentionally retained limitations.
+
+Current lore authority is [DraftComp8](lore/HELION_World_Bible_draftcomp8.txt) and
+[canon sync v0.21](lore/HELION_CANON_CHANGELOG_AI_SYNC_v0.21.txt). Lore describes
+the setting and approved future direction; source/tests and the
+[execution record](development/BATCH14_EXECUTION.md) control implementation truth.
+The present is 1087 AS, exactly 900 years after the 187 AS Severance. The M3
+Known Space foundation contains exactly 200 persistent systems: 120
+faction-controlled and 80 Zero Space (Commonwealth 27, Directorate 25, Compact 25,
+Meridian 23, Synod 20). Riftspace content remains outside this count and future.
+IGG is non-sovereign; UniNet, GSC, Crownspire, Ironstar Forge and Verdance are
+current canon terminology. See the
+[reconciliation](development/HELION_CANON_AND_DOC_RECONCILIATION_v0.21.md) for
+retained technical IDs and current executable display terminology debt.
+
+Helion's authoritative implementation and release path is the native C++17
+SDL2/OpenGL client plus POSIX TLS server under `native/`. The browser prototype
+remains in `src/` as legacy reference material and is not a peer authority
+path, production universe, or part of the native release.
 
 The native client is playable today. A commander can create an account or log
-in through the graphical command console, launch from Kepler, fly with W/S/A/D
+in through bounded graphical fields, launch from Kepler, fly with W/S/A/D
 or arrows, mine ore from asteroid fields, return to station, dock, and receive
-saved credits and experience. The sector contains a second station, moving NPC
-hauler traffic, other logged-in commanders as live contacts, a radar, a
-rotating station, a procedural Sidewinder, faceted ore asteroids, engine
-exhaust, mining beam, and cockpit font. Contact positions are server-owned and
+saved GSC and experience. The sector contains a second station, moving NPC
+hauler traffic, other persistent commanders as server-owned contacts, a radar, a
+rotating station, a procedural starter shuttle (`SIDEWINDER` compatibility ID), faceted ore
+asteroids, engine exhaust, mining beam, and cockpit font. Contact positions are server-owned and
 clients request a refreshed contact stream once per second. A client can use
 `/contacts` to inspect the stream.
 
 Trading is server validated while docked. `/buy food 1` and `/buy parts 1`
 purchase supplies against station prices and hold capacity; `/sell food 1` and
 `/sell parts 1` sell inventory. Station prices differ between Kepler and
-Cinder. The graphical **B** shortcut opens a one-unit food purchase; the
-console is used for other quantities and sales. `F2` opens the account/profile
-view. `F3` toggles telemetry/radar as a game setting. Authentication, chat,
+Cinder. The graphical market supports quantity, buy, and sell controls;
+the diagnostic console remains available. `F2` opens the profile view and
+`F3` opens options. Authentication, chat,
 profile queries, flight, contacts, mining, docking, and trading require login.
 
-Progression is now playable: `/mission` shows the First Ore contract,
+Progression is now playable: `/mission` shows the First Ore contract from the
+Orion Extraction Group under Kepler Authority jurisdiction,
 `/accept` starts it, and `/turnin` pays the reward after returning with ore.
-`/upgrade engine` and `/upgrade hull` spend credits at the station and advance
+`/upgrade engine` and `/upgrade hull` spend GSC at the station and advance
 levels; engine levels increase authoritative acceleration and hull levels
 increase maximum integrity. Asteroid impacts damage hulls based on impact
 speed, disable ships at zero integrity, recover them at their station, and
@@ -35,19 +95,56 @@ the commander in flight.
 Other clients receive live positions through `/contacts`, and the client
 renders commander ships alongside NPC traffic.
 
+Batch 13 adds an implemented eight-hull native registry, manufacturer/operator and
+visual profiles, persistent owned ship instances, deterministic migration of
+legacy `SIDEWINDER` records, active-ship selection, Small/Medium pad declarations, and
+authoritative Kepler/Cinder shipyards. Hull cargo, acceleration, top speed,
+handling, durability, fuel, mining compatibility, and price now affect the
+native game. The cockpit shipyard browses specs and owned vessels and switches
+only between ships physically stored at the current station. Exact definitions,
+balance, persistence, and canon reconciliation are in `docs/native-ships.md`.
+
 Transport is mandatory TLS 1.2 or newer. The server requires a certificate and
 private key and never emits a plaintext greeting. The client validates trust,
 expiration, and DNS/IP Subject Alternative Name before sending commands. Local
 play generates a private loopback certificate automatically. The server uses
 scrypt password hashes, owner-only save files, a stable save lock, bounded
 line decoding, connection limits, timeouts, and atomic persistence.
+Persistence files now carry a server-validated `development`, `test`, or
+`production` environment identity. A mismatched process refuses the file;
+untagged legacy state is accepted and atomically migrated only by the
+backward-compatible development environment. This establishes state isolation,
+with the M6 private TEST administration boundary and the M7 local Production
+service lifecycle/health/backup/verification foundation. M7 now provides fail-closed
+Production startup, owner-only local status/readiness and process metrics,
+structured operational events, maintenance warning and bounded drain, durable
+shutdown checkpoints, immutable verified Production backups, non-destructive
+restore planning and portable headless systemd examples. Production backups are
+separate from M6 TEST snapshots; no destructive Production restore exists. See
+[Production operations](production-operations.md). M8 adds explicit release identity,
+STABLE/TEST artifact channels, installed-package checks, TEST-first migration and
+lifecycle rehearsal, verified backup-before-upgrade and same-format M7 binary
+rollback. See [release/deployment](release-deployment.md) for supported boundaries.
+M9 hardens session-bound broadcast delivery, bounded retained chat and persistence
+size; no gameplay or transport format is replaced. Fresh M9 acceptance passed at
+the exact release revision above; historical candidate reports are retained in
+the final acceptance record.
 
 The combined install includes `helion_server`, `helion_client`,
 `helion-dev-cert`, `helion-play`, a desktop entry, icon, and documentation.
-The launcher creates a private data directory, starts a TLS loopback server,
+The local-play launcher/helper creates a private data directory, starts a TLS loopback server,
 opens the client, and shuts the server down when the client exits. `--check`
-validates the install without opening a window. CMake also supports server-only
-and client-only configurations and generates `.deb` and `.tar.gz` packages.
+validates the install without opening a window. Separate server-only and
+client-only `.deb` and `.tar.gz` artifacts provide a two-machine installation.
+This is not the planned full launcher with account flow, authorized environment
+selection, update/repair, release channels and news/patch management; see
+[alpha readiness](development/ALPHA_READINESS.md).
+The server package has no SDL/OpenGL/X11 dependency; the client package has no
+server private material. The [two-machine guide](compaq610-server-elitebook-client.md)
+covers SAN identities, LAN and Tailscale binding, service setup, and backups.
+Split-package installation, TLS rejection, and server restart have been tested
+in isolated local environments; the actual Compaq operating system and
+two-machine network path remain to be verified on site.
 
 Native automated coverage includes flight/control physics, asteroid collision,
 mining cooldown and capacity, docking rewards, market quantity/price/capacity
@@ -56,13 +153,72 @@ migration, save locking, TLS certificate/hostname/IP validation, plaintext
 rejection, graceful shutdown, installed launcher startup, saved login, file
 permissions, and desktop asset installation.
 
-The remaining major gameplay work is combat, a broader mission chain, and
-richer economy simulation. The current
-mining, trading, progression, outfitting, persistence, and contact loops form
-a playable native career slice rather than a static client shell.
+The native slice also includes a server-authoritative Red Wake encounter,
+pulse-laser combat, recovery, salvage rewards, multi-organization reputation,
+and deterministic UniNet events. The current mining, trading, progression,
+outfitting, combat, reputation, persistence, and contact loops form a
+playable native career slice rather than a static client shell. Guilds,
+stations, industry, capital construction, alien progression, and the later
+World Bible phases remain design work.
 
 The repository now has GitHub Actions for release builds, package creation,
 full TLS/installer tests, and an AddressSanitizer/UndefinedBehaviorSanitizer
 server build. The legacy OpenGL renderer intentionally remains dependency-light
 and uses SDL2 plus procedural assets; GLAD, GLM, ImGui, and stb_ttf are not
-required for the current HD 3000-compatible client.
+required. The client requests OpenGL 3.0 compatibility first and safely falls
+back to OpenGL 2.1 compatibility. On the verified target, Mesa 25.2.8 with
+Intel HD Graphics 3000 and `crocus` provides accelerated OpenGL 3.3
+compatibility and core contexts. The graphics foundation supports explicit
+`--renderer auto`, `--renderer legacy`, and `--renderer core` selection. Auto
+initializes hardware OpenGL 3.3 core first and recreates a clean legacy
+context if initialization fails. Explicit core exits on failure. Core mode
+enters the real client loop and renders copied Kepler presentation state with
+GLSL 3.30: stations, asteroids, traffic, commanders, Red Wake contacts,
+targeting, mining/fire feedback, geometric status indicators, a built-in
+bitmap font, and a compact cockpit/HUD. The cockpit presents mission,
+reputation, UniNet/recent-message, combat, mining, docking, and recovery
+feedback without adding a second event system. Text is intentionally limited
+to a bounded Latin bitmap alphabet; textures beyond the font atlas and model
+loading remain future work. Batch 10 Intel HD 3000 X11 states use the optimized
+glyph atlas path with bounded world/HUD/text geometry. Core mode now
+also exposes bounded account/connection, station, market, mission, outfitting,
+profile, UniNet, options, and graphics-diagnostic screens. These screens are
+renderer-neutral copies of existing client data and queue existing server
+commands; they do not introduce new gameplay rules or client-side authority.
+Keyboard navigation is available with F1–F9, Up/Down, Enter, and Escape.
+
+The native core client now presents a short replayable Kepler career arc:
+First Ore → Kepler Supply → Red Wake Response. Orion Extraction Group issues
+First Ore under Kepler Authority; the supply stage teaches Cinder purchasing
+and delivery; the response stage uses the existing Red Wake pulse-laser
+encounter. Rewards, standings, parts consumption, salvage, UniNet headlines,
+onboarding dismissal, and the established-pilot completion marker survive
+disconnect and restart through the compatible career extension. After
+completion the commander remains free to mine, trade, refit, patrol, recover,
+and read UniNet. Batch 12's guarded client acceptance path exercises the whole
+career through one real SDL/OpenGL window, TLS server, and persistence file;
+it restarts both processes and verifies free play and reward idempotence.
+Historical Batch 12 evidence recorded a 600.015-second Intel HD 3000 X11/core
+soak: 35,904 frames, 68 activity cycles, 8.254 ms average and 12.842 ms worst
+measured renderer time, no OpenGL/SDL/render errors or disconnects, and
+post-startup RSS remaining near 92 MiB. The same packaged-client acceptance
+captured thirteen actual career checkpoints. This establishes a tested local
+graphical vertical slice; the physical two-machine deployment is still an
+on-site acceptance step.
+
+Batch 10 replaces the earlier lit-pixel text expansion with one textured
+six-vertex quad per visible glyph from a single 96x48 RGBA atlas. Diagnostics
+now report glyphs, text vertices, indices, float components, VBO bytes, atlas
+dimensions/bytes, text draw calls, CPU UI/text build time, and render time in
+explicit units. On the Intel HD 3000, representative 960x600 states measured
+about 0.20–0.38 ms per captured frame, with 248–364 glyphs, 1,488–2,184 text
+vertices, 47,616–69,888 text bytes, and one atlas texture. This is a bounded
+diagnostic comparison rather than a performance target. Core UI hit regions now
+share the render layout and support mouse hover, click, and bounded scrolling.
+
+## M8 release and upgrade workflow
+
+See [native release/deployment/recovery](release-deployment.md) for 0.2.2 build identity,
+STABLE/TEST artifact channels, installed manifests, package inspection, TEST-first
+rehearsal and verified backup-before-upgrade. Production restore remains offline
+verification/planning; no destructive restore is implemented. See the final acceptance record for M9 status.

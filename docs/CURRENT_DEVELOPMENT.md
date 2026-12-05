@@ -1,5 +1,7 @@
 # HELION current development
 
+> Historical public-main snapshot from 2026-10-22. Current implementation and authorization are recorded in [project state](PROJECT_STATE.md) and the [shared development handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md). Batch 14 acceptance and the later sanitized publication supersede this snapshot. The original body is retained below for provenance.
+
 Status snapshot: **22 October 2026**, using development checkpoint
 [`52255923de2ad26edeb74018a8acce656383b92f`](https://github.com/bannaar/Helion/commit/52255923de2ad26edeb74018a8acce656383b92f).
 Return to the [public README](../README.md).

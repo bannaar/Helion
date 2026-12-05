@@ -29,8 +29,12 @@ The owner accepted fresh M9 validation at revision
 the selected next milestone, with planning only; implementation and Batch 15 are
 not authorized. The shared current agent handoff is
 `docs/development/CURRENT_DEVELOPMENT_HANDOFF.md`; documentation-only commits do
-not relabel the accepted binaries or packages. Publication, repository visibility
-and project licensing remain owner decisions; GitHub synchronization is deferred.
+not relabel the accepted binaries or packages. The sanitized implementation and planning checkpoint is published at
+`14f5db77d1b1dac5b59d2ad787807c5a234c3d0f` on `nexus/public-sync-v1.1` under
+NEXUS-PUB-001. Operation Nexus consolidation and Commander reconciliation are
+local review work. First Light installation and activation await explicit owner
+authorization after readiness verification. Broader licensing and main integration
+remain owner decisions.
 See the [M9 audit and acceptance record](docs/development/BATCH14_FINAL_ACCEPTANCE.md)
 for defects repaired, validation status and recovery boundaries.
 

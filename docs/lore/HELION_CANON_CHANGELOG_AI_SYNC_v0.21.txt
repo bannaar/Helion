@@ -53,9 +53,10 @@ SCOPED RULES AND RETAINED NAMES
   should use Zero Space / Zero security. The Null is a separate cosmic mystery.
 - Adaptive Systems Architecture (ASA) is the formal advanced/hybrid discipline.
   Adaptive Technology remains allowed colloquially; it is not a superior-number tier.
-- Sidewinder is a superseded external-setting starter name, not immutable HELION
-  lore. Use generic starter shuttle pending approval of a final native name.
-  Preserve SIDEWINDER/sidewinder technical identity until an approved migration.
+- December 5, 2026: owner-approved Driftjack replaces Sidewinder as the starter
+  model display name, preserving affordable starter viability. Preserve all custom
+  spacecraft names and SIDEWINDER/sidewinder technical identity until an approved
+  migration. Runtime presentation remains a separate engineering assignment.
 - Veyra and AsterTech are unresolved review items, not automatic replacements.
   Aster Dynamics remains the established manufacturer; the AsterTech marque question
   remains open. Do not invent Veyra lore or replace Khepri/Vael with it.

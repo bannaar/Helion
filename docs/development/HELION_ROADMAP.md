@@ -1,5 +1,24 @@
 # HELION roadmap
 
+## Nexus and operational gates · 2026-12-05
+
+This section supersedes earlier synchronization/authorization status, retaining the
+accepted Industrial Age sequencing below. Batch 14 is complete; G0 planning is
+accepted. G1–G12 are proposals and Batch 15/16 remain unauthorized.
+
+| Gate | Current status / exit requirement |
+| --- | --- |
+| Nexus public synchronization | Exact 14f5db7 published under NEXUS-PUB-001; all 459 files verified; CI run 92 failed on an expired-certificate fixture. |
+| Nexus consolidation | Local integration of public checkpoint and legitimate main history, provider-independent instructions, canon synchronization and fixture repair. Owner review and passing validation precede any further remote change. |
+| Nexus readiness / AR-01 | FORGE toolchain audit; PROVING read-only preflight conditional on owner-confirmed SSH alias. No installation. |
+| Operation First Light | Proposed next installation/activation gate after Nexus readiness and explicit owner authorization; isolated TEST only, using reviewed compatible packages and TLS/admission/service/backup procedures. |
+| Operation Shakedown | Proposed physical multiplayer, persistence, recovery and bounded performance evaluation after First Light acceptance and an approved session plan. |
+| Industrial Age G1–G12 | Separate design/implementation authorizations after operational priority; dependency ordering below remains intact. |
+
+No gate implies permission for another. First Light, Shakedown, Production,
+Batch 15/16 and later publication remain unauthorized. See
+[Nexus execution](NEXUS_EXECUTION.md) and [current handoff](CURRENT_DEVELOPMENT_HANDOFF.md).
+
 ## Industrial Age overlay · 2026-12-04
 
 G0 is complete. The owner accepted G0-R reconciliation and the passed G0-R1 repair. G0-C closes the accepted Industrial Age planning checkpoint with a local documentation commit. G1–G12 remain proposed engineering assignments; Batch 15, Batch 16, physical deployment and publication remain unauthorized. The gates below group dependencies across the existing future batches. Each needs its own owner scope and acceptance. Alpha Readiness retains operational priority.

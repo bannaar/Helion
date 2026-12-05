@@ -1,13 +1,41 @@
 # HELION current development handoff
 
+## Operation Nexus v1.2 · 2026-12-05
+
+NEXUS-PUB-001 published the exact sanitized checkpoint
+`14f5db77d1b1dac5b59d2ad787807c5a234c3d0f` on `nexus/public-sync-v1.1`,
+with sole parent `a3c7802d42185d2e4dd6954791884eab56b6a0da`.
+All 459 public files match the approved manifest. Main and existing remote branches
+were not changed. The eleven original private commits and recovery evidence remain
+private and preserved. The public checkpoint represents equivalent native source,
+with reviewed documentation redactions; it does not reidentify accepted packages.
+
+[Actions run 92](https://github.com/bannaar/Helion/actions/runs/47504100122)
+failed in both jobs: OpenSSL rejected the expired test certificate's negative
+validity duration. Local integration replaces that fixture with ordered dates in
+the past. The published commit remains unchanged. Local verification does not
+establish a passing public CI run for this repair.
+
+Current assignment is local Nexus consolidation and readiness, plus the scoped
+Commander PROFILE parser repair. Read-only PROVING preflight is authorized only
+after owner-confirmed SSH connectivity and verified alias. Operation First Light,
+TEST installation/activation, Shakedown execution, Batch 15, Batch 16, new gameplay
+and further publication are not authorized. Main integration requires review.
+Alpha Readiness remains the operational envelope; G1–G12 remain proposed engineering
+assignments. [Nexus execution record](NEXUS_EXECUTION.md) controls this checkpoint.
+
+The G0-C section below is retained as dated closure provenance; its no-publication
+boundary was superseded only for the exact NEXUS-PUB-001 candidate.
+
 ## G0-C owner-accepted planning closure · 2026-12-04
 
 G0 baseline audit is complete. The owner accepted G0-R planning reconciliation and the passed G0-R1 corrective repair, closing the Industrial Age planning checkpoint. G0-C authorizes final documentation validation and one local Git checkpoint containing the seven reviewed paths. The [decision register and G1–G3 scopes](../design/INDUSTRIAL_AGE.md), [roadmap](HELION_ROADMAP.md) and [Compaq TEST procedure](../compaq610-server-elitebook-client.md) remain planning references. Alpha Readiness remains the selected next operational milestone. AR-01 awaits separate execution authorization, and G1–G12 remain proposed engineering assignments. Batch 15, Batch 16, physical deployment and publication remain unauthorized. Stop after the local documentation checkpoint for owner review. Existing native release acceptance evidence retains its recorded identity and results; this documentation commit identifies no new native release.
 
 At entry, branch `batch14/implementation-v0.11` was at documentation HEAD `d368f0bd9eceacdb4aeee09fee9adacdfcb64c76`, with clean tracked files and index, pre-existing untracked `.agents/` and `plugins/`, two stashes and the retained M8 worktree entry. The owner independently observed the GitHub branch at `a3c7802` and could not retrieve the newer local documentation or accepted release revisions there. The cached upstream agrees and trails local HEAD by ten commits. No remote refresh or reconciliation was performed. Use the release identity below for existing artifacts.
 
-Shared handoff for **Codex, Gemini and ChatGPT**, under the 2026-12-01 owner
-documentation closure directive. This is the single current engineering handoff;
+Shared handoff for **Codex CLI, Gemini CLI, Google Antigravity and OpenCode**.
+Official priority is Codex, Gemini, Antigravity, then OpenCode. The retained
+2026-12-01 closure directive is historical; the Nexus section above is current. This is the single current engineering handoff;
 historical goals/control bundles remain provenance. Latest explicit owner
 authorization always controls scope. Canon remains
 [DraftComp8](../lore/HELION_World_Bible_draftcomp8.txt) and
@@ -91,7 +119,7 @@ supplement separate from the accepted encrypted release checkpoint.
   publication and visibility require owner decisions. Previously observed public
   history and generated legacy output require bounded publication review.
 
-## Authorization boundary and next proposal
+## Historical G0-C authorization boundary and next proposal
 
 Stop after documentation closure and its local recovery supplement. Explicitly
 defer GitHub synchronization while publication/licensing/visibility decisions
@@ -103,3 +131,13 @@ Proposed next assignment: separately authorize **AR-01 read-only hardware
 preflight**, as bounded in [ALPHA_READINESS.md](ALPHA_READINESS.md#ar-01-proposed-hardware-preflight).
 Collect compatibility/resource observations and a proposed installation plan;
 do not install, change services or provision operational credentials during AR-01.
+
+## Universal agent resume procedure
+
+Read root AGENTS.md, this handoff, project state, roadmap and NEXUS_EXECUTION.md.
+Revalidate the selected isolated checkout, HEAD, index and working tree; compare
+with the owner-held synchronization receipt. Preserve the original development
+checkout. Resume only unfinished authorized gates. Report passing, failing and
+unverified evidence separately. Do not transfer private audit material into Git.
+Stop for review before publishing local integration or Commander commits and
+before First Light. A change of AI provider does not expand authorization.

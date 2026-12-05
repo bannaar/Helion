@@ -1,5 +1,21 @@
 # Helion project state
 
+## Current checkpoint: Operation Nexus v1.2 · 2026-12-05
+
+Batch 14 M0–M9 and G0/G0-R/G0-R1/G0-C are complete. The sanitized equivalent
+checkpoint `14f5db7` is public on `nexus/public-sync-v1.1` under NEXUS-PUB-001.
+Main remains unchanged. Public CI run 92 failed on the expired-certificate test
+fixture; a local repair and consolidation are under review, not published.
+[Current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md) and
+[Nexus execution](development/NEXUS_EXECUTION.md) supersede dated authorization
+statements below. Native release 0.2.2 and its accepted revision remain unchanged.
+
+Nexus is maintenance/readiness, not a gameplay milestone. Alpha Readiness remains
+selected; conditional PROVING read-only preflight awaits the owner's verified SSH
+alias. First Light installation/activation, Shakedown, G1–G12, Batch 15/16 and
+further publication require their applicable approvals. No physical readiness
+or new native release is claimed. Earlier G0-C status below is historical.
+
 ## G0-C accepted planning checkpoint · 2026-12-04
 
 The owner reviewed G0. The accepted native release and the historical validation below still identify Batch 14. The pack's October M9-pending snapshot is superseded. The server currently supports generic ore, automatic dock sale, three cargo counters, ship-owned equipment definitions, four fitting addresses, onboarding XP, faction standings and station markets. Galaxy industry flags describe sites. Counted station inventory, processing facilities, blueprint assets, durable industrial jobs, professional ranks and product markets remain future work. The owner designated the Compaq 610 for TEST. Physical compatibility and multiplayer acceptance remain open.

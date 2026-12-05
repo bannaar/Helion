@@ -1,5 +1,19 @@
 # Alpha readiness and launcher bridge
 
+## Nexus readiness overlay · 2026-12-05
+
+Nexus v1.2 authorizes FORGE review and conditional read-only PROVING preflight
+once the owner confirms SSH connectivity and the verified host alias. This is
+not authorization to install or activate either HELION component. Keep raw host,
+network and user evidence owner-only; grant no unrestricted root to agents.
+
+Alpha Readiness remains selected. Operation First Light is the proposed separately
+authorized TEST installation/activation checkpoint after Nexus readiness. Operation
+Shakedown is proposed physical multiplayer and recovery/performance acceptance
+after First Light. Neither is started or authorized. AR-01 collection requirements
+below still apply; its older pending-authorization text is superseded only by the
+conditional read-only scope above. See [Nexus execution](NEXUS_EXECUTION.md).
+
 Status: selected next milestone, **planning only**, under the 2026-12-01 owner
 closure directive. Batch 14 M0–M9 and fresh M9 acceptance are complete for release
 0.2.2 at `3a517042e03546cc202740dcf2b6fa59fce696bd`. Both independent encrypted

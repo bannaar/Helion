@@ -60,8 +60,11 @@ Humans have no routine clone immortality or consequence-free resurrection.
 Protected mysteries and DraftComp7's people, guilds, corporations, media,
 service brands and spacer cultures remain intact. Veyra and AsterTech remain
 questions for deliberate review; no automatic replacement is authorized.
-The final HELION-native starter hull name remains unresolved. Generic starter
-shuttle wording is safe; old technical hull IDs are not current lore names.
+December 5, 2026 owner-approved terminology reconciliation:
+Driftjack is the affordable, viable starter spacecraft model display name.
+Preserve player-selected custom names and SIDEWINDER/sidewinder technical IDs
+until an explicit compatibility migration. Runtime display reconciliation is a
+separate proposed engineering assignment; no hull statistics change here.
 
 Current authoritative architecture — implementation context
 ------------------------------------------------------------

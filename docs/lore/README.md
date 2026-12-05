@@ -10,7 +10,8 @@ World Bible controls lore; actual source/tests and
 [BATCH14_EXECUTION.md](../development/BATCH14_EXECUTION.md) control implementation
 truth. Active engineering instructions control authorized work. Richer canon is
 not evidence that gameplay exists. Batch 14 M0–M9 and final acceptance are complete.
-Alpha Readiness and Batch 15 are not started; future lore is not implemented gameplay.
+Nexus maintenance/readiness is active; First Light and Batch 15 remain unauthorized.
+Future lore is not implemented gameplay. See the [current handoff](../development/CURRENT_DEVELOPMENT_HANDOFF.md).
 
 ## Current canon checksum
 
@@ -39,6 +40,7 @@ technical `UNDETECTED` is an initial condition, not an earned stage.
 | Coequal IGG arms | INSA, Gatewatch, Galactic Defense Force (GDF) |
 | Retained charter and phrase | Crossroads Charter; “INSA knows. Gatewatch understands. The GDF acts.” |
 | Information network | UniNet |
+| Affordable starter spacecraft | Driftjack; compatibility IDs and custom names preserved |
 | Currency | Galactic Standard Credit (GSC) |
 | Commonwealth capital | Crownspire |
 | Heavy military/industrial manufacturer | Ironstar Forge |
@@ -46,8 +48,9 @@ technical `UNDETECTED` is an initial condition, not an earned stage.
 | Advanced/hybrid discipline | Adaptive Systems Architecture (ASA); Adaptive Technology colloquially |
 
 Humans do not have routine clone immortality or consequence-free resurrection.
-Protected mysteries remain unresolved. Veyra, the AsterTech marque question and
-the final HELION-native starter hull name remain deliberate canon review items.
+Protected mysteries remain unresolved. Veyra and the AsterTech marque question
+remain deliberate canon review items. The owner approved Driftjack; external naming
+overlap remains recorded in the [design register](../design/INDUSTRIAL_AGE.md).
 
 ## Implementation and future design
 

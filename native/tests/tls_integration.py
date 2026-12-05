@@ -27,12 +27,24 @@ def certificate(root, name, san, expired=False):
              '-keyout', str(key), '-out', str(cert), '-subj', '/CN=localhost',
              '-addext', 'subjectAltName=' + san])
     else:
-        csr, extensions = root / 'expired.csr', root / 'extensions.cnf'
-        extensions.write_text('subjectAltName=' + san + '\n')
+        csr, config = root / (name + '.csr'), root / (name + '-ca.cnf')
+        database, serial = root / (name + '-index'), root / (name + '-serial')
+        issued = root / (name + '-issued')
+        database.write_text('')
+        serial.write_text('1000\n')
+        issued.mkdir()
+        config.write_text(
+            '[ca]\ndefault_ca=fixture\n[fixture]\n'
+            f'database={database}\nserial={serial}\nnew_certs_dir={issued}\n'
+            'default_md=sha256\npolicy=subject_policy\n'
+            '[subject_policy]\ncommonName=supplied\n'
+            f'[leaf]\nsubjectAltName={san}\n')
         run(['openssl', 'req', '-new', '-newkey', 'rsa:2048', '-nodes', '-keyout', str(key),
              '-out', str(csr), '-subj', '/CN=localhost'])
-        run(['openssl', 'x509', '-req', '-in', str(csr), '-signkey', str(key), '-days', '-1',
-             '-extfile', str(extensions), '-out', str(cert)])
+        # Use ordered past dates instead of an invalid negative validity duration.
+        run(['openssl', 'ca', '-selfsign', '-batch', '-notext', '-config', str(config),
+             '-keyfile', str(key), '-in', str(csr), '-extensions', 'leaf',
+             '-startdate', '20000101000000Z', '-enddate', '20000102000000Z', '-out', str(cert)])
     return cert, key
 
 

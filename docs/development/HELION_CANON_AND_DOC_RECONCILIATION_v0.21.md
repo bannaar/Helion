@@ -1,5 +1,24 @@
 # HELION canon and document reconciliation v0.21
 
+## Nexus canon synchronization · 2026-12-05
+
+Owner-approved Driftjack is synchronized into DraftComp8, canon sync v0.21 and the
+lore index. UniNet, GSC and Ironstar Forge remain current. Only the unresolved
+starter-name prose changes in the Bible; the inherited lore body is retained.
+External naming findings stay in the Industrial Age pending register and do not
+reverse the owner's approved name. Native IDs, custom ship names and statistics
+are unchanged. Runtime presentation remains proposed G1 work.
+
+Reconciled UTF-8 file SHA-256 values (identify these document contents, not a release):
+
+- DraftComp8: `714f5389cff0cb1d0b841072f5c5fd4a3298d4b85b381396fe43df388fffd1ce`
+- Canon sync v0.21: `fc541952ad506e0cfae7f518a1e8de9e5b1eff421e82b53df57d818bc150076a`
+
+Root instructions now route all providers through the current native handoff;
+complete legacy instructions are retained in [history](../history/README.md).
+Nexus synchronization/authorization status is in [Nexus execution](NEXUS_EXECUTION.md).
+Historical October and G0 records below retain their dated provenance.
+
 ## Dated decision addendum · 2026-12-04
 
 The owner selected **Driftjack** as the starter model display name. This resolves the open starter-name question in the dated record below and DraftComp8. **UniNet**, **Ironstar Forge** and **Galactic Standard Credit (GSC)** remain current prose. Preserve player-selected names and established machine identifiers. The [Industrial Age decision register](../design/INDUSTRIAL_AGE.md) records the external name screen, pending terms and G1 compatibility scope. Apply any future Bible revision through its checksum/sync process. The original reconciliation and validation counts below describe their historical checkpoint.

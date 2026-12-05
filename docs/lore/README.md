@@ -9,8 +9,8 @@ records the October 2026 audit, retained identifiers and unresolved questions.
 World Bible controls lore; actual source/tests and
 [BATCH14_EXECUTION.md](../development/BATCH14_EXECUTION.md) control implementation
 truth. Active engineering instructions control authorized work. Richer canon is
-not evidence that gameplay exists. Batch 14 M0–M7 are complete; M8 and M9 are not
-started; Batch 14 is not complete; Batch 15 is not started.
+not evidence that gameplay exists. Batch 14 M0–M9 and final acceptance are complete.
+Alpha Readiness and Batch 15 are not started; future lore is not implemented gameplay.
 
 ## Current canon checksum
 

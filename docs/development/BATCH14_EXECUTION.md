@@ -1,5 +1,130 @@
 # Batch 14 v0.20 execution record
 
+## Current closure — 2026-12-01 owner directive
+
+**M9 PASSED; Batch 14 engineering acceptance complete.** The accepted release is
+0.2.2 at `3a517042e03546cc202740dcf2b6fa59fce696bd`, source digest
+`ca91908a78ba55297cb4ccab73d1f62e6f227fca09de80f30e5af32eb7ea0fa7`.
+Fresh acceptance passed six builds, 184 regression invocations, 16 executable
+identity checks, eight packages and sanitizer checks. Split TGZ/DEB installation,
+packaged TEST rehearsal, reconstructed M7/M8 upgrade and compatible rollback
+gates passed. Twelve installed hardware journeys supplied 156 accepted nonblank
+checkpoints; direct steering/focus, legacy-renderer checks and a 120.009-second
+soak passed. See [current final acceptance](BATCH14_FINAL_ACCEPTANCE.md) for the
+matrix, artifact boundary, retained failures and measurement details.
+
+The owner accepted both independent encrypted recovery checkpoints. The
+accepted-branch supplemental recovery verified 855 files, 44 commits and 1,349
+objects without requiring the earlier archive. The approved temporary recovery
+workspace and helper were removed after path, owner, mount, usage and durable
+preservation checks; ordinary deletion is not forensic secure erasure. Exact
+locators, deletion inventory and sensitive receipts remain owner-held outside Git.
+
+This closure changes documentation only. Existing release binaries/packages stay
+bound to the accepted revision, not a later documentation commit. Historical
+records below are retained; their candidate counts and interim directions are
+not current acceptance or authorization. Alpha Readiness is selected, planning
+only; AR-01 preflight remains proposed. Batch 15 is unauthorized. See the
+[shared current agent handoff](CURRENT_DEVELOPMENT_HANDOFF.md). Licensing,
+publication and visibility decisions remain open; GitHub synchronization is deferred.
+
+## Historical execution records (retained)
+
+## M9 Final Hardening and Batch 14 Acceptance — 2026-10-22
+
+Status: **M9 COMPLETE; BATCH 14 COMPLETE.** M0–M8 remain complete;
+Batch 15 remains unstarted. Authorization covered M9 audit, defect repair,
+clean committed candidate validation and local acceptance checkpoints only.
+Now stop for user review: no push, merge, tag, main modification or future feature work.
+
+Verified M8 starting SHA `a3c7802d42185d2e4dd6954791884eab56b6a0da`, matching
+fresh origin development ref and expected public-main SHA, clean tracked/index
+state, no unfinished Git operations and only the preserved `.agents/` / `plugins/`.
+Recovery branch `backup/batch14-pre-m9-a3c7802` and complete-history bundle
+`[owner-held path]` verified successfully.
+
+See [the M9 audit/final acceptance record](BATCH14_FINAL_ACCEPTANCE.md) for the
+127-file native security review, two confirmed defects and focused repairs,
+Release assertion correction, unchanged architecture/compatibility/canon, baseline
+5+5 graphical repetitions and the final clean-source gate documented below. Version 0.2.2
+identifies compatible patch repairs; persistence/protocol compatibility is unchanged.
+The first candidate `e4cbb45` was superseded before final acceptance: an allocation
+failure could advance chat byte accounting before deque insertion. A deterministic
+fault test reproduces the old bug and passes after the transactional correction,
+including Release and sanitizer focused validation. Its interrupted matrix is not
+counted as final evidence. The replacement uses entirely fresh build directories.
+Candidate `0041209` passed Debug 45/45, sanitizer 31/31, server Release 31/31 and
+client Release 24/24 but failed combined Release 44/45 in legacy recovery. The
+partial COMBAT STATUS preceded the fresh recovered-hull snapshot and created a
+mixed-state client validation failure. Controlled TLS reproduces it against the
+old client; the fix preserves complete-snapshot authority and extends the real
+client lifecycle fixture to eight cases. A new clean candidate must repeat all gates.
+A separate earlier graphics probe timeout is retained with 20 subsequent isolated
+passes, two affected-test passes and the unchanged full Debug rerun; no timeout
+was padded. See the audit record for distinctions and residual timing limits.
+Focused graphical validation additionally exposed driver-held W/A drifting from
+cleared production latches. The guarded driver now reacquires real SDL focus and
+resynchronizes its own key bookkeeping; each journey must exercise an ordinary
+focus-loss/gain cycle. Production focus/input guards are unchanged. This adds
+regression coverage without timeout padding or bypassing ordinary SDL handlers.
+The corrected focused gate passed 5/5 in 142.18 seconds before the new candidate.
+Candidate `c357ffaa` passed the full 45/31/31/24/45 matrix (176/176), then the
+installed-tree audit found private workstation paths in two shipped engineering
+records. A deterministic install-only documentation redaction preserves exact
+source provenance; all new candidate archive members reject private home paths.
+The fifth negative fixture enforces that rule. Prior trusted upgrade fixtures
+retain historical docs without relaxing their existing credential/path/mode checks.
+Candidate `0351599` then passed 176/176 tests, all eight packages, M7/M8 upgrade
+and rollback checks, but installed graphical repetition reproduced the old mission
+screen failure. The driver retried TURNIN between its success ACK and separately
+requested metadata refresh, eliciting the correct mission-not-active error. It
+now waits for the UI gate, submits once and awaits authoritative completion under
+the existing stage deadline, for both first-ore and supply delivery. A deterministic
+SDL-event unit sequence fails against the prior driver and passes the repair.
+No server reward semantics, timeout or failure checks are weakened. New artifacts
+and a complete new clean-source matrix remain required.
+Candidate `92e1934` passed six fresh builds/identities, then Debug exposed a mock
+lifecycle-peer teardown race: the client reported successful restored recovery
+and exited before optional legacy status writes finished. The fixture now sends
+the complete record together and awaits the successful second-generation client
+exit while keeping TLS open. It does not suppress EOF or relax state/process
+assertions; first-generation forced disconnect still occurs after eight samples.
+New repeated focused and complete clean-source validation are required.
+Candidate `49a4dc3` passed all 179 tests, 16 identities, eight packages, both prior
+upgrade/rollback checks and five installed binary journeys plus the 120-second
+soak. Legacy repetition three exposed a different disabled-click race: F5's CAREER
+refresh still held commandPending when Accept was clicked, but the driver advanced.
+The driver now respects that existing gate for every stage action, under the
+unchanged timeout. The deterministic fixture extends through this exact supply /
+outfitting / pending-navigation sequence; all full gates must repeat again.
+The extended unit fails the prior driver's two navigation-gate checks. Focused
+unit/binary/legacy/lifecycle validation passed 4/4 (108.04 s), followed by five
+consecutive legacy journeys with runtime cwd `/`. These dirty-source Debug runs
+do not substitute for final clean-source packages/matrices.
+Final acceptance passed from clean committed source `970efc05afb9cf664ca2b4dd5a4c3939a49f8274` (0.2.2):
+Combined Debug **46/46**, server ASan/UBSan **31/31**, server Release **31/31**,
+client Release **25/25**, combined Release **46/46**: **179/179**. All six fresh
+Werror builds and 16 identity checks passed. Eight clean-source TGZ/DEB artifacts
+passed package/security/install/upgrade checks, including real Debian 0.2.0 and
+0.2.1 → 0.2.2 upgrades, state-safe removal and both prior-binary same-format
+rollback checks. Installed hardware graphical acceptance passed **5/5 binary +
+5/5 legacy**, with 13 captures each, focus regression and a 120-second activity
+soak; installed fixed-function rendering and two additional graphical journeys
+with runtime cwd `/` passed too. The outer orchestrator's SIGTERM and separately
+completed remaining checks are documented without claiming a successful aggregate exit.
+Exact timings, hashes,
+rehearsal/failure counts, audit findings, source/candidate history and retained
+limitations are in [final acceptance](BATCH14_FINAL_ACCEPTANCE.md).
+
+The final packages identify the clean candidate above. A documentation-only
+acceptance commit follows it to record these results; it does not re-identify
+already tested artifacts. No unresolved critical blocker remains in reviewed scope.
+DraftComp8/v0.21 and M0–M8 foundations remain intact. Alpha Readiness and Batch 15
+remain **NOT STARTED**. Stop for user review: no push, merge, tag or main change.
+
+All older entries below preserve their original dated scope and stop instructions.
+
+
 ## M8 Deployment, Packaging, Migration, Release and Recovery — 2026-10-22
 
 Status: **M8 COMPLETE**, local checkpoint only. M0–M8 are complete; M9 and
@@ -14,7 +139,7 @@ its divergence from the shared `23cf90b` baseline contains only README.md and
 CURRENT_DEVELOPMENT.md. It is intentionally not merged into this implementation
 branch. Recovery branch `backup/batch14-pre-m8-5225592` preserves the exact starting
 point. Full-history bundle
-`/home/bannaar/Desktop/HELION_PRE_M8_2026-10-22_064211.bundle` verified successfully
+`[owner-held path]` verified successfully
 and records complete history. No untracked tooling was removed or staged.
 
 Audit covered CMake/CPack/install rules, helpers and systemd assets, existing
@@ -183,7 +308,7 @@ Current M7 is Production Operations and Service Lifecycle; M8 is Deployment,
 Packaging, Migration, Release and Recovery; M9 is final Batch 14 acceptance.
 Broader Companion/Public API expansion is not silently added to M7.
 
-Read-only preflight verified `/home/bannaar/Helion`, branch
+Read-only preflight verified `[owner-held path]`, branch
 `batch14/implementation-v0.11`, HEAD and freshly fetched/pruned origin Batch 14
 ref at `b4fef081cc1042185399b6a1ea26944f3b206c1f`, origin/main at
 `23cf90b0b7bdd0996c513f610fab21dc9a4af2e0` and its ancestry (exit 0), clean
@@ -192,7 +317,7 @@ tracked tree/index, and no merge/rebase/cherry-pick/revert. Known `.agents/` and
 the two M7 operations files just created in this same active turn before the
 user narrowed the original M7–M9 request. No unexpected work was overwritten.
 The recovery branch remains at M6. `git bundle verify` independently confirmed
-`/home/bannaar/Desktop/HELION_POST_M6_2026-10-21_205240.bundle` is valid and records
+`[owner-held path]` is valid and records
 complete history. Optional current handoff/GEMINI files were absent.
 
 ### Implemented architecture
@@ -1275,7 +1400,7 @@ The following was the live implementation record at v0.17. The repository-local
 baseline contract. The user-supplied
 `HELION_Batch14_Prompt_v0.17_integrated.txt` (SHA-256
 `caf73e1302604ac039a652cc08baac392dc736bd7955157ff7c9d3a5f183e7f4`), read
-from `/home/bannaar/Downloads` on 2026-09-25, is the controlling continuation.
+from `[owner-held path]` on 2026-09-25, is the controlling continuation.
 It preserves completed work, incorporates the approved v0.12-v0.16
 clarifications, and adds the v0.17 self-hosting/player-API direction. This is a
 continuation from the actual repository state, not a restart.

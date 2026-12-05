@@ -4,11 +4,37 @@ This guide extends the existing authoritative native server/client, M6 environme
 policy and M7 operations. No cloud, container or systemd runtime is required.
 Production service examples remain optional systemd units. This is not a full
 player launcher, remote deployment service, live restore or atomic package/database
-rollback system. M9 final acceptance and Batch 15 remain separate and unstarted.
+rollback system. Fresh M9 acceptance passed; Alpha Readiness is selected for
+planning only, while its implementation and Batch 15 remain unauthorized.
 
 ## Identity and channels
 
-The M8 project version is **0.2.1**. Inspect either executable with `--build-info`
+The accepted M9 release version is **0.2.2** (M8 was 0.2.1), revision
+`3a517042e03546cc202740dcf2b6fa59fce696bd`, source digest
+`ca91908a78ba55297cb4ccab73d1f62e6f227fca09de80f30e5af32eb7ea0fa7`.
+All eight STABLE server/client/combined and TEST server TGZ/DEB packages passed
+acceptance, including split installation, TEST rehearsal, both reconstructed
+0.2.0/0.2.1 comparison-fixture upgrades and compatible rollback gates. Those
+fixtures are reconstructed from preserved M7/M8 sources, not original releases.
+The GLVND dependency correction affects acceptance assertions only; required
+graphics dependencies and server-only restrictions remain enforced.
+
+Existing binaries, manifests and package hashes remain bound to that accepted
+release revision. A documentation-only closure commit changes Git identity and
+documentation inputs to the source digest; it has no newly accepted artifact
+set. Do not relabel, rebuild or repackage the existing artifacts for that commit
+without separate authorization. The shared repository handoff is
+`docs/development/CURRENT_DEVELOPMENT_HANDOFF.md`.
+
+Both owner-controlled independent encrypted recovery checkpoints passed, including
+remote retrieval and isolated restoration. Sensitive locators and receipts stay
+in the private local handoff. The supplemental bundle is self-contained for the
+accepted branch: 44 commits and 1,349 reachable objects, with no R1C prerequisite.
+Recovery does not establish public release approval. Licensing, attribution,
+repository visibility and publication decisions remain open; defer synchronization.
+
+The compatible patch bump identifies actual session-delivery/resource-limit fixes;
+protocol and persistence compatibility identities remain unchanged. Inspect either executable with `--build-info`
 or `--version`: both emit JSON without opening a display, listener or state file.
 Installed manifests live at `share/helion/<combined|server|client>/release-manifest.json`
 under the install prefix. Split manifests occupy different paths so server/client
@@ -59,7 +85,7 @@ sha256sum /tmp/helion-artifacts/*
 Use `HELION_BUILD_SERVER=OFF` / `HELION_PACKAGE_FLAVOR=client` for client-only;
 use both executables / `combined` for local-play packages. Server/client defaults
 infer the corresponding split flavor when configuring a fresh split build.
-Tarball names carry the channel; TEST Debian versions use `0.2.1~test`. Combined
+Tarball names carry the channel; TEST Debian versions use `0.2.2~test`. Combined
 and split Debian packages declare conflicts to prevent overlapping executable
 ownership; server and client split packages coexist. This is not automatic channel
 switching or an update service. Keep artifacts in per-build/channel directories.
@@ -235,12 +261,12 @@ combined/server/client TGZ and DEB artifacts and, optionally, a TEST-server TGZ:
 
 ```sh
 python3 native/tests/release_package_acceptance.py \
-  --artifact /path/to/helion-server-0.2.1-STABLE-Linux-x86_64.tar.gz \
-  --artifact /path/to/helion-client-0.2.1-STABLE-Linux-x86_64.tar.gz \
-  --artifact /path/to/helion-0.2.1-STABLE-Linux-x86_64.tar.gz \
-  --artifact /path/to/helion-server_0.2.1_amd64.deb \
-  --artifact /path/to/helion-client_0.2.1_amd64.deb \
-  --artifact /path/to/helion-0.2.1-STABLE-Linux-x86_64.deb \
+  --artifact /path/to/helion-server-0.2.2-STABLE-Linux-x86_64.tar.gz \
+  --artifact /path/to/helion-client-0.2.2-STABLE-Linux-x86_64.tar.gz \
+  --artifact /path/to/helion-0.2.2-STABLE-Linux-x86_64.tar.gz \
+  --artifact /path/to/helion-server_0.2.2_amd64.deb \
+  --artifact /path/to/helion-client_0.2.2_amd64.deb \
+  --artifact /path/to/helion-0.2.2-STABLE-Linux-x86_64.deb \
   --previous-server-package /path/to/helion-server-0.2.0-Linux-x86_64.tar.gz \
   --report /path/to/release-acceptance.json
 ```
@@ -250,3 +276,30 @@ temporary fault library, and the host runtime dependencies. DEB checks use
 `dpkg-deb`; systemd syntax is checked with `systemd-analyze` when installed.
 It uses temporary synthetic state, not an operator-supplied live data directory.
 Retain its JSON report with approved artifact hashes and regression evidence.
+
+## M9 clean-candidate acceptance
+
+Distribution candidates require Release builds; local Debug installations/symbols
+are diagnostic material and must not be distributed as accepted releases.
+Final packages must be generated after the implementation candidate is committed,
+with a clean tracked tree and no untracked release inputs. Do not override the
+identity generator. `release_package_acceptance.py --expected-revision <candidate-sha>`
+requires the exact Git revision, `dirty:false`, version 0.2.2, bound manifests and
+executable identities in every submitted artifact. It also checks runtime binary
+independence from private source/build paths. Repository audit documents retain exact local recovery/evidence paths as
+provenance. Installed Markdown/text copies redact private workstation home
+prefixes to `/home/USER` and identify that transformation explicitly. Public
+`YOUR_USER` examples and operator `/etc`/`/var/lib` paths remain. The deterministic
+install transform is included in the release source digest; no source document
+is changed by installation. Final candidate artifacts reject private home paths
+alongside credential material. Trusted prior upgrade fixtures keep their original
+historical documentation and existing security checks; they are not accepted or
+published as M9 candidates.
+The final [acceptance record](development/BATCH14_FINAL_ACCEPTANCE.md) distinguishes
+candidate/package SHA from any later documentation-only acceptance HEAD.
+
+The existing `persistence-admin1` / `native-0.2.0` backup tags remain compatibility
+tags. New snapshots are at most 64 MiB, and recent chat is bounded; no commander,
+ship, economy, galaxy, role or token format changes. Supported migration and M7
+same-format binary rollback remain required gates. No arbitrary older-binary
+rollback, automatic restore or atomic package-plus-state rollback is implied.

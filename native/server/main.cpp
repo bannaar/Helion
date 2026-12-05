@@ -43,6 +43,8 @@
 #include "server/environment.h"
 #include "server/test_admin.h"
 #include "server/operations.h"
+#include "server/session_delivery.h"
+#include "server/persistence_limits.h"
 #include "shared/flight.h"
 #include "shared/combat.h"
 #include "shared/binary_protocol.h"
@@ -84,6 +86,7 @@ void stopSignal(int) { stopping = 1; }
 void maintenanceSignal(int) { maintenanceRequested = 1; }
 
 struct Profile {
+  helion::server::ChatBudget chatBudget;
   std::string passwordHash;
   std::string display;
   std::string faction = "free-traders";
@@ -108,11 +111,6 @@ struct Profile {
   helion::combat::Hostile hostile{};
 };
 
-struct ChatMessage {
-  std::string user;
-  std::string text;
-};
-
 struct GalNetEvent {
   std::string id;
   std::string headline;
@@ -131,7 +129,7 @@ enum class AuthKind { none, player, companion };
 std::mutex stateMutex;
 std::unordered_map<std::string, Profile> profiles;
 std::unordered_map<std::string, CompanionTokenRecord> companionTokens;
-std::vector<ChatMessage> messages;
+helion::server::ChatHistory messages;
 std::vector<GalNetEvent> galnetEvents;
 std::vector<int> clients;
 std::set<int> authenticatedClients;
@@ -148,7 +146,7 @@ std::mutex transportMutex;
 struct Transport {
   explicit Transport(std::shared_ptr<helion::tls::Connection> value) : connection(std::move(value)) {}
   std::shared_ptr<helion::tls::Connection> connection;
-  std::mutex writeMutex;
+  helion::server::SessionDelivery delivery;
   bool binaryMode = false;
 };
 std::unordered_map<int, std::shared_ptr<Transport>> transports;
@@ -419,7 +417,9 @@ void saveStateLocked() {
         helion::server::operationLog(environmentPolicy, "persistence-save", committed ? "committed" : "failed");
     }
   } observation{saveStart, committed};
-  std::ostringstream snapshot;
+  helion::server::SnapshotBuffer buffer;
+  std::ostream snapshot(&buffer);
+  snapshot.exceptions(std::ios::badbit | std::ios::failbit);
   snapshot << std::setprecision(17);
   snapshot << "E\t" << helion::server::runtimeEnvironmentName(runtimeEnvironment) << '\n';
   snapshot << "V\tGALAXY_KNOWLEDGE\t1\n";
@@ -491,16 +491,16 @@ void saveStateLocked() {
   for (const auto& message : messages) {
     snapshot << "M\t" << encode(message.user) << '\t' << encode(message.text) << '\n';
   }
-  const std::string records = snapshot.str();
+  const auto recordCount = std::count(buffer.content().begin(), buffer.content().end(), '\n');
   snapshot << "Z\tGALAXY_END\t" << galaxyState.size() << '\t' << profiles.size() << '\t'
-    << std::count(records.begin(), records.end(), '\n') << '\n';
+    << recordCount << '\n';
   std::string temp = dataPath + ".tmp.XXXXXX";
   const int fd = mkstemp(temp.data());
   if (fd < 0) throw std::runtime_error("cannot create persistence file");
   bool complete = false;
   try {
     if (fchmod(fd, S_IRUSR | S_IWUSR) != 0) throw std::runtime_error("cannot protect persistence file");
-    const std::string content = snapshot.str();
+    const auto& content = buffer.content();
     std::size_t written = 0;
     while (written < content.size()) {
       const ssize_t count = write(fd, content.data() + written, content.size() - written);
@@ -547,6 +547,9 @@ void loadState() {
   }
   if (runtimeEnvironment == helion::server::RuntimeEnvironment::production && info.st_size == 0) {
     close(fd); throw std::runtime_error("empty existing Production persistence rejected");
+  }
+  if (info.st_size > static_cast<off_t>(helion::server::kMaxPersistenceBytes)) {
+    close(fd); throw std::runtime_error("persistence size limit exceeded");
   }
   FILE* file = fdopen(fd, "r");
   if (!file) { close(fd); throw std::runtime_error("cannot read persistence file"); }
@@ -935,7 +938,7 @@ void loadState() {
         }
       } else if (kind == "M" && !first.empty() && !second.empty() && third.empty() &&
                  std::count(line.begin(), line.end(), '\t') == 2) {
-        messages.push_back({decode(first), decode(second)});
+        messages.append({decode(first), decode(second)});
       } else if (kind == "G" && !first.empty() && !second.empty() && third.empty() &&
                  std::count(line.begin(), line.end(), '\t') == 2) {
         const std::string id = decode(first);
@@ -1085,13 +1088,14 @@ bool sendLine(int fd, const std::string& line) {
     if (found == transports.end()) return false;
     transport = found->second;
   }
-  std::lock_guard<std::mutex> lock(transport->writeMutex);
-  if (transport->binaryMode) {
-    const auto frame = helion::protocol::binary::encodeFrame(
-      helion::protocol::binary::MessageType::textResponse, responseRequestId, line);
-    return frame && transport->connection->sendAll(*frame);
-  }
-  return transport->connection->sendAll(line + "\n");
+  return transport->delivery.write([&] {
+    if (transport->binaryMode) {
+      const auto frame = helion::protocol::binary::encodeFrame(
+        helion::protocol::binary::MessageType::textResponse, responseRequestId, line);
+      return frame && transport->connection->sendAll(*frame);
+    }
+    return transport->connection->sendAll(line + "\n");
+  });
 }
 
 bool enableBinaryTransport(int fd) {
@@ -1102,10 +1106,11 @@ bool enableBinaryTransport(int fd) {
     if (found == transports.end()) return false;
     transport = found->second;
   }
-  std::lock_guard<std::mutex> lock(transport->writeMutex);
-  if (transport->binaryMode || !transport->connection->sendAll("OK PROTOCOL BINARY 1\n")) return false;
-  transport->binaryMode = true;
-  return true;
+  return transport->delivery.write([&] {
+    if (transport->binaryMode || !transport->connection->sendAll("OK PROTOCOL BINARY 1\n")) return false;
+    transport->binaryMode = true;
+    return true;
+  });
 }
 
 struct OutboundResponse {
@@ -1137,27 +1142,28 @@ bool sendResponse(int fd, const OutboundResponse& response) {
     if (found == transports.end()) return false;
     transport = found->second;
   }
-  std::lock_guard<std::mutex> lock(transport->writeMutex);
-  if (response.kind == OutboundResponse::Kind::flightSnapshot) {
-    if (!transport->binaryMode)
-      return transport->connection->sendAll(
-        helion::flight::snapshot(response.flight, response.credits, response.experience) + "\n");
-    const auto payload = helion::protocol::binary::encodeFlightSnapshotPayload(
-      response.flight, response.credits, response.experience);
-    if (!payload) return false;
-    const auto frame = helion::protocol::binary::encodeFrame(
-      helion::protocol::binary::MessageType::flightSnapshot, responseRequestId, *payload);
-    return frame && transport->connection->sendAll(*frame);
-  }
-  if (!helion::protocol::validWireLine(response.line)) return false;
-  if (transport->binaryMode) {
-    if (response.line.rfind("FUEL ", 0) == 0 || response.line.rfind("COMBAT STATUS ", 0) == 0)
-      return true; // Included in the binary flight snapshot.
-    const auto frame = helion::protocol::binary::encodeFrame(
-      helion::protocol::binary::MessageType::textResponse, responseRequestId, response.line);
-    return frame && transport->connection->sendAll(*frame);
-  }
-  return transport->connection->sendAll(response.line + "\n");
+  return transport->delivery.write([&] {
+    if (response.kind == OutboundResponse::Kind::flightSnapshot) {
+      if (!transport->binaryMode)
+        return transport->connection->sendAll(
+          helion::flight::snapshot(response.flight, response.credits, response.experience) + "\n");
+      const auto payload = helion::protocol::binary::encodeFlightSnapshotPayload(
+        response.flight, response.credits, response.experience);
+      if (!payload) return false;
+      const auto frame = helion::protocol::binary::encodeFrame(
+        helion::protocol::binary::MessageType::flightSnapshot, responseRequestId, *payload);
+      return frame && transport->connection->sendAll(*frame);
+    }
+    if (!helion::protocol::validWireLine(response.line)) return false;
+    if (transport->binaryMode) {
+      if (response.line.rfind("FUEL ", 0) == 0 || response.line.rfind("COMBAT STATUS ", 0) == 0)
+        return true; // Included in the binary flight snapshot.
+      const auto frame = helion::protocol::binary::encodeFrame(
+        helion::protocol::binary::MessageType::textResponse, responseRequestId, response.line);
+      return frame && transport->connection->sendAll(*frame);
+    }
+    return transport->connection->sendAll(response.line + "\n");
+  });
 }
 
 std::string stateLine() {
@@ -1190,13 +1196,37 @@ void appendFlightState(std::vector<OutboundResponse>& responses, Profile& profil
 
 void broadcast(const std::string& line) {
   // Broadcasts are unsolicited on every recipient, not replies to the sender's sequence.
-  ResponseRequestScope unsolicited(0);
-  std::vector<int> recipients;
+  if (serviceMetrics.storageFatal || !helion::protocol::validWireLine(line)) return;
+  std::vector<std::shared_ptr<Transport>> candidates;
   {
-    std::lock_guard<std::mutex> lock(stateMutex);
-    recipients.assign(authenticatedClients.begin(), authenticatedClients.end());
+    std::lock_guard<std::mutex> lock(transportMutex);
+    for (const auto& entry : transports) candidates.push_back(entry.second);
   }
-  for (const int fd : recipients) sendLine(fd, line);
+  using Recipient = std::pair<std::shared_ptr<Transport>, helion::server::SessionDelivery::Ticket>;
+  std::vector<Recipient> recipients;
+  for (const auto& transport : candidates) {
+    if (const auto ticket = transport->delivery.recipient()) recipients.emplace_back(transport, *ticket);
+  }
+  for (const auto& [transport, ticket] : recipients) {
+    transport->delivery.publish(ticket, [&] {
+      if (serviceMetrics.storageFatal) return false;
+      if (!transport->binaryMode) return transport->connection->sendAll(line + "\n");
+      const auto frame = helion::protocol::binary::encodeFrame(
+        helion::protocol::binary::MessageType::textResponse, 0, line);
+      return frame && transport->connection->sendAll(*frame);
+    });
+  }
+}
+
+void setPlayerDelivery(int fd, bool player) {
+  std::shared_ptr<Transport> transport;
+  {
+    std::lock_guard<std::mutex> lock(transportMutex);
+    const auto found = transports.find(fd);
+    if (found == transports.end()) return;
+    transport = found->second;
+  }
+  transport->delivery.player(player);
 }
 
 std::vector<helion::flight::Contact> contactsFor(const std::string& user) {
@@ -1868,6 +1898,7 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
           authenticatedClients.insert(fd);
           authKind = AuthKind::player;
         }
+        if (created) setPlayerDelivery(fd, true);
         sendLine(fd, response);
         if (tooManyFailures) { running = false; break; }
       } else if (request.command == helion::protocol::Command::login) {
@@ -1895,6 +1926,7 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
             authenticatedClients.insert(fd);
           }
           authKind = AuthKind::player;
+          setPlayerDelivery(fd, true);
           sendLine(fd, "OK LOGIN user=" + name + " display=" + display);
         }
       } else if (request.command == helion::protocol::Command::companion_auth) {
@@ -1932,6 +1964,7 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
             break;
           }
         } else {
+          setPlayerDelivery(fd, false);
           user = tokenUser;
           authKind = AuthKind::companion;
           authenticatedTokenId = tokenId;
@@ -2043,15 +2076,23 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
         if (user.empty()) sendLine(fd, "ERR login-required");
         else {
           bool saved = false;
+          bool limited = false;
           {
             std::lock_guard<std::mutex> lock(stateMutex);
-            messages.push_back({user, text});
-            try { persistStateLocked(); saved = true; }
-            catch (const std::exception& error) {
-              messages.pop_back();
-              std::cerr << error.what() << '\n';
+            limited = !profiles.at(user).chatBudget.allow(helion::server::ChatBudget::Clock::now());
+            if (!limited) {
+              auto before = messages;
+              try {
+                messages.append({user, text});
+                persistStateLocked(); saved = true;
+              }
+              catch (const std::exception& error) {
+                messages = std::move(before);
+                std::cerr << error.what() << '\n';
+              }
             }
           }
+          if (limited) { sendLine(fd, "ERR chat-rate-limited"); continue; }
           if (!saved) { sendLine(fd, "ERR persistence-failed"); continue; }
           broadcast("CHAT user=" + user + " text=" + text);
         }
@@ -3159,8 +3200,6 @@ int main(int argc, char** argv) {
         try {
           transport->connection->handshake(true);
           clientLoop(client, *transport->connection);
-          std::lock_guard<std::mutex> lock(transport->writeMutex);
-          transport->connection->closeNotify();
         } catch (const std::exception& error) {
           std::cerr << "client connection rejected: " << error.what() << '\n';
         }
@@ -3179,8 +3218,11 @@ int main(int argc, char** argv) {
           std::lock_guard<std::mutex> lock(transportMutex);
           transports.erase(client);
         }
-        shutdown(client, SHUT_RDWR);
-        close(client);
+        transport->delivery.close([&] {
+          transport->connection->closeNotify();
+          shutdown(client, SHUT_RDWR);
+          close(client);
+        });
         done->store(true);
         limit.release();
       }), done});

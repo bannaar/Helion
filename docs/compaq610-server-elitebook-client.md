@@ -1,318 +1,218 @@
-# Compaq 610 Server + EliteBook 8460p Client
+# Compaq 610 TEST server and EliteBook native client
 
-This is the intended two-machine setup for Helion 0.2. The Compaq runs only
-the authoritative TLS server; it needs no desktop, SDL, OpenGL, or GPU. The
-EliteBook runs the graphical client and verifies the server certificate before
-it sends account credentials.
+**Proposed TEST installation procedure for owner review, 2026-12-04.** The Compaq 610 is designated TEST hardware. Physical compatibility, installation and multiplayer acceptance are unverified. The next operational proposal ends at the [AR-01 read-only verdict](development/ALPHA_READINESS.md#ar-01-proposed-hardware-preflight). Installation, credentials, services and network changes each belong to a later authorized scope.
 
-Examples use port `4242`, server name `compaq610.local`, data directory
-`/var/lib/helion`, and TLS directory `/etc/helion`. Replace names and addresses
-with values that actually resolve on your network. Never copy `server.key` to
-the client.
+## Correction to the previous guide
 
-## 1. Check both machines
+At documentation revision `d368f0b`, section 5 explicitly selected Production against the shared-looking `/var/lib/helion` path. Section 6 copied and enabled the packaged Production service after editing only its bind address. Sections 3–4 put TLS files outside the TEST directory and made the certificate readable by other users. Section 11 described Production backup operations. Those directions are superseded for this machine. Existing release packages still contain the historical example. Use the maintained [private TEST administration contract](private-test-admin.md) and [release identity and rehearsal guide](release-deployment.md).
 
-Run on each machine:
+## Reference scope and navigation
 
-```sh
-uname -m
-```
+G0-R1 repairs documentation only. Every command below is a future reference requiring the corresponding owner authorization. Example account `helion-test`, paths under `/srv/helion-test` and `/opt/helion-test`, hostname `compaq-test.example.invalid`, and documentation IPv4 `192.0.2.10` are illustrative. Replace them with reviewed values before use. `/path/to/...` denotes an approved artifact or local destination. The example hostname and address do not provide a reachable service. No certificate, invitation, installation or physical validation has been performed for this procedure.
 
-The supplied packages require `x86_64`. On the Compaq, find stable identities:
+- [Prerequisites and package identity](#prerequisites-and-package-identity)
+- [Installation routes](#installation-routes)
+- [TEST account, storage and invitations](#test-account-storage-and-invitations)
+- [Network identity and TLS certificate](#network-identity-and-tls-certificate)
+- [Manual startup and TEST service](#manual-startup-and-test-service)
+- [Client and diagnostics](#client-and-diagnostics)
+- [TEST backup, recovery and upgrade](#test-backup-recovery-and-upgrade)
+- [Physical acceptance](#physical-acceptance)
 
-```sh
-hostname
-hostname -I
-```
+## Prerequisites and package identity
 
-Prefer a DHCP reservation and a working hostname. If using Tailscale, also
-record `tailscale ip -4` and the MagicDNS name. The certificate must contain
-every exact DNS name or IP that the client will use.
+Complete the proposed [AR-01 hardware/OS preflight](development/ALPHA_READINESS.md#ar-01-proposed-hardware-preflight) before installation approval. Confirm x86_64, a supported distribution, CPU/RAM/swap headroom, writable disk capacity, wired connectivity and the selected private interface. The accepted amd64 server DEB requires glibc >= 2.38, libstdc++6 >= 13.1 and libssl3t64 >= 3.0.0 plus its full declared dependencies. TGZ retains these ELF requirements. On mismatch stop for a compatible-build decision. Preserve host libraries.
 
-Release checks exercise the split packages in isolated local installs, a
-headless server process, verified TLS clients, restart, and persistence. The
-physical Compaq, its installed distribution, systemd service, LAN link, and
-optional Tailscale path have not been tested here; verify those steps on the
-actual two-machine setup before relying on it for public play.
-
-These release artifacts are dynamically linked on the build distribution.
-Before choosing the Debian package on an older Compaq installation, inspect
-its dependencies with `dpkg-deb -f helion-server_0.2.1_amd64.deb Depends` and
-confirm that distribution provides them. In particular, the supplied Mint 22
-build needs a recent glibc and `libssl3t64`; it is not a universal binary for
-older Debian releases. Build the server-only flavor on a compatible older
-distribution if those requirements are unavailable. Do not replace system
-libraries merely to satisfy this package.
-
-## 2A. Install Debian packages
-
-On the Compaq:
+Use accepted release 0.2.2, revision `3a517042e03546cc202740dcf2b6fa59fce696bd`, with a verified TEST server artifact and compatible client artifact. Obtain artifacts and expected checksums through a trusted owner-approved channel. From the directory containing the named artifacts, verify the approved checksum list before installation or execution, then inspect DEB dependencies where applicable.
 
 ```sh
-sudo apt install ./helion-server_0.2.1_amd64.deb
+sha256sum -c /path/to/approved-SHA256SUMS
+dpkg-deb -f /path/to/approved-TEST-server.deb Package Version Architecture Depends
 ```
 
-On the EliteBook:
+Compare the installed manifest, executable `--build-info` and approved release record. The TEST artifact permits DEVELOPMENT and TEST, while this procedure explicitly selects TEST. Runtime profile `channel` and artifact `build_channel` are distinct. See [identity and channels](release-deployment.md#identity-and-channels) and [installed inspection](release-deployment.md#clean-installation-and-inspection).
+
+## Installation routes
+
+Choose one route per machine. Compaq needs the headless server and OpenSSL runtime. EliteBook needs the native client, OpenSSL, SDL2 and Mesa/OpenGL runtimes. Python 3 is needed for the installed release checker and OpenSSL CLI for certificate administration. DEB dependencies supply the declared runtime packages. For portable installs verify those dependencies independently. See [split packages](native-install.md#split-packages-and-remote-server) and [package installation](installation.md#2-install-a-built-package). The combined local-play launcher described there creates a DEVELOPMENT instance. Use the remote-client launcher below for this setup.
+
+For Debian packages, after checksum and dependency review, install the TEST server on Compaq and the client on EliteBook in their respective sessions.
 
 ```sh
-sudo apt install ./helion-client_0.2.1_amd64.deb
+sudo apt install /path/to/approved-TEST-server.deb
+sudo apt install /path/to/approved-client.deb
 ```
 
-The server package has no SDL, OpenGL, X11, desktop-launcher, or client-binary
-dependency. The client package does not contain the server, a database, test
-certificate, or private key.
-
-## 2B. Install tarballs instead
-
-On the Compaq:
+The installed binaries are `/usr/bin/helion_server` and `/usr/bin/helion_client`; the client launcher is `/usr/bin/helion-client-launch`. Inspect Compaq's installation with the following example. Client inspection can use the same trusted checker with `--kind client` and the approved client channel.
 
 ```sh
-sudo install -d -m 0755 /opt/helion-server
-sudo tar -xzf helion-server-0.2.1-STABLE-Linux-x86_64.tar.gz -C /opt/helion-server
+/usr/bin/helion-release-check --prefix /usr --kind server --channel TEST
+/usr/bin/helion_server --build-info
 ```
 
-On the EliteBook:
+For portable packages use fresh, empty, version-specific destinations. Example Compaq extraction and inspection follow. The destination is illustrative and must be reserved for this TEST artifact.
 
 ```sh
-mkdir -p "$HOME/helion-client"
-tar -xzf helion-client-0.2.1-STABLE-Linux-x86_64.tar.gz -C "$HOME/helion-client"
+sudo install -d -m 0755 /opt/helion-test
+sudo tar -xzf /path/to/approved-TEST-server.tar.gz -C /opt/helion-test
+/opt/helion-test/usr/bin/helion-release-check --prefix /opt/helion-test/usr --kind server --channel TEST
+/opt/helion-test/usr/bin/helion_server --build-info
 ```
 
-Tarballs are dynamically linked. Install the normal OpenSSL runtime on the
-server; install OpenSSL, SDL2, and Mesa/OpenGL runtimes on the client.
-Unlike the Debian packages, these archives are not installed into `/usr`:
-their executables are under `/opt/helion-server/usr/bin/` and
-`~/helion-client/usr/bin/`. Replace `/usr/bin/helion_server` below with
-`/opt/helion-server/usr/bin/helion_server` for the manual server check.
-Run `"$HOME/helion-client/usr/bin/helion-client-launch"` for the manual client.
-The sample system service assumes the Debian path; change `ExecStart` to the
-absolute `/opt/helion-server/usr/bin/helion_server` path before enabling it.
-The service's `ProtectHome=true` intentionally blocks executables under
-`/home`; keep its binary in `/opt` and the database in `/var/lib/helion`.
+On EliteBook extract the approved client archive into a fresh user-owned prefix. For example, `mkdir -p "$HOME/helion-client-test"` then `tar -xzf /path/to/approved-client.tar.gz -C "$HOME/helion-client-test"`. Its launcher is `$HOME/helion-client-test/usr/bin/helion-client-launch`. Tarballs use `usr/bin` beneath the extraction directory. A source install uses `bin` beneath its chosen prefix. Keep a system-service executable outside `/home` because `ProtectHome=true` blocks it.
 
-## 3. Create the server account and directories
+## TEST account, storage and invitations
 
-For a system-wide Debian install:
+After account/configuration authorization, allocate the dedicated TEST identity and fresh state directory. Check for existing accounts and directories first and stop to reconcile any collision. The examples assume neither exists.
 
 ```sh
-sudo useradd --system --home /var/lib/helion --shell /usr/sbin/nologin helion
-sudo install -d -o helion -g helion -m 0700 /var/lib/helion
-sudo install -d -o root -g helion -m 0750 /etc/helion
+sudo useradd --system --user-group --home-dir /srv/helion-test --shell /usr/sbin/nologin helion-test
+sudo install -d -o helion-test -g helion-test -m 0700 /srv/helion-test
 ```
 
-The database and lock stay in `/var/lib/helion`; certificate material stays in
-`/etc/helion`. Server-created persistence files are owner-only.
+Keep one TEST universe per directory. The database, stable lock, environment marker, roster, certificate, key and snapshots remain independent of every other environment. TEST requires its roster, certificate and key directly inside the service-owned 0700 state directory, as regular service-owned 0600 files with no symlinks or hardlinks. Never retag a claimed directory or delete its marker to change policy. See [environment/storage rules](private-test-admin.md#environments-and-storage).
 
-## 4. Create a certificate with the right SANs
-
-Create a private OpenSSL request file on the Compaq. Substitute real values;
-do not paste the example IP unchanged:
+Follow [invitation provisioning](private-test-admin.md#provision-invitations) for the `HELION_ACCESS_V1 test <instance-id>` header, exact scrypt verifiers and admitted roles. Use `helion_server --hash-password` with the password on standard input. Store each verifier in the protected roster, give each invitee their bound password privately, and retain a rostered DEV_ADMIN for offline recovery. No actual credentials belong in this guide. A fresh invitee uses CREATE with the roster-bound password; later LOGIN requires it. Roster changes take effect after restart. Apply ownership and permissions after securely preparing the file.
 
 ```sh
-sudo sh -c 'cat > /etc/helion/cert.conf' <<'EOF'
-[req]
-distinguished_name=dn
-x509_extensions=ext
-prompt=no
-[dn]
-CN=compaq610.local
-[ext]
-subjectAltName=DNS:compaq610,DNS:compaq610.local,IP:192.168.1.50
-keyUsage=critical,digitalSignature,keyEncipherment
-extendedKeyUsage=serverAuth
-EOF
+sudo chown helion-test:helion-test /srv/helion-test/access
+sudo chmod 0600 /srv/helion-test/access
 ```
 
-Add the Tailscale DNS name or IP to `subjectAltName` only when it will be used.
-Then generate the key and certificate:
+This procedure proposes `--test-economy production-like`. The supported alternative is `convenience`; its prices and privileges are described in [economy and ship policy](private-test-admin.md#economy-and-ship-policy). Select and record the economy before the directory is claimed, then repeat it for normal and offline commands.
+
+## Network identity and TLS certificate
+
+| Value | Meaning |
+| --- | --- |
+| Server bind IPv4 | Numeric IPv4 assigned to the approved Compaq interface. `--bind` accepts numeric IPv4 only. A DNS hostname or IPv6 address is rejected. |
+| Client connection host | Approved DNS name or IPv4 through which the client reaches Compaq. DNS must resolve through the chosen private network. |
+| Certificate SANs | DNS entries cover the exact client hostnames. IP entries cover numeric client destinations. A DNS SAN containing address text cannot substitute for an IP SAN. |
+| Reachability | Routing and narrowly scoped firewall access must allow the selected interface and port. A valid SAN creates neither routing nor DNS resolution. |
+
+Bind to the approved private LAN IPv4, or the assigned Tailscale IPv4 for an approved Tailscale-only deployment. Reserve a stable identity and limit TCP 4242 ingress to approved clients on that interface. Keep TEST private. Review existing firewall policy before any separately approved change. Avoid wildcard binding and public port forwarding. Optional Tailscale installation/sign-in/network configuration requires separate approval. Its DNS/IP identity must appear in the certificate and client configuration, and application TLS remains mandatory.
+
+The following self-signed certificate example is for a fresh TEST directory after certificate authorization. Replace both SAN values with the approved private identity, including every hostname/IP clients will use. Confirm neither output file exists before generation. Execute on Compaq as the TEST identity with a restrictive umask. The one-year validity requires a recorded renewal date.
 
 ```sh
-sudo openssl req -x509 -newkey rsa:3072 -sha256 -nodes -days 365 \
-  -config /etc/helion/cert.conf \
-  -keyout /etc/helion/server.key -out /etc/helion/server.crt
-sudo chown helion:helion /etc/helion/server.key /etc/helion/server.crt
-sudo chmod 0600 /etc/helion/server.key
-sudo chmod 0644 /etc/helion/server.crt
+sudo -u helion-test sh -c '
+  umask 077
+  cd /srv/helion-test || exit 1
+  openssl req -x509 -newkey rsa:3072 -sha256 -nodes -days 365 \
+    -subj "/CN=compaq-test.example.invalid" \
+    -addext "subjectAltName=DNS:compaq-test.example.invalid,IP:192.0.2.10" \
+    -addext "keyUsage=critical,digitalSignature,keyEncipherment" \
+    -addext "extendedKeyUsage=serverAuth" \
+    -keyout server.key -out server.crt
+'
+sudo chown helion-test:helion-test /srv/helion-test/server.key /srv/helion-test/server.crt
+sudo chmod 0600 /srv/helion-test/server.key /srv/helion-test/server.crt
+sudo -u helion-test openssl x509 -in /srv/helion-test/server.crt -noout -dates -subject -ext subjectAltName -fingerprint -sha256
 ```
 
-Copy only `server.crt` to the EliteBook over a trusted channel, for example to
-`~/.config/helion/compaq610-ca.crt`. A changing DHCP address will invalidate an
-IP-based connection; use a reservation, stable local DNS/mDNS, or stable
-Tailscale identity.
+Transfer only the public `server.crt` through a trusted channel and compare its SHA-256 fingerprint independently on EliteBook. Keep the private key, roster and passwords on their intended protected paths. For this self-signed example the certificate becomes the client's explicit trust anchor. A CA-issued certificate requires the corresponding trusted CA material. See [remote TLS trust](native-install.md#split-packages-and-remote-server) and [certificate diagnostics](installation.md#certificate-verification-fails). Renew through a reviewed procedure and restart the server to load the renewed pair.
 
-## 5. Verify manually before enabling a service
+## Manual startup and TEST service
 
-Production manual validation (replace the address):
-
-The service example selects Production. Use that same explicit environment for
-this check, with an absolute data path, service-owned `0600` key and `0700` state
-directory. Do not first tag its directory as DEVELOPMENT. For disposable
-DEVELOPMENT checks use a separate directory and credentials; never retag or copy
-TEST state into Production. See [Production operations](production-operations.md).
+With any TEST service stopped, use the verified executable as the dedicated account. The portable example uses documentation IPv4 `192.0.2.10`, which must be replaced with an assigned private interface IPv4. For a Debian installation substitute `/usr/bin/helion_server`.
 
 ```sh
-sudo -u helion /usr/bin/helion_server 4242 /var/lib/helion/commander.db \
-  --environment production --bind 192.168.1.50 \
-  --cert /etc/helion/server.crt --key /etc/helion/server.key
+sudo -u helion-test /opt/helion-test/usr/bin/helion_server 4242 /srv/helion-test/universe.db \
+  --environment test --test-economy production-like --bind 192.0.2.10 \
+  --access-file /srv/helion-test/access \
+  --cert /srv/helion-test/server.crt --key /srv/helion-test/server.key
 ```
 
-Safe bind patterns:
+Verify startup readiness, `.helion-environment` instance/economy, TEST runtime channel, TEST artifact channel and listening interface. Abort on mismatch. Stop the foreground server cleanly with Ctrl-C before using a service or offline command. Keep the stable lock sidecar.
 
-```text
-127.0.0.1       loopback diagnostic only
-192.168.1.50    LAN interface only
-100.x.y.z       Tailscale interface only
-0.0.0.0         all interfaces; use only with restrictive firewall rules
+If service configuration is separately approved, prepare `/etc/systemd/system/helion-test.service` from the TEST-specific example below. Review every path and address before loading it. It adapts the accepted hardening settings to independent TEST paths. The packaged service example selects Production and must not be copied unchanged. General systemd concepts are described in [service management](installation.md#12-install-the-dedicated-server-as-a-system-service); use the TEST identity and unit here for this machine.
+
+```ini
+[Unit]
+Description=HELION private TEST server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=helion-test
+Group=helion-test
+UMask=0077
+WorkingDirectory=/srv/helion-test
+ExecStart=/opt/helion-test/usr/bin/helion_server 4242 /srv/helion-test/universe.db --environment test --test-economy production-like --bind 192.0.2.10 --access-file /srv/helion-test/access --cert /srv/helion-test/server.crt --key /srv/helion-test/server.key --drain-seconds 5 --maintenance-warning-seconds 60
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/helion-test
+LimitNOFILE=4096
+KillSignal=SIGTERM
+KillMode=control-group
+TimeoutStopSec=60
+StandardOutput=journal
+StandardError=journal
 ```
 
-Stop the foreground check with `Ctrl-C`.
-
-## 6. Install and enable the service
-
-The package ships an example at
-`/usr/share/doc/helion-server/examples/helion-server.service`. Copy it and edit
-the `--bind` value before enabling it:
+After unit review and separate service-start approval, the administrator can load and start the dedicated unit. This reference leaves boot enablement for a later explicit decision.
 
 ```sh
-sudo cp /usr/share/doc/helion-server/examples/helion-server.service \
-  /etc/systemd/system/helion-server.service
-sudoedit /etc/systemd/system/helion-server.service
 sudo systemctl daemon-reload
-sudo systemctl enable --now helion-server
-sudo systemctl status helion-server
+sudo systemctl start helion-test.service
+sudo systemctl status helion-test.service
+journalctl -u helion-test.service -n 50 --no-pager
+ss -ltn | grep ':4242'
 ```
 
-The unit uses a dedicated account, restrictive umask, read-only system paths,
-one writable data directory, `NoNewPrivileges`, restart-on-failure, bounded
-shutdown, and a reasonable descriptor limit.
-The shipped unit binds loopback by default. Set `--bind` to the actual LAN or
-Tailscale address in your local copy before starting the two-machine server.
+Use `sudo systemctl stop helion-test.service` before offline work and `sudo systemctl restart helion-test.service` only after reviewing the configuration and state compatibility. A bind failure means inspect the assigned interface or port conflict. A storage/credential error means inspect ownership, modes, links, colocation and the existing marker. Preserve the failing evidence and state.
 
-Follow logs with:
+## Client and diagnostics
 
-```sh
-journalctl -u helion-server -f
-```
+On EliteBook place the trusted public certificate at an approved local path. The example uses `$HOME/.config/helion/compaq-test-ca.crt`. Set up a private configuration directory and create `client.conf` containing the following example values. Replace the CA path with an absolute path for the actual client user; the launcher reads literal values and does not expand `$HOME` inside the file.
 
-## 7. Restrict the firewall
-
-For a typical LAN subnet (replace it):
-
-```sh
-sudo ufw allow from 192.168.1.0/24 to any port 4242 proto tcp
-sudo ufw status
-```
-
-For Tailscale-only access, bind to the Tailscale address and allow the port on
-that interface according to your host firewall policy. Do not expose `4242`
-to the public internet by default. Tailscale narrows network reachability but
-does not replace Helion TLS.
-
-## 8. Configure the EliteBook client
-
-Create a non-secret client configuration:
-
-```sh
-mkdir -p "$HOME/.config/helion"
-chmod 0700 "$HOME/.config/helion"
-cat > "$HOME/.config/helion/client.conf" <<'EOF'
-host=compaq610.local
+```ini
+host=compaq-test.example.invalid
 port=4242
-ca=/home/YOUR_USER/.config/helion/compaq610-ca.crt
+ca=/path/to/client-user/.config/helion/compaq-test-ca.crt
 renderer=auto
-EOF
 ```
 
-Replace `YOUR_USER` and ensure the host exactly matches a certificate SAN.
-Launch **Helion** from the Games menu or run:
+Use mode 0700 for the configuration directory and 0600 for `client.conf`. It contains connection settings only. The DEB remote-client launcher is `helion-client-launch`; the portable launcher is `$HOME/helion-client-test/usr/bin/helion-client-launch`. For a direct DEB client connection use the following example.
 
 ```sh
-helion-client-launch
-```
-
-For diagnostics or a one-off connection:
-
-```sh
-helion_client compaq610.local 4242 \
-  --ca "$HOME/.config/helion/compaq610-ca.crt" --renderer auto
-```
-
-`auto` tries the qualified OpenGL 3.3 core client first and recreates a clean
-legacy context if core initialization fails. `--renderer core` requires core
-and exits on failure; `--renderer legacy` requests OpenGL 3.0 compatibility
-then falls back to 2.1. Startup output and the in-game Graphics screen show the
-selection and fallback reason.
-
-Verify hardware rendering:
-
-```sh
+helion_client compaq-test.example.invalid 4242 --ca "$HOME/.config/helion/compaq-test-ca.crt" --renderer auto
 glxinfo -B
 ```
 
-Expected text includes Intel HD Graphics 3000, direct rendering `Yes`, and
-accelerated `Yes`. `llvmpipe`, `softpipe`, or `swrast` means software rendering;
-check the Mesa Crocus driver, display session, and package setup.
+`auto` tries qualified OpenGL 3.3 core hardware and recreates a legacy context when needed. `core` requires that renderer and fails on initialization failure. `legacy` requests OpenGL 3.0 compatibility with a 2.1 fallback. Check startup output and the Graphics screen. Intel HD 3000 should report accelerated hardware rendering. `llvmpipe`, `softpipe` and `swrast` indicate software rendering. See [SDL/OpenGL troubleshooting](installation.md#sdl-or-opengl-fails) for diagnosis and [commander creation/login](installation.md#8-create-a-commander-and-play) with the TEST invitation password.
 
-## 9. Network and TLS diagnostics
-
-On the Compaq:
+For a DNS connection, verify trust and the expected DNS identity together. For an IP connection use `-verify_ip` against an IP SAN. These diagnostic examples use documentation destinations and the previously trusted certificate.
 
 ```sh
-ss -ltnp | grep ':4242'
-sudo ufw status
-journalctl -u helion-server -n 50 --no-pager
+openssl s_client -connect compaq-test.example.invalid:4242 -servername compaq-test.example.invalid \
+  -CAfile "$HOME/.config/helion/compaq-test-ca.crt" -verify_return_error -verify_hostname compaq-test.example.invalid
+openssl s_client -connect 192.0.2.10:4242 \
+  -CAfile "$HOME/.config/helion/compaq-test-ca.crt" -verify_return_error -verify_ip 192.0.2.10
 ```
 
-On the EliteBook:
+Distinguish timeout/refusal from TLS failure. Inspect private routing/DNS, listening socket and firewall for reachability. Inspect dates, SANs, expected identity and trust anchor for TLS. Never disable certificate verification. Review [connection troubleshooting](installation.md#the-client-cannot-connect) and [lock contention](installation.md#the-server-says-the-data-file-is-already-in-use). Confirm an uninvited account is rejected and a roster-bound account can create/login and receives a TEST profile.
+
+## TEST backup, recovery and upgrade
+
+Stop the TEST service and confirm it has exited before taking a consistent backup or invoking offline recovery. Use the [TEST snapshot/recovery contract](private-test-admin.md#offline-recovery-and-snapshots), including a rostered existing DEV_ADMIN password on standard input. Repeat the marker's economy policy. The following future-reference snapshot command uses the portable binary and example administrator account.
 
 ```sh
-nc -vz compaq610.local 4242
-openssl s_client -connect compaq610.local:4242 \
-  -servername compaq610.local \
-  -CAfile "$HOME/.config/helion/compaq610-ca.crt" -verify_return_error
+sudo -u helion-test /opt/helion-test/usr/bin/helion_server 4242 /srv/helion-test/universe.db \
+  --environment test --test-economy production-like \
+  --access-file /srv/helion-test/access --cert /srv/helion-test/server.crt --key /srv/helion-test/server.key \
+  --operator administrator --test-recovery TEST SNAPSHOT before-upgrade
 ```
 
-A wrong CA or a host/IP absent from the SAN is intentionally rejected. Fix the
-certificate or connection identity; never disable verification.
+Offline recovery binds no network socket. For an approved restore, use the same options with `--test-recovery TEST RESTORE <approved-unused-snapshot-id>` after compatibility and account checks. Snapshot/recovery IDs are one-use. Snapshots are sensitive, protected files in `.helion-test-snapshots`. The roster and audit files are outside snapshot restoration, and restore revokes companion tokens. Preserve the independent TEST certificate/key, roster, audit history, environment marker and matching approved executable through the owner-approved protected backup process. Verify restoration into an isolated TEST recovery copy before relying on a backup. A local snapshot alone does not establish independent disaster recovery.
 
-## 10. Tailscale option
+For upgrades, retain the previous package, manifest and verified compatible TEST snapshot. Check [persistence compatibility](release-deployment.md#persistence-and-migration-contract), [upgrade rehearsal](release-deployment.md#backup-before-upgrade-and-bounded-upgrade-workflow) and [restore boundaries](release-deployment.md#recovery-and-restore-boundary). Those general release sections include Production workflows. Apply their identity/compatibility principles here through TEST commands only. Rehearse the exact candidate in independent TEST storage, validate state, installation, TLS/admission, readiness, gameplay persistence and restart before installing it on this TEST host. Preserve the claimed instance/economy, and review the updated TEST service path. Binary rollback is permitted only with compatible state. A format change needs an explicitly approved migration/recovery plan and isolated restore rehearsal. Package removal must preserve TEST state, credentials and client preferences.
 
-Install and authenticate Tailscale using its official instructions on both
-machines. Add the actual Tailscale DNS name or IP to the certificate SAN,
-reissue it, copy the public certificate to the client, bind the server to its
-Tailscale IPv4 address, and use the same identity in `client.conf`. Keep
-application TLS enabled and do not add a public firewall rule.
+## Physical acceptance
 
-## 11. Backup, upgrade, and uninstall
-
-Stop the service for a consistent backup. Production shutdown checkpoints and
-creates a verified immutable backup under `.helion-backups`; follow
-[Production backup verification and restore planning](production-operations.md#production-backups-and-restore-verification).
-The archive below is an additional sensitive filesystem/configuration copy,
-not a verified HELION backup envelope or a destructive restore procedure:
-
-```sh
-sudo systemctl stop helion-server
-sudo tar -czf "$HOME/helion-backup-$(date +%F).tar.gz" \
-  /var/lib/helion /etc/helion
-sudo systemctl start helion-server
-```
-
-Follow [release/deployment/recovery](release-deployment.md) for candidate identity
-inspection, TEST-first rehearsal and verified PREPARE_UPGRADE before installing
-the new Production package. Retain the previous artifact and recovery point.
-Packages do not own or delete `/var/lib/helion`, `/etc/helion`, or client preferences, so the database,
-TLS material, and `~/.config/helion/client.conf` survive upgrades. This describes
-package ownership behavior; the M8 guide specifies the tested upgrade/recovery
-path and its limits. Do not infer arbitrary version
-compatibility or a supported reverse migration from file preservation.
-
-Remove binaries without silently deleting player data:
-
-```sh
-sudo apt remove helion-server
-sudo apt remove helion-client
-```
-
-Only after a backup and deliberately retiring the server should an
-administrator remove `/var/lib/helion` or `/etc/helion` manually.
+Record actual Compaq compatibility, installed artifact identities, client renderer, private TLS identity, admission failures/success, restart/reconnect, persisted progression and isolated recovery observations. Observe two independently controlled clients on distinct physical devices, mutual contacts and authoritative progression. Compaq plus one EliteBook client cannot establish multiplayer acceptance. Use the [Alpha Readiness gates](development/ALPHA_READINESS.md#proposed-milestone-charter) for the remaining operations, performance and player evaluation scope. Physical deployment and this procedure remain unverified until separately authorized and observed.

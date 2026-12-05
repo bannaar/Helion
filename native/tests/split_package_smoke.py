@@ -11,6 +11,8 @@ import tarfile
 import tempfile
 import time
 
+from package_dependencies import elf_needed, validate_dependencies
+
 
 def free_port():
     with socket.socket() as sock:
@@ -102,11 +104,16 @@ def main():
             subprocess.run(["dpkg-deb", "-x", args.client_deb, str(client_prefix)],
                            check=True, capture_output=True, timeout=30)
             server_control = subprocess.run(["dpkg-deb", "-f", args.server_deb, "Depends"],
-                                            check=True, capture_output=True, text=True).stdout.lower()
+                                            check=True, capture_output=True, text=True).stdout
             client_control = subprocess.run(["dpkg-deb", "-f", args.client_deb, "Depends"],
-                                            check=True, capture_output=True, text=True).stdout.lower()
-            assert "libsdl" not in server_control and "libgl" not in server_control
-            assert "libsdl" in client_control and "libgl" in client_control
+                                            check=True, capture_output=True, text=True).stdout
+            for package, prefix, kind, control in (
+                    (args.server_deb, server_prefix, 'server', server_control),
+                    (args.client_deb, client_prefix, 'client', client_control)):
+                architecture = subprocess.run(['dpkg-deb', '-f', package, 'Architecture'],
+                                              check=True, capture_output=True, text=True).stdout.strip()
+                validate_dependencies(control, kind, architecture,
+                                      elf_needed(prefix / 'usr/bin' / ('helion_' + kind)))
         else:
             subprocess.run(["cmake", "--install", args.server_build, "--prefix", str(server_prefix)],
                            check=True, capture_output=True, timeout=30)

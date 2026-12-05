@@ -54,3 +54,5 @@ install(FILES README.md DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/${HELION_DOC_PA
 install(FILES ${PROJECT_SOURCE_DIR}/screenshots/native-mining.png
   ${PROJECT_SOURCE_DIR}/screenshots/station.png ${PROJECT_SOURCE_DIR}/screenshots/approach.png
   DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/${HELION_DOC_PACKAGE_NAME}/screenshots)
+configure_file(package_docs.cmake.in ${PROJECT_BINARY_DIR}/generated/package-docs.cmake @ONLY)
+install(SCRIPT ${PROJECT_BINARY_DIR}/generated/package-docs.cmake)

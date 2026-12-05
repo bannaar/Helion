@@ -299,9 +299,12 @@ Before public deployment, add:
 
 1. Certificate renewal automation and operational monitoring. TLS and server
    identity verification are implemented.
-2. Cross-connection/IP rate limiting and durable account lockout; current limits are per connection.
+2. Cross-IP authentication throttling and durable account lockout; authentication
+   budgets are per connection. M9 additionally bounds chat per account.
 3. Input normalization and stronger identity rules.
-4. Versioned migrations for non-credential profile records.
+4. Explicit migration versions for future state extensions. Supported current
+   profile, ship, economy and 28/90/200-system migrations already have strict
+   validation and backup-before-upgrade; see [release/deployment](release-deployment.md).
 5. Cross-sector simulation and richer world persistence. The current mining
    sector uses a 60 Hz authoritative flight tick, persists in-flight position
    and unsold cargo, and validates extraction and docking rewards. Multiplayer
@@ -342,3 +345,19 @@ across restart. Flight sectors are currently per-commander instances, while
 chat remains shared.
 
 See `native/README.md` for controls, command arguments, and snapshot fields.
+
+## M9 operational resource bounds
+
+Player broadcasts bind their original transport and current player authorization;
+companion demotion and socket retirement cancel queued deliveries. Shared retained
+chat is limited to the newest 256 messages and 256 KiB of decoded user/text data,
+including loaded historical messages. Eviction rolls back if its save fails.
+CHAT has a process-local per-account eight-message burst, refilling one per second
+across that account's sessions; excess requests return `ERR chat-rate-limited`.
+This is not cross-IP account-creation/authentication abuse protection.
+
+Authoritative snapshots are bounded to 64 MiB while serializing and before load,
+matching the Production backup payload bound. Overflow fails before replacement;
+the ordinary transaction rollback/readiness rules apply. This is a documented
+alpha capacity limit, not automatic storage scaling. There is no save-format or
+wire-version change. See the [final acceptance record](development/BATCH14_FINAL_ACCEPTANCE.md).

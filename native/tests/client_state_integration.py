@@ -45,6 +45,7 @@ def run_case(client, root, cert, key, legacy, mode):
                         assert line(connection) == b'PROTOCOL BINARY 1\n'
                         connection.sendall(b'OK PROTOCOL BINARY 1\n')
                     authenticated = False
+                    recovery_emitted = False
                     samples = 0
                     prior_request = 0
                     while True:
@@ -72,13 +73,35 @@ def run_case(client, root, cert, key, legacy, mode):
                             send('STATE players=0')
                         elif kind == 3 or request.startswith((b'FLIGHT', b'INPUT')):
                             assert authenticated, 'client sent gameplay before server authentication'
-                            docked = generation == 0 or mode == 'docked'
+                            docked = generation == 0 or mode in ('docked', 'recovered')
                             destroyed = generation == 1 and mode == 'recovery'
                             hull = 0 if destroyed else 100
-                            if legacy:
-                                send(f'FLIGHT 0 0 0 0 0 {int(docked)} 0 1500 0 0 0 0 0 {hull} 100')
-                                send('FUEL 100 100')
-                                send(f'COMBAT STATUS destroyed={int(destroyed)} weapon-cooldown=0')
+                            if generation == 1 and mode == 'recovered' and not recovery_emitted:
+                                recovery_emitted = True
+                                # A destroyed snapshot can be followed by RECOVER's
+                                # additive status before its fresh hull snapshot.
+                                # Send all three in one TLS record to make mixed
+                                # old/new state failure deterministic, not a delay.
+                                if legacy:
+                                    connection.sendall(
+                                        b'FLIGHT 0 85 0 0 0 0 0 1500 0 0 0 0 0 0 100\n'
+                                        b'COMBAT STATUS destroyed=0 weapon-cooldown=0\n'
+                                        b'FLIGHT 0 0 0 0 0 1 0 1500 0 0 0 0 0 50 100\n')
+                                else:
+                                    dead = struct.pack('!9fBHIIHHBHHB',
+                                        0, 85, 0, 0, 0, 0, 100, 100, 0, 0, 0, 1500, 0, 0, 0, 0, 0, 100, 1)
+                                    recovered = struct.pack('!9fBHIIHHBHHB',
+                                        0, 0, 0, 0, 0, 0, 100, 100, 0, 1, 0, 1500, 0, 0, 0, 0, 50, 100, 0)
+                                    connection.sendall(binary_frame(4, request_id, dead) +
+                                        binary_frame(2, request_id, b'COMBAT STATUS destroyed=0 weapon-cooldown=0') +
+                                        binary_frame(4, request_id, recovered))
+                            elif legacy:
+                                # Publish one complete TLS record. The client can
+                                # finish after FLIGHT; separate writes raced its
+                                # successful close and failed the fixture itself.
+                                send(f'FLIGHT 0 0 0 0 0 {int(docked)} 0 1500 0 0 0 0 0 {hull} 100\n'
+                                     'FUEL 100 100\n'
+                                     f'COMBAT STATUS destroyed={int(destroyed)} weapon-cooldown=0')
                             else:
                                 payload = struct.pack('!9fBHIIHHBHHB',
                                                       0, 0, 0, 0, 0, 0, 100, 100, 0,
@@ -88,6 +111,13 @@ def run_case(client, root, cert, key, legacy, mode):
                             if generation == 0 and samples >= 8:
                                 # Force loss after the first known docked session. The driver
                                 # must show DISCONNECTED, press R, negotiate, and log in afresh.
+                                break
+                            if generation == 1:
+                                # Keep the peer open until the guarded client
+                                # observes the restored snapshot and exits. Do
+                                # not write another response to an already
+                                # completed client or turn its close into loss.
+                                process.communicate(timeout=10)
                                 break
                         elif request == b'PROFILE':
                             send('PROFILE display=Pilot faction=helion')
@@ -105,15 +135,20 @@ def run_case(client, root, cert, key, legacy, mode):
                             raise AssertionError((kind, request))
             out, err = process.communicate(timeout=10)
             assert process.returncode == 0, (out, err)
-            expected = 'STATION_SERVICES' if mode == 'docked' else 'SPACE_FLIGHT'
+            expected = 'STATION_SERVICES' if mode in ('docked', 'recovered') else 'SPACE_FLIGHT'
             assert f'ACCEPTANCE PASS phase=lifecycle state={expected}' in out, (out, err)
             assert 'ENGINE state=DISCONNECTED' in out and out.count('ENGINE state=LOGIN') == 2, out
             assert out.count('ENGINE state=ORBIT_VIEW') == 2, out
-            assert out.count('ENGINE state=STATION_SERVICES') == (2 if mode == 'docked' else 1), out
-            assert f'flight={3 if mode == "recovery" else 1 if mode == "docked" else 2}' in out, out
+            assert out.count('ENGINE state=STATION_SERVICES') == (2 if mode in ('docked', 'recovered') else 1), out
+            assert f'flight={3 if mode == "recovery" else 1 if mode in ("docked", "recovered") else 2}' in out, out
             assert 'Kepler-Accept-2026' not in out + err, 'credential leaked'
             assert (capture_dir / 'disconnected.bmp').stat().st_size > 1024
             assert (capture_dir / 'restored.bmp').stat().st_size > 1024
+        except Exception as error:
+            if process.poll() is None:
+                process.terminate()
+            out, err = process.communicate(timeout=5)
+            raise AssertionError(f'client lifecycle mode={mode} legacy={legacy} failed: {error}\n{out}\n{err}') from error
         finally:
             if process.poll() is None:
                 process.terminate()
@@ -128,7 +163,7 @@ def main():
         root = pathlib.Path(directory)
         cert, key = certificate(root, 'trusted', 'DNS:localhost,IP:127.0.0.1')
         for legacy in (False, True):
-            for mode in ('docked', 'flight', 'recovery'):
+            for mode in ('docked', 'flight', 'recovery', 'recovered'):
                 run_case(args.client, root, cert, key, legacy, mode)
     print('SDL explicit retry, fresh authentication and docked/flight/recovery restoration passed in both protocols')
 

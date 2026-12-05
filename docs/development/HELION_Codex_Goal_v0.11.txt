@@ -6,9 +6,13 @@ names are historical. Current canon: ../lore/HELION_World_Bible_draftcomp8.txt;
 checksum: ../lore/HELION_CANON_CHANGELOG_AI_SYNC_v0.21.txt; reconciliation:
 HELION_CANON_AND_DOC_RECONCILIATION_v0.21.md. Active user instructions control
 engineering scope; source/tests and BATCH14_EXECUTION.md control implementation.
-As of 2026-10-22 M0-M7 are complete, M8/M9 not started, Batch 14 not complete,
-Batch 15 not started. Read HELION_ROADMAP.md for current sequencing. No historical
-prompt overrides newer approved direction. No milestone is started by this notice.
+Current status under the 2026-12-01 owner closure directive: Batch 14 M0-M9
+complete; fresh M9 acceptance PASSED for release 0.2.2 at
+3a517042e03546cc202740dcf2b6fa59fce696bd. Alpha Readiness is selected, planning
+only; AR-01 is proposed and Batch 15 is unauthorized. The authoritative current
+handoff for Codex, Gemini and ChatGPT is CURRENT_DEVELOPMENT_HANDOFF.md. Read
+HELION_ROADMAP.md for sequencing. The historical body below is preserved and
+grants no current engineering, publication or deployment authorization.
 
 BEGIN UNCHANGED HISTORICAL BODY
 ==============================

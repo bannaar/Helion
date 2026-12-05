@@ -73,6 +73,8 @@ def run_client(client, port, cert, captures, phase, legacy_protocol=False):
         raise AssertionError(
             f"graphical acceptance {phase} failed ({result.returncode})\n"
             f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}")
+    if phase == "journey" and "ACCEPTANCE INPUT focus-cycle=1" not in result.stdout:
+        raise AssertionError("journey did not exercise focus-loss input recovery")
     expected_renderer = "software" if os.environ.get("HELION_HEADLESS_SOFTWARE_GL") == "1" else "hardware"
     if ("actual=3.3-core" not in result.stdout or
             f"renderer-class={expected_renderer}" not in result.stdout):

@@ -1,0 +1,17 @@
+# Preserve exact repository provenance while keeping workstation paths out of
+# distributed documentation. This runs only on installed copies, never source.
+if(IS_ABSOLUTE "@CMAKE_INSTALL_DATADIR@")
+  set(helion_doc_root "$ENV{DESTDIR}@CMAKE_INSTALL_DATADIR@/doc/@HELION_DOC_PACKAGE_NAME@")
+else()
+  set(helion_doc_root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/@CMAKE_INSTALL_DATADIR@/doc/@HELION_DOC_PACKAGE_NAME@")
+endif()
+file(GLOB_RECURSE helion_doc_files "${helion_doc_root}/*.md" "${helion_doc_root}/*.txt")
+foreach(helion_doc IN LISTS helion_doc_files)
+  file(READ "${helion_doc}" helion_original)
+  string(REGEX REPLACE "/(home|Users)/[a-z][a-z0-9_.-]*" "/home/USER" helion_redacted "${helion_original}")
+  string(REPLACE "/root/" "/home/USER/" helion_redacted "${helion_redacted}")
+  if(NOT helion_original STREQUAL helion_redacted)
+    file(WRITE "${helion_doc}"
+      "Packaged documentation note: workstation home paths are redacted to /home/USER. Consult the committed source for exact local provenance; these are not installation defaults.\n\n${helion_redacted}")
+  endif()
+endforeach()

@@ -1,7 +1,8 @@
 # Helion
 
 Helion is a native, server-authoritative, persistent online science-fiction
-game in active alpha development. Its implementation and release baseline is the
+game with a validated native development slice. Its implementation and release
+baseline is the
 C++17 TLS server and SDL2/OpenGL client under `native/`, designed for Linux systems with OpenGL
 2.1-era hardware, including older Intel integrated graphics. The Three.js /
 TanStack application under `src/` is retained as a legacy design reference; it
@@ -22,10 +23,16 @@ See [installation](docs/native-install.md) and
 [v0.21 canon checksum](docs/lore/HELION_CANON_CHANGELOG_AI_SYNC_v0.21.txt).
 The World Bible controls canon; repository source/tests and the
 [execution record](docs/development/BATCH14_EXECUTION.md) establish implementation
-truth. Batch 14 **M0–M8 are complete**; **M9 is not started**. Batch 14 is
-not complete, and Batch 15 is not started. The execution record contains M8's
-starting checkpoint, acceptance evidence and recovery boundaries. M9 requires
-separate authorization.
+truth. **Batch 14 M0–M9 are complete**, including clean-source final acceptance.
+The owner accepted fresh M9 validation at revision
+`3a517042e03546cc202740dcf2b6fa59fce696bd`, release **0.2.2**. Alpha Readiness is
+the selected next milestone, with planning only; implementation and Batch 15 are
+not authorized. The shared current agent handoff is
+`docs/development/CURRENT_DEVELOPMENT_HANDOFF.md`; documentation-only commits do
+not relabel the accepted binaries or packages. Publication, repository visibility
+and project licensing remain owner decisions; GitHub synchronization is deferred.
+See the [M9 audit and acceptance record](docs/development/BATCH14_FINAL_ACCEPTANCE.md)
+for defects repaired, validation status and recovery boundaries.
 
 Current canon begins in **1087 AS**, exactly **900 years after the Severance**
 (187 AS). Known Space has exactly **200 persistent systems**: **120
@@ -194,7 +201,7 @@ reference, but do not use browser behavior as evidence of native completion.
 
 ## M8 release and upgrade workflow
 
-See [native release/deployment/recovery](docs/release-deployment.md) for 0.2.1 build identity,
+See [native release/deployment/recovery](docs/release-deployment.md) for 0.2.2 build identity,
 STABLE/TEST artifact channels, installed manifests, package inspection, TEST-first
 rehearsal and verified backup-before-upgrade. Production restore remains offline
-verification/planning; no destructive restore or M9 completion is claimed.
+verification/planning; no destructive restore is implemented. See the final acceptance record for M9 status.

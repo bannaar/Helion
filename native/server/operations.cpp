@@ -1,4 +1,5 @@
 #include "server/operations.h"
+#include "server/persistence_limits.h"
 #include "shared/build_identity.h"
 #include <cerrno>
 #include <ctime>
@@ -123,7 +124,7 @@ std::string uniqueBackupId(std::string_view prefix) {
   return std::string(prefix) + "-" + std::to_string(std::time(nullptr)) + "-" + std::to_string(getpid());
 }
 std::string createBackup(const std::string& data, const EnvironmentPolicy& policy, const std::string& id) {
-  const auto payload = readPrivateFile(data, 64 * 1024 * 1024);
+  const auto payload = readPrivateFile(data, kMaxPersistenceBytes);
   const auto path = backupPath(data, id);
   const auto header = "HELION_BACKUP_V1 " + identity(policy) + " " + id + " " +
     std::to_string(std::time(nullptr)) + " persistence-admin1 native-0.2.0 " + digest(payload) + "\n";
@@ -144,7 +145,7 @@ std::string createBackup(const std::string& data, const EnvironmentPolicy& polic
   return path;
 }
 std::string readBackup(const std::string& data, const EnvironmentPolicy& policy, const std::string& id) {
-  const auto bytes = readPrivateFile(backupPath(data, id), 64 * 1024 * 1024 + 1024);
+  const auto bytes = readPrivateFile(backupPath(data, id), kMaxPersistenceBytes + 1024);
   const auto end = bytes.find('\n');
   if (end == std::string::npos) throw std::runtime_error("invalid backup envelope");
   std::istringstream header(bytes.substr(0, end));

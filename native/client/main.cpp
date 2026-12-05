@@ -1068,10 +1068,15 @@ int main(int argc,char** argv) {
               if (headline != std::string::npos) view.log.push_back("GALNET / " + frame.line.substr(headline + 10));
             }
             const bool fuelFrame = helion::flight::readFuelLine(frame.line, view.ship);
-            const bool combatStatus = helion::flight::readCombatStatus(frame.line, view.ship);
+            auto combatExtension = view.ship;
+            const bool combatStatus = helion::flight::readCombatStatus(frame.line, combatExtension);
+            if (combatStatus) view.ship.weaponCooldown = combatExtension.weaponCooldown;
             helion::flight::Contact contact;
             if (fuelFrame || combatStatus) {
-              if (combatStatus && engine.flightMode() != helion::client::AuthoritativeFlightMode::unknown) { engine.observeFlight(view.ship); syncPresentation(); }
+              // Additive status can precede RECOVER's fresh hull snapshot. Never
+              // combine its destruction flag with an older hull and observe that
+              // mixed object as a complete authoritative flight state. Binary
+              // snapshots carry destruction; legacy FLIGHT derives it from hull.
               // Fuel is an additive frame so older clients can still parse FLIGHT snapshots.
             } else if (helion::flight::readContact(frame.line, contact)) {
               view.contacts.push_back(std::move(contact));

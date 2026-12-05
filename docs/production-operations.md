@@ -39,8 +39,9 @@ not. Renewal requires restart. This is not certificate issuance/renewal automati
 Use independent certificates and keys; marker/path checks cannot detect a
 deliberate byte-for-byte secret copy by an OS owner.
 
-Startup validates environment/storage isolation before reading credentials or
-persistence, acquires the existing exclusive stable `.lock`, loads and strictly
+Startup reads any explicitly configured access roster through its protected-file
+validator, then validates environment/storage isolation before TLS credential
+consumption or authoritative persistence loading. It acquires the existing exclusive stable `.lock`, loads and strictly
 validates authoritative state, performs supported existing migrations, initializes
 the listener and publishes readiness. It runs with zero players. Failure never
 falls back to TEST or replaces corrupt state with a fresh universe. A bind failure
@@ -253,11 +254,31 @@ review the bind address/firewall and run the health probe after startup. The
 automated gate checks headless packaged processes and unit syntax where available;
 it does not enable a system service or claim physical-host deployment acceptance.
 M8 deployment/release/migration/recovery tooling is described below. M9 final
-Batch 14 acceptance and all Ship AI Core/Batch 15 work remain unstarted.
+acceptance is tracked in the [audit record](development/BATCH14_FINAL_ACCEPTANCE.md);
+all Ship AI Core/Batch 15 work remains unstarted.
 
 ## M8 release and upgrade workflow
 
-See [native release/deployment/recovery](release-deployment.md) for 0.2.1 build identity,
+See [native release/deployment/recovery](release-deployment.md) for 0.2.2 build identity,
 STABLE/TEST artifact channels, installed manifests, package inspection, TEST-first
 rehearsal and verified backup-before-upgrade. Production restore remains offline
-verification/planning; no destructive restore or M9 completion is claimed.
+verification/planning; no destructive restore is implemented. Final acceptance is recorded separately.
+
+## M9 resource and session hardening
+
+Chat publication pins a transport lifetime and player-authorization generation.
+Demotion/retirement and writes share a per-connection serialization boundary;
+a reused OS descriptor cannot inherit old broadcasts. No global gameplay lock is
+held during network delivery. Slow recipients retain the existing bounded write
+and drain deadlines.
+
+Recent chat retention is bounded to 256 messages / 256 KiB of decoded text and user
+data on append and load. Ordinary save failure restores both newly appended and
+evicted messages. Per-account process-local chat budgets permit eight messages
+initially and refill one per second; reconnect does not reset that account's
+budget, while server restart does. This is distinct from authentication throttles.
+The 64-MiB snapshot bound is enforced incrementally during serialization and
+before loading, so a successful save cannot exceed the backup payload limit.
+An operator must monitor capacity; larger authoritative universes need a reviewed
+extension. Historical chat outside the retention window is intentionally pruned
+on the next successful save; commander/world data is not pruned.

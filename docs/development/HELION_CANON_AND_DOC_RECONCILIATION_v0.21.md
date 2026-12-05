@@ -1,8 +1,15 @@
 # HELION canon and document reconciliation v0.21
 
+## Dated decision addendum · 2026-12-04
+
+The owner selected **Driftjack** as the starter model display name. This resolves the open starter-name question in the dated record below and DraftComp8. **UniNet**, **Ironstar Forge** and **Galactic Standard Credit (GSC)** remain current prose. Preserve player-selected names and established machine identifiers. The [Industrial Age decision register](../design/INDUSTRIAL_AGE.md) records the external name screen, pending terms and G1 compatibility scope. Apply any future Bible revision through its checksum/sync process. The original reconciliation and validation counts below describe their historical checkpoint.
+
 Date: 2026-10-22. Documentation/canon checkpoint after M7 and before M8.
-No gameplay implementation, runtime string edit, migration, build configuration
-or engineering milestone is introduced here.
+This dated post-M7 record introduces no gameplay implementation, runtime string
+edit, migration, build configuration or engineering milestone. Later M8/M9 status
+is recorded in [BATCH14_EXECUTION.md](BATCH14_EXECUTION.md) and the
+[final acceptance record](BATCH14_FINAL_ACCEPTANCE.md); its historical status below
+is preserved at the time of this canon checkpoint.
 
 ## Verified baseline and scope
 

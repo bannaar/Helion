@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Installed manifest binding, channel and failure checks, without network access."""
 import argparse
+import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -13,6 +15,8 @@ parser.add_argument('--kind',required=True)
 args=parser.parse_args()
 checker=Path(__file__).resolve().parents[1]/'scripts/helion-release-check'
 with tempfile.TemporaryDirectory(prefix='helion-release-inspect-') as name:
+    source_record=Path(__file__).resolve().parents[2]/'docs/development/BATCH14_EXECUTION.md'
+    source_digest=hashlib.sha256(source_record.read_bytes()).hexdigest()
     for index, (flags, message) in enumerate((
             (['-DHELION_RELEASE_CHANNEL=ADMIN'], 'HELION_RELEASE_CHANNEL must be STABLE or TEST'),
             (['-DHELION_PACKAGE_FLAVOR=combined', '-DHELION_BUILD_CLIENT=OFF'],
@@ -24,8 +28,11 @@ with tempfile.TemporaryDirectory(prefix='helion-release-inspect-') as name:
         assert configured.returncode != 0 and message in configured.stderr, configured.stderr
     prefix=Path(name)/'installed'
     subprocess.run(['cmake','--install',args.build,'--prefix',str(prefix)],check=True,capture_output=True)
+    assert hashlib.sha256(source_record.read_bytes()).hexdigest()==source_digest
     for installed in (prefix, *prefix.rglob('*')):
         assert not installed.stat().st_mode & 0o6022, installed
+        if installed.is_file() and installed.suffix in ('.md', '.txt'):
+            assert not re.search(rb'/(?:home|Users)/[a-z][a-z0-9_.-]*(?:/|\b)|/root/',installed.read_bytes()),installed
     path=prefix/'share/helion'/args.kind/'release-manifest.json'
     original=path.read_bytes();manifest=json.loads(original)
     def inspect(success=True,channel=None):

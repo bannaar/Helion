@@ -1,10 +1,33 @@
 # Helion project state
 
-Status: 2026-10-22, after M8 acceptance. **M0–M8 complete; M9 not started;
-Batch 14 not complete; Batch 15 not started.** M8 extends the verified post-canon
-`52255923de2ad26edeb74018a8acce656383b92f` baseline. Its local checkpoint and exact
-validation evidence are recorded by Git and the execution record. M9 requires
-separate authorization; this is not final Batch 14 acceptance.
+## G0-C accepted planning checkpoint · 2026-12-04
+
+The owner reviewed G0. The accepted native release and the historical validation below still identify Batch 14. The pack's October M9-pending snapshot is superseded. The server currently supports generic ore, automatic dock sale, three cargo counters, ship-owned equipment definitions, four fitting addresses, onboarding XP, faction standings and station markets. Galaxy industry flags describe sites. Counted station inventory, processing facilities, blueprint assets, durable industrial jobs, professional ranks and product markets remain future work. The owner designated the Compaq 610 for TEST. Physical compatibility and multiplayer acceptance remain open.
+
+See the [industrial design and decision register](design/INDUSTRIAL_AGE.md) and [current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md). G0 baseline audit is complete, G0-R planning reconciliation is accepted and G0-R1 corrective repair passed owner review. The Industrial Age planning checkpoint is accepted. G0-C authorizes final documentation validation and a local Git checkpoint only. Alpha Readiness remains selected, AR-01 awaits separate execution authorization, and G1–G12 remain proposed. Batch 15, Batch 16, physical deployment and publication remain unauthorized.
+
+Status: 2026-12-01 owner closure directive. **M0–M9 COMPLETE; M9 PASSED.**
+The accepted release is **0.2.2**, revision
+`3a517042e03546cc202740dcf2b6fa59fce696bd`, source digest
+`ca91908a78ba55297cb4ccab73d1f62e6f227fca09de80f30e5af32eb7ea0fa7`.
+Six native builds, 184 regression invocations, 16 executable identity checks,
+eight release packages, sanitizers, installation/upgrade/rollback and twelve
+installed graphical journeys with 156 checkpoints passed. Hardware renderer,
+direct steering/focus and the bounded gameplay soak passed. Both independent
+encrypted recovery checkpoints passed; their sensitive locators remain in an
+owner-held private handoff. This documentation closure does not rebuild or
+relabel release artifacts.
+
+Alpha Readiness is selected, planning only. AR-01 hardware preflight is proposed;
+no Alpha Readiness implementation or Batch 15 is authorized. See the shared
+repository handoff at `docs/development/CURRENT_DEVELOPMENT_HANDOFF.md` and the
+[Alpha Readiness plan](development/ALPHA_READINESS.md). Publication, visibility
+and licensing decisions remain open, so GitHub synchronization is deferred.
+
+M9 began from verified M8
+`a3c7802d42185d2e4dd6954791884eab56b6a0da`. The
+[final audit/acceptance record](development/BATCH14_FINAL_ACCEPTANCE.md) identifies
+repairs, clean-candidate evidence and intentionally retained limitations.
 
 Current lore authority is [DraftComp8](lore/HELION_World_Bible_draftcomp8.txt) and
 [canon sync v0.21](lore/HELION_CANON_CHANGELOG_AI_SYNC_v0.21.txt). Lore describes
@@ -28,7 +51,7 @@ The native client is playable today. A commander can create an account or log
 in through bounded graphical fields, launch from Kepler, fly with W/S/A/D
 or arrows, mine ore from asteroid fields, return to station, dock, and receive
 saved GSC and experience. The sector contains a second station, moving NPC
-hauler traffic, other logged-in commanders as live contacts, a radar, a
+hauler traffic, other persistent commanders as server-owned contacts, a radar, a
 rotating station, a procedural starter shuttle (`SIDEWINDER` compatibility ID), faceted ore
 asteroids, engine exhaust, mining beam, and cockpit font. Contact positions are server-owned and
 clients request a refreshed contact stream once per second. A client can use
@@ -86,7 +109,10 @@ separate from M6 TEST snapshots; no destructive Production restore exists. See
 STABLE/TEST artifact channels, installed-package checks, TEST-first migration and
 lifecycle rehearsal, verified backup-before-upgrade and same-format M7 binary
 rollback. See [release/deployment](release-deployment.md) for supported boundaries.
-Final Batch 14 acceptance remains M9 work.
+M9 hardens session-bound broadcast delivery, bounded retained chat and persistence
+size; no gameplay or transport format is replaced. Fresh M9 acceptance passed at
+the exact release revision above; historical candidate reports are retained in
+the final acceptance record.
 
 The combined install includes `helion_server`, `helion_client`,
 `helion-dev-cert`, `helion-play`, a desktop entry, icon, and documentation.
@@ -156,7 +182,7 @@ completion the commander remains free to mine, trade, refit, patrol, recover,
 and read UniNet. Batch 12's guarded client acceptance path exercises the whole
 career through one real SDL/OpenGL window, TLS server, and persistence file;
 it restarts both processes and verifies free play and reward idempotence.
-The corrected packaged client passed a 600.015-second Intel HD 3000 X11/core
+Historical Batch 12 evidence recorded a 600.015-second Intel HD 3000 X11/core
 soak: 35,904 frames, 68 activity cycles, 8.254 ms average and 12.842 ms worst
 measured renderer time, no OpenGL/SDL/render errors or disconnects, and
 post-startup RSS remaining near 92 MiB. The same packaged-client acceptance
@@ -176,7 +202,7 @@ share the render layout and support mouse hover, click, and bounded scrolling.
 
 ## M8 release and upgrade workflow
 
-See [native release/deployment/recovery](release-deployment.md) for 0.2.1 build identity,
+See [native release/deployment/recovery](release-deployment.md) for 0.2.2 build identity,
 STABLE/TEST artifact channels, installed manifests, package inspection, TEST-first
 rehearsal and verified backup-before-upgrade. Production restore remains offline
-verification/planning; no destructive restore or M9 completion is claimed.
+verification/planning; no destructive restore is implemented. See the final acceptance record for M9 status.

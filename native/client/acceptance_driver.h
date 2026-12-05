@@ -46,6 +46,8 @@ class AcceptanceDriver {
   std::string pendingCapture_;
   std::set<std::string> captured_;
   bool forward_ = false, left_ = false, right_ = false, brake_ = false;
+  bool focusCycleExercised_ = false;
+  double nextFocusRequest_ = 0;
   int baselineCredits_ = -1;
   double soakSeconds_ = 600.0;
   double soakStarted_ = 0;

@@ -121,10 +121,40 @@ void AcceptanceDriver::navigate(const View& view, double x, double y) {
 
 void AcceptanceDriver::tick(const View& view, int width, int height, double now) {
   if (!enabled() || done_ || failed_) return;
+  // Automation must acquire real SDL focus, never override the production
+  // focused/input guards. A busy interactive desktop can take focus away.
+  if (now >= nextFocusRequest_) {
+    if (auto* window = SDL_GL_GetCurrentWindow(); window &&
+        !(SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS)) {
+      SDL_RaiseWindow(window);
+#if SDL_VERSION_ATLEAST(2, 0, 5)
+      SDL_SetWindowInputFocus(window);
+#endif
+    }
+    nextFocusRequest_ = now + 1.0;
+  }
   // The production controller releases held controls on menu/dock/loss entry.
   // Keep the test driver's physical-key model in step, so the next flight leg
   // presses keys again rather than relying on a latch that was intentionally cleared.
   if (!view.engine.flightInputAllowed()) setFlightKeys(false, false, false, false);
+  else {
+    const auto& input = view.engine.input();
+    forward_ = forward_ && input.heldForward;
+    left_ = left_ && input.heldLeft;
+    right_ = right_ && input.heldRight;
+    brake_ = brake_ && input.heldBrake;
+  }
+  if (phase_ == Phase::journey && stage_ == 6 && !focusCycleExercised_ &&
+      view.engine.input().heldForward) {
+    SDL_Event event{};
+    event.type = SDL_WINDOWEVENT;
+    event.window.event = SDL_WINDOWEVENT_FOCUS_LOST;
+    SDL_PushEvent(&event);
+    event.window.event = SDL_WINDOWEVENT_FOCUS_GAINED;
+    SDL_PushEvent(&event);
+    focusCycleExercised_ = true;
+    std::cout << "ACCEPTANCE INPUT focus-cycle=1" << std::endl;
+  }
   if (stageStarted_ == 0) stageStarted_ = now;
   if (now - stageStarted_ > (phase_ == Phase::soak ? kSoakStageTimeout : kStageTimeout)) {
     fail("stage-timeout:x=" + std::to_string(static_cast<int>(view.ship.x)) +
@@ -151,7 +181,11 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
          ":status=" + view.ui.statusMessage.substr(0, 80));
     return;
   }
-  if (now < nextAction_) return;
+  // Navigation itself can queue CAREER/OUTFIT/FLIGHT refreshes. A visible new
+  // screen is not proof its command gate is open. Wait before injecting any
+  // next action; otherwise disabled controls drop a click while the driver
+  // advances permanently. The existing stage deadline still bounds this wait.
+  if (now < nextAction_ || view.ui.commandPending) return;
 
   if (phase_ == Phase::lifecycle) {
     switch (stage_) {
@@ -374,14 +408,11 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
       click(view.ui, UiControlId::missionRow, 0, width, height);
       click(view.ui, UiControlId::missionTurnIn, -1, width, height); advance(9, now); return;
     case 9:
-      if (view.ui.missionStage != 2) {
-        if (view.ui.screen == UiScreen::mission && !view.ui.commandPending && now >= nextAction_) {
-          click(view.ui, UiControlId::missionRow, 0, width, height);
-          click(view.ui, UiControlId::missionTurnIn, -1, width, height);
-          nextAction_ = now + 2.0;
-        }
-        return;
-      }
+      // A successful TURNIN acknowledgement clears commandPending before its
+      // separately requested PROFILE/CAREER refresh. Reissuing in that gap
+      // produces mission-not-active and an error modal. Await authoritative
+      // completion under the existing stage deadline; never replay a mutation.
+      if (view.ui.missionStage != 2) return;
       if (!capture("first-ore-complete")) return;
       click(view.ui, UiControlId::missionRow, 1, width, height);
       click(view.ui, UiControlId::missionAccept, -1, width, height); advance(10, now); return;
@@ -435,17 +466,7 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
       click(view.ui, UiControlId::missionRow, 1, width, height);
       click(view.ui, UiControlId::missionTurnIn, -1, width, height); advance(18, now); return;
     case 18:
-      if (view.ui.career.supply != 2) {
-        // A background profile/GalNet response can still be in flight after
-        // docking. Wait for the UI command gate, then retry the idempotent
-        // turn-in through the same hit regions a player uses.
-        if (view.ui.screen == UiScreen::mission && !view.ui.commandPending && now >= nextAction_) {
-          click(view.ui, UiControlId::missionRow, 1, width, height);
-          click(view.ui, UiControlId::missionTurnIn, -1, width, height);
-          nextAction_ = now + 2.0;
-        }
-        return;
-      }
+      if (view.ui.career.supply != 2) return;
       tap(SDLK_F1); advance(19, now); return;
     case 19:
       if (view.ui.screen != UiScreen::station) return;

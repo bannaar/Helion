@@ -41,7 +41,7 @@ Install a downloaded Helion `.deb` package with APT:
 
 ```bash
 cd ~/Downloads
-sudo apt install ./helion-0.2.1-STABLE-Linux-x86_64.deb
+sudo apt install ./helion-0.2.2-STABLE-Linux-x86_64.deb
 ```
 
 Launch **Helion** from the XFCE Games menu or run:
@@ -101,7 +101,7 @@ cd Helion
 ```
 
 Use GitHub authentication if access requires it; never put a password or token
-directly in the command. The active Batch 14 branch is not a completed release.
+directly in the command. The active Batch 14 branch contains development candidates; it is not a tagged or published release.
 
 ## 4. Install build dependencies
 
@@ -455,7 +455,7 @@ cmake --build build-native --target package
 CMake produces versioned `.deb` and `.tar.gz` packages. Test a package before distributing it:
 
 ```bash
-sudo apt install ./helion-0.2.1-STABLE-Linux-x86_64.deb
+sudo apt install ./helion-0.2.2-STABLE-Linux-x86_64.deb
 helion-play --check
 ```
 
@@ -606,7 +606,7 @@ shields, and richer exploration.
 
 ## M8 release and upgrade workflow
 
-See [native release/deployment/recovery](release-deployment.md) for 0.2.1 build identity,
+See [native release/deployment/recovery](release-deployment.md) for 0.2.2 build identity,
 STABLE/TEST artifact channels, installed manifests, package inspection, TEST-first
 rehearsal and verified backup-before-upgrade. Production restore remains offline
-verification/planning; no destructive restore or M9 completion is claimed.
+verification/planning; no destructive restore is implemented. M9 acceptance is recorded separately.

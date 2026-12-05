@@ -192,7 +192,10 @@ then a fresh FLIGHT response selects station, flight or recovery presentation.
 Neither default-constructed ship data nor a partial combat-status extension can
 establish the initial flight mode. In legacy mode, zero hull in the validated
 FLIGHT snapshot supplies server-derived destruction truth before its optional
-COMBAT STATUS extension. Inconsistent full state fails closed.
+COMBAT STATUS extension. M9 also keeps additive combat status from overriding a
+previous hull: RECOVER can send the new destruction flag before its fresh FLIGHT.
+The client applies the extension's weapon cooldown while only complete snapshots
+select flight/recovery mode. Inconsistent full state still fails closed.
 
 LAUNCH, DOCK and RECOVER requests do not change the presentation or ship state.
 Their validated server snapshots select the resulting presentation. Station
@@ -375,7 +378,13 @@ harness drives one real SDL/core client through account creation, onboarding,
 three contracts, mining, market, outfitting, combat, completion, restart, and
 free play; it captures actual client frames at thirteen checkpoints. Its
 guarded mode accepts only loopback TLS and an explicit test flag, and injects
-ordinary SDL input events through the production UI handler.
+ordinary SDL input events through the production UI handler. It acquires real
+window focus, reconciles released keys, and exercises focus loss/gain. Every next
+driver action waits for the navigation/transaction command gate to open. Mission
+turn-in is submitted once; it waits for the
+authoritative metadata refresh under the unchanged deadline. It does not replay
+a completed mutation or silently dismiss an error. The lifecycle TLS peer keeps
+the restored connection open until the client reports success and exits.
 
 Core mode also provides station and account interfaces through the same text
 and geometric pipelines. `F1` opens station services when docked; `F2` opens
@@ -384,8 +393,9 @@ market, `F5` the First Ore mission, `F6` outfitting, `F7` UniNet, and `F8`
 graphics diagnostics. `Up`/`Down` selects, `Enter` confirms, and `Escape`
 returns to the previous station/flight view. Market uses `B`/`S` and `+`/`-`
 for bounded unit quantities. Outfitting uses `B`/`F`/`R` for buy, fit, and
-remove. Account input remains in the existing bounded console; passwords are
-masked in the core presentation and never copied into logs. Mouse movement
+remove. Account input uses bounded graphical fields; terminal/legacy console
+commands remain available. Passwords are masked in the core presentation and
+never copied into logs. Mouse movement
 highlights controls and left-click activates one control event at a time; wheel
 and PageUp/PageDown scroll bounded UniNet content. Hit regions use the same
 letterboxed layout as rendering, so resizing preserves alignment. Disabled or

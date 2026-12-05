@@ -65,8 +65,11 @@ password`, `/companion issue`, `/companion auth token`, `/companion list`,
 `/repair`, `/refuel`, `/outfit LIST|BUY|FIT|REMOVE`,
 `/shipyard LIST|OWNED|BUY hull-id|SWITCH instance-id`, `/launch`, `/flight`,
 `/input thrust turn brake`, `/mine`, `/dock`, and `/quit`.
-The server persistence file stores commander profiles and UniNet
-messages durably and is replaced atomically after each write.
+The server persistence file stores commander profiles and bounded recent chat
+durably and is replaced atomically after each write. Chat retains at most 256
+messages / 256 KiB; per-account bursts are limited to eight, refilling one per
+second. `ERR chat-rate-limited` indicates rejection without a save/broadcast.
+Snapshots are capped at 64 MiB, matching Production backups.
 
 Each data file has a persistent owner-only `.lock` sidecar. Only one server
 can own that save at a time, including when using different ports. Ownership

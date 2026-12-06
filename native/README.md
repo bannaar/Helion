@@ -1,8 +1,9 @@
 # Helion native server and OpenGL client
 
-Current prose uses UniNet and GSC. Executable display labels may still read
-“GalNet” or “Credits”; literal `GALNET`/`credits` protocol/save keys and render
-fixture names remain unchanged. See the [v0.21 reconciliation](../docs/development/HELION_CANON_AND_DOC_RECONCILIATION_v0.21.md).
+G1 displays Driftjack for the starter model/new defaults and UniNet for news.
+Saved custom names remain unchanged. Currency labels such as “Credits” remain
+outside G1; literal `SIDEWINDER`/`GALNET`/`credits` IDs, protocol/save keys and
+render fixture names remain compatible. See the [v0.21 reconciliation](../docs/development/HELION_CANON_AND_DOC_RECONCILIATION_v0.21.md).
 
 This standalone C++17 pair uses TLS over POSIX TCP sockets. The client opens an SDL2
 window with an OpenGL compatibility-profile fixed-function gameplay renderer

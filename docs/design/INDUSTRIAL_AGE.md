@@ -2,16 +2,19 @@
 
 ## Nexus reconciliation · 2026-12-05
 
-The accepted G0 planning register below is unchanged in authority. G1–G12 are
-proposals, Batch 15/16 are not authorized, and candidate module statistics, rarity,
+The accepted G0 planning register below is unchanged in authority. G1 is now
+separately owner-authorized for local presentation implementation. G2–G12 remain
+proposals; Batch 15/16 are not authorized. Candidate module statistics, rarity,
 recipes, research limits and rank titles remain pending. Nexus v1.2 is repository
 maintenance/readiness. First Light and Shakedown are separate proposed operational
 gates, not industrial implementation. See the [roadmap](../development/HELION_ROADMAP.md).
 
 Driftjack is now synchronized into the current Bible/checksum prose under the
 owner's approved display-name decision. UniNet, Ironstar Forge and GSC remain
-canon. G1 runtime presentation changes remain future: native compatibility IDs,
-player names, saves, wire fields and starter affordability are preserved.
+canon. G1 is locally implemented and verified, pending publication review; see
+[G1 execution](../development/G1_EXECUTION.md):
+native compatibility IDs, player names, saves, wire fields and starter
+affordability remain invariant. Candidate specifications below remain pending.
 
 G0-C · 2026-12-04 · Owner-accepted planning checkpoint after completed G0, accepted G0-R and passed G0-R1. Detailed pending decisions below still require owner disposition. The [roadmap](../development/HELION_ROADMAP.md) controls sequencing and the [current handoff](../development/CURRENT_DEVELOPMENT_HANDOFF.md) records authorization. This design reconciles the reviewed G0 audit and the four supplied pack documents. The README and runbook describe a proposal workflow, the master roadmap groups future work, and the content catalogue supplies candidate values. Their October M9 status is superseded by [Batch 14 final acceptance](../development/BATCH14_FINAL_ACCEPTANCE.md). Historical source documents and release evidence retain their original identities.
 
@@ -69,7 +72,7 @@ Budget counts for inventories, jobs, receipts and queues against the 64 MiB snap
 
 ## Separate proposed engineering assignments
 
-**G1 · Presentation only. Proposed owner prompt**
+**G1 · Presentation only. Owner-authorized scope · 2026-12-05**
 
 > Implement only Driftjack and UniNet presentation reconciliation in the active native client/server surfaces and maintained player-facing text. Inventory each old spelling by use. Change model labels and new starter defaults, preserve all saved custom names including literal Sidewinder, stable IDs, protocol commands, legacy fixtures and historical documents. Verify old-save load, new starter creation, custom names, wire compatibility and visible labels on both renderer paths. Run focused and applicable native regression checks, report exact evidence and diff, then stop. No price, hull, persistence-format or industrial changes.
 

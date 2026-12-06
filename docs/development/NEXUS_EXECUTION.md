@@ -1,5 +1,24 @@
 # Operation Nexus execution and review record
 
+## Synchronization closure · 2026-12-05
+
+[PR #8](https://github.com/bannaar/Helion/pull/8) normally merged approved six-file
+checkpoint `09936c7c12447f7ebf0ccb610fa00f810c738631` into main
+`fcbe9bd5ee4d95371b64f9c871d41918635f5f73`, tree
+`fdd394713e53c8942d7861ec8f11834e31e53865` (463 files verified).
+Existing CI runs 96 (push), 97 (PR) and [98 (main)](https://github.com/bannaar/Helion/actions/runs/47574363052)
+each passed 47 native and 32 sanitizer tests plus packaging. Private refs,
+stashes, checkout and sealed recovery evidence were preserved; only approved
+public documentation was published. The synchronization task is closed.
+Excluded artwork/archives and unresolved licensing materials, Restart Kit/development
+pack provenance, the separate browser prototype, and private runtime/audit/recovery
+material remain outside public source, retained for separate owner disposition.
+
+G1 is now a separately authorized local presentation checkpoint; see
+[G1 execution](G1_EXECUTION.md). Commander remains deferred. No deployment,
+First Light, Production or G2–G12 authorization follows from synchronization.
+Earlier sections record their historical next gates and CI evidence.
+
 ## NEXUS-MERGE-001 main acceptance · 2026-12-05
 
 Immediately before merging [PR #7](https://github.com/bannaar/Helion/pull/7), the

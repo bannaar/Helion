@@ -17,7 +17,7 @@ std::string uiScreenName(UiScreen screen) {
     case UiScreen::outfitting: return "OUTFITTING / LOADOUT";
     case UiScreen::shipyard: return "SHIPYARD / FLEET";
     case UiScreen::profile: return "PROFILE / PROGRESSION";
-    case UiScreen::galnet: return "GALNET / NEWS";
+    case UiScreen::galnet: return "UNINET / NEWS";
     case UiScreen::options: return "OPTIONS / CONTROLS";
     case UiScreen::graphics: return "GRAPHICS / DIAGNOSTICS";
     case UiScreen::error: return "STATUS / CONFIRMATION";

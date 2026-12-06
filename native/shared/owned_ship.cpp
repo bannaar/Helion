@@ -26,7 +26,9 @@ OwnedShip makeStarterShip(std::string_view commander, const flight::State& legac
   OwnedShip ship;
   ship.instanceId = deterministicInstanceId(commander, 1);
   ship.hullId = "SIDEWINDER";
-  ship.customName = "Sidewinder";
+  // Only assign a default when constructing a ship. Persisted S-row names
+  // are authoritative, even when they equal the retired model label.
+  ship.customName = std::string(sidewinder().model);
   ship.flight = legacyFlight;
   ship.hullLevel = std::clamp(hullLevel, 1, 5);
   ship.engineLevel = std::clamp(engineLevel, 1, 5);

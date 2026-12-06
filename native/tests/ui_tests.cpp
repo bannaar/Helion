@@ -11,6 +11,8 @@ void check(bool condition, const char* message) {
 
 int main() {
   using namespace helion::client;
+  check(UiState{}.activeHullName == "Driftjack", "initial starter presentation uses Driftjack");
+  check(uiScreenName(UiScreen::galnet) == "UNINET / NEWS", "news uses UniNet with the existing screen identity");
   check(uiScreenName(UiScreen::market) == "MARKET / COMMODITIES", "screen names are stable");
   check(maskedCommand("/login pilot secret-password") == "/login pilot ********",
         "login passwords are masked");

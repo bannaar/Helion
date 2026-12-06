@@ -1,0 +1,78 @@
+# G1 Driftjack and UniNet execution record
+
+## Authorization and baseline · 2026-12-05
+
+The owner authorized presentation reconciliation, applicable regressions and a
+local commit/PR proposal. Publication requires separate review. The active goal
+and stop boundary remain in the [shared handoff](CURRENT_DEVELOPMENT_HANDOFF.md).
+Branch: `g1/driftjack-uninet-presentation`. Base: synchronized main
+`fcbe9bd5ee4d95371b64f9c871d41918635f5f73` (PR #8).
+
+## Implementation and compatibility
+
+- Starter registry model/display name and newly constructed default names use
+  Driftjack. Free acquisition, the 1,500-credit grant, stats, prices, fitting,
+  mining and other gameplay rules remain unchanged.
+- Core screen titles and station/help/hotkey labels use UniNet. Shared starter
+  presentation state and news log prefixes also feed the legacy HUD, preserving
+  its existing rendering and navigation capabilities.
+- `SIDEWINDER`, `sidewinder`, `sidewinder()`, `GALNET`, `/galnet`, engine/control
+  IDs, wire fields and persistence schemas remain compatible. No data migration.
+- Saved S-row custom names remain authoritative and are never rewritten by
+  matching old text. Even an old generated default equal to `Sidewinder` is
+  preserved because it cannot be distinguished from a player-selected name.
+  Nameless pre-fleet P/H profiles acquire the new default during existing import.
+- Tests cover model/default identity and starter capacities, real TLS account
+  creation/import/restart, the ambiguous old name, and exact persisted custom
+  bytes containing spaces, percent, escaped backslash and UTF-8. Older S-row
+  schema coverage remains in the existing integration test.
+- Maintained guide notices now distinguish current presentation from compatibility
+  names. Current state/handoff/roadmap record synchronization closure and G1;
+  dated records and World Bible/checksums are preserved.
+
+## Validation · local PASS
+
+Fresh G1 verification used GCC 13.3, warnings as errors, combined Release and
+server-only Debug ASan/UBSan builds. All **47 distinct native tests** and
+**32 distinct sanitizer tests** passed. This includes real TLS new-account and
+legacy persistence reload/save assertions, binary/legacy wire compatibility,
+security/isolation, core gameplay, both protocol graphical career journeys,
+client lifecycle, 60 core render-state captures, automatic/legacy fallback,
+installed identity, upgrade/rollback rehearsal and release inspection.
+
+The initial long runs ended with exit 143; the cause was not established and
+no test failure was recorded at interruption. Completed evidence was retained:
+Release tests 1–24 and sanitizer tests 1–20. Resumed tests 25–47 and 21–32 respectively all passed; these
+counts describe distinct tests across those runs, not uninterrupted full sweeps.
+Seven offline hardware captures were visually inspected across core 3.3 and
+legacy compatibility renderers. An additional retained real TLS career capture
+shows Driftjack and UniNet together on the core flight HUD. The legacy HUD keeps
+its existing capabilities; this task adds no renderer feature parity.
+
+New ship/UI assertions first failed against unchanged source, establishing the
+gap. An initial new TLS assertion incorrectly expected a 500-credit grant;
+source inspection confirmed the preserved 1,500 grant and corrected the test.
+No runtime rule was changed to accommodate it.
+
+TGZ and DEB packaging passed. These disposable verification packages retain the
+existing 0.2.2/STABLE configuration; they are not newly accepted release artifacts
+and are excluded from publication. The final local revision receives a fresh
+identity/installation/packaging check recorded in owner-held checkpoint evidence.
+Source comparison verified exactly six runtime files contain only the approved
+presentation/default-name replacements. Server logic, TLS, protocol definitions,
+persistence schemas, all balance values, build configuration, World Bible and
+Batch 14 acceptance evidence remain unchanged. Whitespace, local documentation
+links and sensitive-added-content checks passed.
+
+Historical Nexus CI/Batch 14 tests are retained evidence, not fresh G1 results.
+No new hosted G1 CI, physical Compaq/multiplayer acceptance or operational
+installation/deployment is claimed.
+
+## Next boundary
+
+Stop after the tested local commit and reviewed diff/PR proposal. Commander is
+deferred. Gemini fallback setup and conditional Compaq read-only preflight do not
+block G1. First Light, Production, G2–G12 and Batch 15/16 remain unauthorized.
+The accepted native release is still 0.2.2 at
+`3a517042e03546cc202740dcf2b6fa59fce696bd`; G1 builds are development verification,
+not newly accepted release artifacts.

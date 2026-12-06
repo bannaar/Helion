@@ -59,7 +59,7 @@ int main() {
         standingText(snapshot, "corp.orion").find("Allied") != std::string::npos &&
         standingText(snapshot, "criminal.red_wake").find("Hostile") != std::string::npos,
         "cockpit reputation strings use canonical labels");
-  snapshot.recentMessages = {"GALNET / Red Wake activity", "OK MINED cargo=1"};
+  snapshot.recentMessages = {"UNINET / Red Wake activity", "OK MINED cargo=1"};
   const auto cockpit = buildCockpitText(snapshot, 960, 600);
   check(!cockpit.vertices.empty() && cockpit.glyphs > 0,
         "snapshot produces readable cockpit text");

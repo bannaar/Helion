@@ -1,27 +1,30 @@
 # Helion project state
 
-## Main consolidation accepted · 2026-12-05
+## Current checkpoint: G1 presentation reconciliation · 2026-12-05
 
-NEXUS-MERGE-001 merged approved head `7a7232dcda54ccbbf930609be3613859e106de5b`
-through [PR #7](https://github.com/bannaar/Helion/pull/7), producing main commit
-`b3d5233f2ab6c272cc8f292dd56210c353752cd8`. Its tree matches all 463 reviewed manifest files.
-[Main CI run 95](https://github.com/bannaar/Helion/actions/runs/47569201854) passed
-47 native tests, 32 sanitizer tests and packaging. Existing remote branches and
-original private history/recovery remain preserved. See [Nexus execution](development/NEXUS_EXECUTION.md).
+G1 is owner-authorized on `g1/driftjack-uninet-presentation` from synchronized
+main `fcbe9bd5ee4d95371b64f9c871d41918635f5f73`. Scope: Driftjack model/new defaults and
+UniNet news presentation, preserving saved custom names, IDs, wire/save formats,
+starter affordability and all gameplay rules. See [G1 execution](development/G1_EXECUTION.md)
+and the [current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md).
+G1 is locally complete: 47 distinct native tests and 32 sanitizer tests passed
+across retained/resumed runs, both renderers were reviewed, and TGZ/DEB packaging
+passed. The local commit/diff and PR proposal await owner publication review.
+G2–G12 and Batch 15/16 remain proposals.
 
-The six-file documentation update is local pending publication review. Next work
-is HELION core readiness: repository/documentation synchronization, EliteBook
-development tools and agent continuity, conditional Compaq read-only preflight,
-optimization planning and TEST server preparation. **Commander is deferred, not
-completed, and excluded from current Nexus acceptance.** Preserve local repair
-`2d6d598` and its tests/docs/evidence; stop Android tooling/downloads, APK/device
-work and Commander publication. Native companion protocol functionality remains
-unchanged. First Light and Shakedown execution
-remain gated; G1–G12 and Batch 15/16 are proposals. Native accepted release remains
-0.2.2 at `3a517042`; no package identity or physical acceptance is redefined.
-Earlier status sections below are retained dated provenance, superseded here.
+Repository synchronization is complete: [PR #8](https://github.com/bannaar/Helion/pull/8)
+merged checkpoint `09936c7` normally into main `fcbe9bd`. Existing runs 96/97/98
+passed native/sanitizer tests and packaging; all 463 published files were verified.
+Private history, recovery and accepted release artifacts remain preserved.
+Native accepted release remains **0.2.2 at `3a517042`**; G1 does not reidentify it.
 
-## Current checkpoint: Operation Nexus v1.2 · 2026-12-05
+Commander is deferred, not completed; preserve repair `2d6d598` and evidence.
+Existing native companion protocol remains intact. Gemini is the priority fallback;
+Antigravity/OpenCode provisioning is deferred. Compaq preflight awaits the working
+SSH alias. First Light, Shakedown execution and Production remain separately gated.
+Dated records below retain historical status and validation, superseded here.
+
+## Historical checkpoint: Operation Nexus v1.2 · 2026-12-05
 
 Batch 14 M0–M9 and G0/G0-R/G0-R1/G0-C are complete. The sanitized equivalent
 checkpoint `14f5db7` is public on `nexus/public-sync-v1.1` under NEXUS-PUB-001.

@@ -1,9 +1,9 @@
 # Helion standalone client
 
-Current canon calls the news network UniNet and currency GSC. The executable
-still displays legacy labels such as “GalNet” and “Credits”; `/galnet`, `GALNET`,
-`GameEngineState::GALNET` and fixture names are unchanged compatibility interfaces.
-This guide uses current canon in prose without claiming a source/UI rename.
+G1 presents the starter model/new default name as Driftjack and the news network
+as UniNet. Saved custom names are preserved, including `Sidewinder`. `/galnet`,
+`GALNET`, `GameEngineState::GALNET`, hull IDs and fixture names stay compatible.
+Current currency prose is GSC; legacy “Credits” labels are outside G1.
 
 The standalone client is an SDL2 application with a fixed-function gameplay
 renderer and an OpenGL 3.3 core gameplay renderer. It is

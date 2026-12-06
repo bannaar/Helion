@@ -169,7 +169,7 @@ struct UiState {
   int salvage = 0;
   int cargoCapacity = flight::kCargoCapacity;
   std::string activeHullId = "SIDEWINDER";
-  std::string activeHullName = "Sidewinder";
+  std::string activeHullName = "Driftjack";
   int missionStage = 0;
   bool missionOreMined = false;
   std::string missionTitle = "First Ore";

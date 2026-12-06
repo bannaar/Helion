@@ -6,16 +6,21 @@ reference. Do not create a competing runtime, database or game authority.
 The [original App Builder instructions](docs/history/AGENTS_GROK_APP_BUILDER_2026.md)
 are preserved for historical browser work and do not control native engineering.
 
-## Current Nexus checkpoint · 2026-12-05
+## Current G1 checkpoint · 2026-12-05
 
-NEXUS-MERGE-001 merged [PR #7](https://github.com/bannaar/Helion/pull/7) with a
-normal merge commit, `b3d5233f2ab6c272cc8f292dd56210c353752cd8`. Main CI run 95 passed. The owner
-now authorizes the local six-file documentation follow-up and readiness planning;
-its publication needs separate review. Read the [current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md)
-and [Nexus record](docs/development/NEXUS_EXECUTION.md) for evidence and next gates.
-No tool installation/agent activation, operational TEST service or First Light
-execution is implied. PROVING read-only preflight still needs the owner-confirmed
-working SSH alias. Preserve the hierarchy and technical invariants below.
+Repository synchronization is complete: [PR #8](https://github.com/bannaar/Helion/pull/8)
+merged the six-file checkpoint through normal merge `fcbe9bd`; main CI run 98
+passed. Original private history and recovery remain preserved. The owner now
+authorizes **G1 only**: Driftjack model presentation/new defaults and UniNet news
+labels, preserving custom names, technical IDs, saves, protocol, prices and rules.
+G1 is locally implemented and verified on its dedicated branch. The local
+commit/diff and PR proposal await owner publication review; do not push. See the [current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md)
+and [G1 execution](docs/development/G1_EXECUTION.md).
+
+First Light, Production, G2–G12 and Batch 15/16 remain unauthorized. PROVING
+read-only preflight still requires the owner-confirmed working SSH alias. Gemini
+CLI is the priority fallback; Antigravity and OpenCode provisioning are deferred.
+Neither agent setup nor Compaq preparation blocks G1.
 
 Owner scope update: **Commander is deferred, not completed**, and is outside
 current Nexus acceptance. Stop its repair, Android tooling/dependency downloads,

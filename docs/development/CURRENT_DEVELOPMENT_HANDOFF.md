@@ -1,28 +1,33 @@
 # HELION current development handoff
 
-## Current gate: documentation review and readiness · 2026-12-05
+## Active goal: G1 local completion / publication review · 2026-12-05
 
-NEXUS-MERGE-001 completed the normal merge of [PR #7](https://github.com/bannaar/Helion/pull/7).
-Main is `b3d5233f2ab6c272cc8f292dd56210c353752cd8`, with parents `41b2160` and approved `7a7232d`.
-Main CI run 95 passed both native jobs, including 47 tests, 32 ASan/UBSan tests
-and packaging. The fresh clone matches all 463 approved files. Original private
-refs, stashes, worktrees and accepted release evidence are preserved; no remote
-branch was deleted. Full receipts are summarized in [Nexus execution](NEXUS_EXECUTION.md).
+The owner explicitly authorized G1 from synchronized main `fcbe9bd5ee4d95371b64f9c871d41918635f5f73`
+on `g1/driftjack-uninet-presentation`. Implement Driftjack model presentation and
+new default names, plus UniNet player-facing news labels. Preserve every saved
+custom name byte-for-byte, including `Sidewinder`; retain machine identifiers,
+protocol/save schemas, starter acquisition, prices, hull statistics and rules.
 
-This six-file documentation follow-up is an isolated local checkpoint for owner
-publication review. No further push, merge, tag, licensing/visibility change,
-agent installation/activation or operational HELION service is authorized by it.
-Alpha Readiness remains the operational envelope. PROVING preflight is read-only
-and waits for the owner's confirmed working SSH alias; replacement hardware must
-be observed anew. First Light, Shakedown execution, Batch 15/16 and G1–G12 remain gated.
+G1 implementation and local verification are complete: 47 distinct native and
+32 distinct sanitizer tests passed across retained/resumed runs, with both renderer
+paths reviewed and TGZ/DEB packaging checked. New starters, nameless legacy import
+and exact saved custom-name round trips passed. The local commit and complete
+diff/PR proposal form the review checkpoint; no hosted G1 CI is claimed.
+**Stop before publication.** G2–G12, Batch 15/16, First Light and Production remain
+unauthorized. [G1 execution](G1_EXECUTION.md) records implementation and validation.
 
-## Active goal: HELION core Nexus readiness
+Repository synchronization is closed. [PR #8](https://github.com/bannaar/Helion/pull/8)
+merged six-file checkpoint `09936c7` normally into main `fcbe9bd5ee4d95371b64f9c871d41918635f5f73`.
+Push/PR/main CI runs 96/97/98 passed; the fresh main tree matched all 463 files.
+These are existing Nexus results, not new G1 tests. Original private checkout,
+refs, stashes, recovery and accepted release artifacts remain preserved.
+[Nexus execution](NEXUS_EXECUTION.md) retains the concise synchronization receipt.
 
-Continue main/CI verification, repository synchronization and documentation
-reconciliation, EliteBook development tools and shared agent continuity, and
-Compaq access, optimization planning and TEST server preparation. Compaq remote
-preflight still waits for the owner's confirmed working alias. Operational
-changes and First Light retain their separate approval boundaries.
+Alpha Readiness remains the operational envelope. Compaq read-only preflight
+awaits the owner's working SSH alias; no service/network changes or deployment.
+Gemini CLI is the priority fallback; Antigravity/OpenCode provisioning is deferred.
+Neither readiness activity blocks this G1 checkpoint. Earlier sections below are
+dated provenance and do not override this authorization.
 
 ## Deferred Commander checkpoint
 
@@ -36,8 +41,8 @@ APK/device validation and publication are future work requiring a later owner
 resumption. Stop further Commander work and dependency downloads now. Preserve
 all existing native companion protocol/server functionality without removal.
 
-Codex stays primary; pinned Gemini CLI installation planning comes first, then
-Antigravity, with OpenCode reserve. No secondary agent was activated.
+Codex stays primary; Gemini CLI is the priority fallback. Antigravity and OpenCode
+provisioning are deferred. No secondary agent was activated.
 Earlier sections below preserve prior checkpoint status, not current authorization.
 
 ## Operation Nexus v1.2 · 2026-12-05

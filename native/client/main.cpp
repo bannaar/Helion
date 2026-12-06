@@ -357,7 +357,7 @@ void configureRenderFixture(helion::client::View& view, std::string_view state) 
   view.ui.career.complete = state == "completion";
   view.ui.career.introDismissed = state != "help";
   view.time = 2;
-  view.log = {"GALNET / Kepler Authority security watch active"};
+  view.log = {"UNINET / Kepler Authority security watch active"};
   if (state == "docked") {
     view.ship.cargo = 4;
     view.credits = 1820;
@@ -421,8 +421,8 @@ void configureRenderFixture(helion::client::View& view, std::string_view state) 
   } else if (state == "galnet") {
     view.missionSummary = "COMPLETE / ORION DELIVERY REWARDED";
     view.reputation = {{"authority.kepler", 30}, {"corp.orion", 45}, {"criminal.red_wake", -35}};
-    view.log = {"GALNET / Orion Extraction Group completed First Ore delivery",
-      "GALNET / Red Wake raider defeated in Kepler",
+    view.log = {"UNINET / Orion Extraction Group completed First Ore delivery",
+      "UNINET / Red Wake raider defeated in Kepler",
       "REPUTATION CHANGE / Kepler Authority / +5 / Friendly",
       "OK MISSION COMPLETE reward=250"};
   }
@@ -1065,7 +1065,7 @@ int main(int argc,char** argv) {
               }
             } else if (frame.line.rfind("GALNET ", 0) == 0 && frame.line != "GALNET END") {
               const auto headline = frame.line.find(" headline=");
-              if (headline != std::string::npos) view.log.push_back("GALNET / " + frame.line.substr(headline + 10));
+              if (headline != std::string::npos) view.log.push_back("UNINET / " + frame.line.substr(headline + 10));
             }
             const bool fuelFrame = helion::flight::readFuelLine(frame.line, view.ship);
             auto combatExtension = view.ship;

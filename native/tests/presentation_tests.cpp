@@ -54,7 +54,7 @@ int main() {
   view.commanderName = "TEST PILOT";
   view.missionSummary = "ACTIVE / FIRST ORE";
   view.reputation["authority.kepler"] = 25;
-  view.log = {"GALNET / TEST EVENT", "CONTACT RAIDER-1", "CONTACTS END",
+  view.log = {"UNINET / TEST EVENT", "CONTACT RAIDER-1", "CONTACTS END",
               "OK MINED ore=1", "GALNET END"};
   view.contacts.resize(kMaxPresentationContacts + 8);
   for (std::size_t i = 0; i < view.contacts.size(); ++i) {
@@ -66,7 +66,7 @@ int main() {
         "snapshot bounds maximum contact presentation state");
   check(bounded.commanderName == "TEST PILOT" && bounded.missionSummary == "ACTIVE / FIRST ORE" &&
         bounded.reputation.at("authority.kepler") == 25 && bounded.recentMessages.size() == 2 &&
-        bounded.recentMessages[0] == "GALNET / TEST EVENT" &&
+        bounded.recentMessages[0] == "UNINET / TEST EVENT" &&
         bounded.recentMessages[1] == "OK MINED ore=1",
         "snapshot copies cockpit metadata and recent messages");
   std::cout << "presentation snapshot tests passed\n";

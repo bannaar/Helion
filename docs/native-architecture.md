@@ -2,7 +2,9 @@
 
 Current canon is [DraftComp8](lore/HELION_World_Bible_draftcomp8.txt); this guide
 describes source-level ownership. UniNet and GSC are current prose names; legacy
-`GALNET`/`GalNetEvent`/`credits` symbols and executable labels remain unchanged.
+`GALNET`/`GalNetEvent`/`credits` symbols remain unchanged. G1 changes only Driftjack
+model/new default names and UniNet news labels; saved names and contracts remain
+compatible. Other legacy display labels are outside G1.
 
 The native C++ server is the authoritative public-game foundation. The native
 client renders and requests actions; it never owns flight, combat, inventory,

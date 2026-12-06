@@ -71,7 +71,7 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
   appendLine(batch, layout, 24, 44, 1.15f, muted,
     ui.connectionStatus.empty() ? "COMMAND LINK / TLS VERIFIED" : ui.connectionStatus, 900, 100);
   appendLine(batch, layout, 24, 76, 1.05f, teal,
-    "F1 STATION  F2 PROFILE  F3 OPTIONS  F4 MARKET  F5 MISSION  F6 OUTFIT  F7 GALNET  F8 GRAPHICS  ESC BACK", 900, 150);
+    "F1 STATION  F2 PROFILE  F3 OPTIONS  F4 MARKET  F5 MISSION  F6 OUTFIT  F7 UNINET  F8 GRAPHICS  ESC BACK", 900, 150);
 
   if (ui.screen == UiScreen::account) {
     appendUiLine(batch, layout, 114, false, "WELCOME TO KEPLER / SECURE COMMANDER ACCESS", teal);
@@ -84,7 +84,7 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
   } else if (ui.screen == UiScreen::station) {
     const int selected = std::clamp(ui.selected, 0, 10);
     const std::array<std::string_view, 11> items = {"MARKET / BUY OR SELL", "CAREER / KEPLER", "OUTFITTING / MODULES",
-      "SHIPYARD / HULLS AND OWNED FLEET", "PROFILE / REPUTATION", "GALNET / NEWS", "OPTIONS / CONTROLS", "GRAPHICS / DIAGNOSTICS",
+      "SHIPYARD / HULLS AND OWNED FLEET", "PROFILE / REPUTATION", "UNINET / NEWS", "OPTIONS / CONTROLS", "GRAPHICS / DIAGNOSTICS",
       "LAUNCH INTO KEPLER", "REPAIR SHIP", "REFUEL SHIP"};
     appendUiLine(batch, layout, 124, false, snapshot.stationContext + " / DOCKED SERVICES", teal);
     appendUiLine(batch, layout, 150, false, std::to_string(snapshot.credits) + " CR / HULL " +
@@ -188,7 +188,7 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
     appendUiLine(batch, layout, 382, false, standingText(snapshot, "faction.commonwealth"));
   } else if (ui.screen == UiScreen::galnet) {
     appendUiLine(batch, layout, 124, false, "PERSISTED EVENTS / OPENING THIS VIEW DOES NOT CREATE EVENTS", teal);
-    if (ui.galnet.empty()) appendUiLine(batch, layout, 166, false, "NO GALNET EVENTS AVAILABLE", muted);
+    if (ui.galnet.empty()) appendUiLine(batch, layout, 166, false, "NO UNINET EVENTS AVAILABLE", muted);
     else {
       constexpr std::size_t visible = 9;
       const std::size_t maxOffset = ui.galnet.size() > visible ? ui.galnet.size() - visible : 0;
@@ -237,7 +237,7 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
       "6 / F4 MARKET: BUY/SELL FOOD OR PARTS. HOLD CAPACITY DEPENDS ON YOUR ACTIVE HULL.",
       "7 / F6 OUTFIT: BUY THEN FIT PULSE LASER. TAB TARGET / SPACE FIRE.",
       "8 / DESTROYED? R RECOVERS AT YOUR LAST STATION. CARRIED ORE IS LOST.",
-      "9 / F7 GALNET / F2 PROFILE / F8 GRAPHICS / F9 REOPEN THIS GUIDE."
+      "9 / F7 UNINET / F2 PROFILE / F8 GRAPHICS / F9 REOPEN THIS GUIDE."
     }};
     for (std::size_t i = 0; i < guide.size(); ++i)
       appendUiLine(batch, layout, 126 + i * 30, false, guide[i], i == 0 ? teal : white);
@@ -368,7 +368,7 @@ CockpitTextBatch buildCockpitText(const PresentationSnapshot& snapshot, int widt
       (snapshot.player.docked ? "DOCKED / L LAUNCH  R REPAIR  T REFUEL" :
        "W THRUST  A/D TURN  E MINE  SPACE FIRE  F DOCK"), 568, 86);
 
-  appendLine(batch, layout, 24, 392, 1.25f, teal, "GALNET / RECENT ACTIVITY", 912, 42);
+  appendLine(batch, layout, 24, 392, 1.25f, teal, "UNINET / RECENT ACTIVITY", 912, 42);
   const std::size_t messageCount = std::min<std::size_t>(4, snapshot.recentMessages.size());
   if (messageCount == 0) {
     appendLine(batch, layout, 24, 418, 1.05f, muted, "NO RECENT TRANSMISSIONS", 912, 32);

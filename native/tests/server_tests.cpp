@@ -260,6 +260,8 @@ int main(int argc, char** argv) {
   check(receiveUntil(first, "OK LOGIN").find("OK LOGIN user=pilot") != std::string::npos,
         "legacy persistence without mission objective field loads");
   check(flightState(first).docked, "legacy commander starts docked");
+  check(command(first, "SHIPYARD LIST", "SHIPYARD END").find("name=Driftjack") != std::string::npos,
+        "nameless legacy profile receives a Driftjack default without a schema change");
   command(first,"LAUNCH","OK LAUNCHED");
   command(first,"INPUT 1 0 0","FLIGHT ");
   usleep(200000);
@@ -410,6 +412,11 @@ int main(int argc, char** argv) {
   check(starter.docked && starter.cargo == 0 && starter.hull == starter.maxHull,
         "new account starts docked and ready");
   const auto neutralProfile = command(first,"PROFILE","PROFILE");
+  check(neutralProfile.find("ship=sidewinder") != std::string::npos &&
+        neutralProfile.find("credits=1500") != std::string::npos,
+        "new starter retains legacy profile identity and acquisition grant");
+  check(command(first, "SHIPYARD LIST", "SHIPYARD END").find("hull=SIDEWINDER name=Driftjack") != std::string::npos,
+        "new commander owns a Driftjack with the stable hull identifier");
   check(neutralProfile.find("authority.kepler=0:Neutral") != std::string::npos &&
         neutralProfile.find("corp.orion=0:Neutral") != std::string::npos &&
         neutralProfile.find("criminal.vanta=0:Neutral") != std::string::npos,
@@ -603,6 +610,8 @@ int main(int argc, char** argv) {
   check(occurrences(content, "S\tpilot\t") == 1 && occurrences(content, "S\texplorer\t") == 1 &&
         occurrences(content, "S\twingman\t") == 2,
         "legacy migration is idempotent and purchased ownership persists exactly once");
+  check(occurrences(content, "\tSIDEWINDER\tDriftjack\t") == 3,
+        "new and imported starter defaults persist under the existing S-row schema");
   check(content.find("T\t" + companionTokenId + "\texplorer\t$sha256$") != std::string::npos,
         "companion token verifier persists with owner");
   check(content.find(companionToken) == std::string::npos, "plaintext companion bearer token is never persisted");
@@ -654,7 +663,18 @@ int main(int argc, char** argv) {
           line += fields[i];
         }
       } else if (fields.size() == 33 && fields[0] == "S" && fields[1] == "explorer") {
+        // An old custom name equal to the retired model label is ambiguous:
+        // preserve it rather than guessing that it was a generated default.
+        fields[4] = "Sidewinder";
         fields[15] = "50";
+        line.clear();
+        for (std::size_t i = 0; i < fields.size(); ++i) {
+          if (i != 0) line.push_back('\t');
+          line += fields[i];
+        }
+      } else if (fields.size() == 33 && fields[0] == "S" && fields[1] == "pilot") {
+        // Exercise exact persisted bytes: spaces, literal percent, escaped backslash and UTF-8.
+        fields[4] = "  Pilot%_\\\\route_\xCE\xA9  ";
         line.clear();
         for (std::size_t i = 0; i < fields.size(); ++i) {
           if (i != 0) line.push_back('\t');
@@ -699,6 +719,12 @@ int main(int argc, char** argv) {
         "send restored login");
   check(receiveUntil(restarted, "OK LOGIN").find("OK LOGIN user=explorer display=Explorer One") != std::string::npos,
         "created account survives restart");
+  const auto oldNamedFleet = command(restarted, "SHIPYARD LIST", "SHIPYARD END");
+  check(oldNamedFleet.find("hull=SIDEWINDER name=Sidewinder") != std::string::npos &&
+        oldNamedFleet.find("name=Driftjack") == std::string::npos,
+        "old custom Sidewinder name survives reload without model-label substitution");
+  check(command(restarted, "FLIGHT", "ACTIVE SHIP").find("display=Driftjack") != std::string::npos,
+        "active hull presentation is independent of the saved custom name");
   const auto restoredFlight = flightState(restarted);
   check(restoredFlight.docked && restoredFlight.cargo == 0 && restoredFlight.hull == 50,
         "docked sold state survives reconnect");
@@ -751,6 +777,14 @@ int main(int argc, char** argv) {
   const std::string queries = "PROFILE\nSTATE\n";
   check(tlsSend(restarted, queries.data(), queries.size(), 0) == static_cast<ssize_t>(queries.size()), "query restored state");
   const std::string restored = receiveUntil(restarted, "STATE profiles=3 messages=1");
+  {
+    std::ifstream persisted(data);
+    const std::string exact((std::istreambuf_iterator<char>(persisted)), std::istreambuf_iterator<char>());
+    check(exact.find("\tSIDEWINDER\tSidewinder\t") != std::string::npos &&
+          exact.find("\tSIDEWINDER\t  Pilot%_\\\\route_\xCE\xA9  \t") != std::string::npos &&
+          occurrences(exact, "\tSIDEWINDER\tDriftjack\t") == 1,
+          "loaded custom names round-trip byte-for-byte through subsequent saves");
+  }
   check(restored.find("ship=sidewinder") != std::string::npos &&
         restored.find("credits=1386 experience=5") != std::string::npos &&
         restored.find("STATE profiles=3 messages=1") != std::string::npos, "profile and chat survive restart");

@@ -1,8 +1,9 @@
 # Install and play Helion (Linux)
 
-Current prose uses UniNet and GSC. Executable display labels may still read
-“GalNet” or “Credits”; literal `GALNET`/`credits` protocol/save keys and render
-fixture names remain unchanged. See the [v0.21 reconciliation](development/HELION_CANON_AND_DOC_RECONCILIATION_v0.21.md).
+G1 displays Driftjack for the starter model/new defaults and UniNet for news.
+Saved custom names remain unchanged. Currency labels such as “Credits” remain
+outside G1; literal `SIDEWINDER`/`GALNET`/`credits` IDs, protocol/save keys and
+render fixture names remain compatible. See the [v0.21 reconciliation](development/HELION_CANON_AND_DOC_RECONCILIATION_v0.21.md).
 
 Helion 0.2 includes a native SDL2/OpenGL client and a standalone TLS server.
 The combined package provides a DEVELOPMENT local-play launcher/helper, not the

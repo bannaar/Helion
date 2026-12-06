@@ -2,13 +2,14 @@
 
 ## Main source readiness checkpoint · 2026-12-05
 
-The normal PR #7 merge is main `b3d5233f2ab6c272cc8f292dd56210c353752cd8`. A fresh clone matches
-all 463 approved files; [run 95](https://github.com/bannaar/Helion/actions/runs/47569201854)
+Synchronized main is normal PR #8 merge `fcbe9bd5ee4d95371b64f9c871d41918635f5f73`.
+The fresh clone matches all 463 approved files; [run 98](https://github.com/bannaar/Helion/actions/runs/47574363052)
 passed 47 native tests, 32 sanitizer tests and packaging. This verifies the
 published source checkpoint, not host installation or physical compatibility.
 See [Nexus execution](NEXUS_EXECUTION.md) and the [current handoff](CURRENT_DEVELOPMENT_HANDOFF.md).
 
-The local six-file documentation follow-up awaits publication review. PROVING
+Repository/documentation synchronization is complete. G1 presentation work is
+separately authorized on a dedicated branch; see [G1 execution](G1_EXECUTION.md). PROVING
 read-only preflight remains conditional on the owner-confirmed working SSH alias.
 Verify its current OS, architecture, storage and runtime libraries after hardware
 replacement; do not reuse old host assumptions. No service/network configuration,
@@ -19,9 +20,9 @@ and Shakedown remain separate gates.
 
 | Requirement | Current checkpoint |
 | --- | --- |
-| Main integration and CI | Complete: normal merge `b3d5233`, run 95 passed. |
-| Repository/documentation synchronization | Main manifest verified; six-file local follow-up awaits publication review. |
-| EliteBook tools and agent continuity | Core native toolchain verified; pinned Gemini, then Antigravity, then OpenCode reserve plan prepared; installations need approval. |
+| Main integration and CI | Complete: normal merge `fcbe9bd`, run 98 passed. |
+| Repository/documentation synchronization | Complete: PR #8 merged; main manifest verified. |
+| EliteBook tools and agent continuity | Core native toolchain verified; Gemini CLI priority fallback; Antigravity/OpenCode provisioning deferred; no blocker to G1. |
 | Compaq access and preflight | Await owner-confirmed working SSH alias; observe current OS/storage/runtime after replacement. |
 | Optimization and TEST server preparation | Planning only until observed host facts support a reviewed scope; no operational activation. |
 | Commander | **Deferred, not completed and excluded from Nexus acceptance.** Preserve repair/evidence; stop Android/download/device/publication work. |

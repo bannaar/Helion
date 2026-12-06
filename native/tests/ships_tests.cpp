@@ -97,6 +97,12 @@ int main() {
   check(legacyId == ships::deterministicInstanceId("pilot", 1) &&
         legacyId != ships::deterministicInstanceId("pilot", 2), "deterministic unique migration instance IDs");
   auto starter = ships::makeStarterShip("pilot");
+  check(ships::sidewinder().model == "Driftjack" && ships::sidewinder().displayName == "Driftjack" &&
+        starter.customName == "Driftjack", "starter model and new default name use Driftjack");
+  check(ships::sidewinder().id == "SIDEWINDER" && ships::sidewinder().purchasePrice == 0 &&
+        ships::sidewinder().hullFamily == "sidewinder" && starter.flight.maxHull == 100 &&
+        starter.flight.maxFuel == 100 && ships::cargoCapacity(starter) == 8,
+        "starter compatibility identity, free acquisition and capacities are unchanged");
   check(starter.hullId == "SIDEWINDER" && ships::validate(starter) && !starter.stored,
         "owned starter instance is valid");
   check(starter.visualVariantId == "CIVILIAN", "starter instance has a persistent visual variant");

@@ -1,9 +1,9 @@
 # Helion standalone server
 
-Current lore uses UniNet, GSC, Ironstar Forge and a generically named starter
-shuttle. Literal protocol/save identifiers (`GALNET`, `credits`, `SIDEWINDER` /
-`sidewinder`, `TITAN_FORGE`) and existing executable display labels remain
-compatible. See the [canon reconciliation](development/HELION_CANON_AND_DOC_RECONCILIATION_v0.21.md).
+Current lore uses UniNet, GSC, Ironstar Forge and the Driftjack starter model.
+Literal protocol/save identifiers (`GALNET`, `credits`, `SIDEWINDER` /
+`sidewinder`, `TITAN_FORGE`) remain compatible. G1 updates model/new default names
+and client news labels; every saved custom name is preserved. See the [canon reconciliation](development/HELION_CANON_AND_DOC_RECONCILIATION_v0.21.md).
 
 This guide installs and configures the standalone Linux server. The server is a
 small C++17 POSIX TCP process with no database service dependency.

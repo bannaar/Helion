@@ -2,10 +2,11 @@
 
 Current lore authority is [DraftComp8](lore/HELION_World_Bible_draftcomp8.txt).
 This guide records implemented registry/balance and compatibility. Current prose
-uses Ironstar Forge, UniNet and GSC; the executable registry still displays
-“Titan Forge”, “Sidewinder” and other legacy labels. `TITAN_FORGE`, `TITAN_MULE`,
+uses Ironstar Forge, UniNet and GSC. G1 changes the starter model/new default
+name to Driftjack; all saved custom names remain untouched. Other legacy labels
+such as “Titan Forge” are outside G1. `TITAN_FORGE`, `TITAN_MULE`,
 `SIDEWINDER`/`sidewinder`, wire keys and persisted identities are unchanged. The
-final HELION-native starter hull name is unresolved; “starter shuttle” is generic.
+owner-approved starter model is Driftjack; `Sidewinder` may remain a saved custom name.
 Tables below describe existing native balance, not newly approved lore numbers.
 
 The native TLS server owns ship definitions, commander fleets, active-ship

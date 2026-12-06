@@ -70,7 +70,7 @@ std::vector<SlotSize> core(SlotSize plant, SlotSize thrusters, SlotSize fsd, Slo
 }
 
 const std::vector<Definition> kRegistry{
-  {"SIDEWINDER", "INDEPENDENT_YARDS", "CIVILIAN", "Sidewinder", "Sidewinder",
+  {"SIDEWINDER", "INDEPENDENT_YARDS", "CIVILIAN", "Driftjack", "Driftjack",
    "Scout", "Starter multi-role", PadSize::small, 0, 25, 200, 260, 130, 6, 2.2, 100, 0, 8, 100, 6.2, 7.0,
    {{SlotSize::size1, "fixed"}, {SlotSize::size1, "fixed"}}, {SlotSize::size1},
    core(SlotSize::size1, SlotSize::size1, SlotSize::size1, SlotSize::size1, SlotSize::size1, SlotSize::size1, SlotSize::size1),

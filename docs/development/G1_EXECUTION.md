@@ -1,5 +1,39 @@
 # G1 Driftjack and UniNet execution record
 
+## Owner-accepted merge and completion · 2026-12-05
+
+The owner authorized normal merge of [PR #9](https://github.com/bannaar/Helion/pull/9)
+with exact head `0d281a5002f11532013d779b3a957e245921ee83` and expected main
+`fcbe9bd5ee4d95371b64f9c871d41918635f5f73`. Immediately before merge both matched;
+push run 99 and PR run 100, all four jobs and required steps, remained successful.
+There were no reviews, comments or unresolved threads. Automatic branch deletion
+was disabled. The API used a normal merge and the exact expected head.
+
+Result: **`e1cdf1e60614b87688003ded5798402bea7bae7d`**, parents `fcbe9bd` and `0d281a5`, tree
+`526c1bdcb7658f27ab8f5473f2ba04c674394f30`. This is a normal merge preserving G1's
+public history, with no new source changes. All 464 files match the approved G1
+tree; all 14 remote branches remain. Core local main fast-forwarded safely and
+`docs/g1-completion-g2-scope` holds only the local documentation follow-up. The
+original private checkout/refs/stashes/worktrees and sealed recovery remain intact.
+Main CI [run 101](https://github.com/bannaar/Helion/actions/runs/47602631063) passed
+build-test job `145934087035` (47 native tests plus TGZ/DEB packaging) and sanitizers
+job `145934086836` (32 ASan/UBSan tests). Both full job logs checked out exact main
+`e1cdf1e60614b87688003ded5798402bea7bae7d`; every required step succeeded, with no
+recorded sanitizer diagnostics. These 79 fresh hosted invocations are separate
+from the prior push/PR results and reused local evidence. No local rebuild or
+regression rerun was needed for this merge/documentation checkpoint.
+
+G1 is complete on main. Existing custom names (including `Sidewinder`), technical
+IDs, wire/save compatibility, prices, stats and gameplay rules are preserved.
+The dated local validation below and hosted push/PR results are reused evidence,
+not newly executed local tests. No physical Compaq or deployment result is implied.
+The [G2 scope/decisions](../design/INDUSTRIAL_AGE.md#g2-scope-and-decisions-for-owner-review)
+are a proposal requiring owner disposition and separate implementation approval.
+Commander remains deferred; First Light, Production and later engineering remain
+gated. Existing accepted native release identity remains 0.2.2 at `3a517042`.
+
+Earlier sections preserve the prepublication authorization and validation record.
+
 ## Authorization and baseline · 2026-12-05
 
 The owner authorized presentation reconciliation, applicable regressions and a

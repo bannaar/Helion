@@ -1,33 +1,38 @@
 # HELION current development handoff
 
-## Active goal: G1 local completion / publication review · 2026-12-05
+## Active goal: G1 closure / G2 decision review · 2026-12-05
 
-The owner explicitly authorized G1 from synchronized main `fcbe9bd5ee4d95371b64f9c871d41918635f5f73`
-on `g1/driftjack-uninet-presentation`. Implement Driftjack model presentation and
-new default names, plus UniNet player-facing news labels. Preserve every saved
-custom name byte-for-byte, including `Sidewinder`; retain machine identifiers,
-protocol/save schemas, starter acquisition, prices, hull statistics and rules.
+G1 is complete on main after the owner-authorized normal merge of
+[PR #9](https://github.com/bannaar/Helion/pull/9). Result:
+`e1cdf1e60614b87688003ded5798402bea7bae7d`, parents `fcbe9bd` and `0d281a5`, tree
+`526c1bdcb7658f27ab8f5473f2ba04c674394f30` (464 files). The approved G1 branch
+remains at `0d281a5002f11532013d779b3a957e245921ee83`; all 14 remote branches remain.
+Push/PR runs 99/100 passed 47 native tests, 32 ASan/UBSan tests and packaging each.
+Main run 101 passed the same 47 native/32 sanitizer tests and TGZ/DEB packaging
+on the exact merge revision; both jobs and logs were inspected.
+[G1 execution](G1_EXECUTION.md) records evidence. Existing local results are
+reused; no unaffected local tests were rerun.
 
-G1 implementation and local verification are complete: 47 distinct native and
-32 distinct sanitizer tests passed across retained/resumed runs, with both renderer
-paths reviewed and TGZ/DEB packaging checked. New starters, nameless legacy import
-and exact saved custom-name round trips passed. The local commit and complete
-diff/PR proposal form the review checkpoint; no hosted G1 CI is claimed.
-**Stop before publication.** G2–G12, Batch 15/16, First Light and Production remain
-unauthorized. [G1 execution](G1_EXECUTION.md) records implementation and validation.
+The clean core checkout was safely fast-forwarded to synchronized main. The
+current local documentation branch is `docs/g1-completion-g2-scope`, based on
+that main revision. This follow-up records completion and prepares G2 decisions;
+its publication is not authorized. Original private checkout, G1 branch, refs,
+stashes, worktrees, recovery and accepted 0.2.2 release evidence remain preserved.
+The accepted native release is still `3a517042`; G1/CI packages do not redefine it.
 
-Repository synchronization is closed. [PR #8](https://github.com/bannaar/Helion/pull/8)
-merged six-file checkpoint `09936c7` normally into main `fcbe9bd5ee4d95371b64f9c871d41918635f5f73`.
-Push/PR/main CI runs 96/97/98 passed; the fresh main tree matched all 463 files.
-These are existing Nexus results, not new G1 tests. Original private checkout,
-refs, stashes, recovery and accepted release artifacts remain preserved.
-[Nexus execution](NEXUS_EXECUTION.md) retains the concise synchronization receipt.
+**Next gate: owner disposition of the [G2 scope and decisions](../design/INDUSTRIAL_AGE.md#g2-scope-and-decisions-for-owner-review),
+then a separate explicit implementation authorization.** G2 covers only existing
+item definitions, counted resources/individual equipment assets, station ownership,
+physical fitting, ore retention/explicit sale and native migration (dependencies
+1–4). Recipes, refining, blueprints, jobs and career ranks remain later work.
+No G2 code, migration or test implementation is authorized by this checkpoint.
+Batch 15/16, First Light, Shakedown execution and Production remain gated.
 
-Alpha Readiness remains the operational envelope. Compaq read-only preflight
-awaits the owner's working SSH alias; no service/network changes or deployment.
-Gemini CLI is the priority fallback; Antigravity/OpenCode provisioning is deferred.
-Neither readiness activity blocks this G1 checkpoint. Earlier sections below are
-dated provenance and do not override this authorization.
+Commander remains deferred. Gemini is the priority fallback; Antigravity/OpenCode
+provisioning is deferred. Compaq preparation is independent and waits for the
+working SSH alias before authorized read-only preflight. Deployment requires
+separate First Light approval. Earlier sections are dated provenance and do not
+override this scope.
 
 ## Deferred Commander checkpoint
 

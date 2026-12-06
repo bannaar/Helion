@@ -1,28 +1,28 @@
 # Helion project state
 
-## Current checkpoint: G1 presentation reconciliation · 2026-12-05
+## Current checkpoint: G1 complete on main / G2 proposed · 2026-12-05
 
-G1 is owner-authorized on `g1/driftjack-uninet-presentation` from synchronized
-main `fcbe9bd5ee4d95371b64f9c871d41918635f5f73`. Scope: Driftjack model/new defaults and
-UniNet news presentation, preserving saved custom names, IDs, wire/save formats,
-starter affordability and all gameplay rules. See [G1 execution](development/G1_EXECUTION.md)
-and the [current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md).
-G1 is locally complete: 47 distinct native tests and 32 sanitizer tests passed
-across retained/resumed runs, both renderers were reviewed, and TGZ/DEB packaging
-passed. The local commit/diff and PR proposal await owner publication review.
-G2–G12 and Batch 15/16 remain proposals.
+The owner-authorized normal merge of [PR #9](https://github.com/bannaar/Helion/pull/9)
+produced main `e1cdf1e60614b87688003ded5798402bea7bae7d` from `fcbe9bd` and approved
+`0d281a5`. Its 464-file tree matches the reviewed G1 source exactly. Driftjack
+model/new default names and UniNet labels are implemented; saved custom names,
+IDs, protocol/save formats, acquisition, prices, statistics and rules are preserved.
+Push/PR runs 99/100 each passed 47 native tests, 32 sanitizer tests and TGZ/DEB
+packaging. Main run 101 also passed all 47 native/32 sanitizer tests and packaging
+on the exact merge revision; see [G1 execution](development/G1_EXECUTION.md).
 
-Repository synchronization is complete: [PR #8](https://github.com/bannaar/Helion/pull/8)
-merged checkpoint `09936c7` normally into main `fcbe9bd`. Existing runs 96/97/98
-passed native/sanitizer tests and packaging; all 463 published files were verified.
-Private history, recovery and accepted release artifacts remain preserved.
-Native accepted release remains **0.2.2 at `3a517042`**; G1 does not reidentify it.
+Local main is synchronized without overwriting work. The follow-up checkpoint on
+`docs/g1-completion-g2-scope` updates documentation and the [G2 decision proposal](design/INDUSTRIAL_AGE.md#g2-scope-and-decisions-for-owner-review)
+only; no new publication or engineering batch is authorized. [Current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md)
+controls the next stop. G2–G12 and Batch 15/16 remain proposals. The original private
+checkout, refs, stashes, recovery and accepted release artifacts remain preserved.
+Native accepted release remains **0.2.2 at `3a517042`**.
 
-Commander is deferred, not completed; preserve repair `2d6d598` and evidence.
-Existing native companion protocol remains intact. Gemini is the priority fallback;
-Antigravity/OpenCode provisioning is deferred. Compaq preflight awaits the working
-SSH alias. First Light, Shakedown execution and Production remain separately gated.
-Dated records below retain historical status and validation, superseded here.
+Commander is deferred, not completed. Native companion functionality remains intact.
+Gemini is the priority fallback; Antigravity/OpenCode provisioning is deferred.
+Compaq read-only preflight awaits the working SSH alias. First Light, Shakedown
+execution and Production remain separately gated. Historical records below retain
+their original validation and authorization context.
 
 ## Historical checkpoint: Operation Nexus v1.2 · 2026-12-05
 

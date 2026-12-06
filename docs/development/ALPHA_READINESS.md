@@ -2,14 +2,16 @@
 
 ## Main source readiness checkpoint · 2026-12-05
 
-Synchronized main is normal PR #8 merge `fcbe9bd5ee4d95371b64f9c871d41918635f5f73`.
-The fresh clone matches all 463 approved files; [run 98](https://github.com/bannaar/Helion/actions/runs/47574363052)
-passed 47 native tests, 32 sanitizer tests and packaging. This verifies the
+Synchronized core main is normal PR #9 merge `e1cdf1e60614b87688003ded5798402bea7bae7d`.
+Its 464-file tree matches the approved G1 source. Existing push/PR runs 99/100
+passed native, sanitizer and packaging checks. [Main run 101](https://github.com/bannaar/Helion/actions/runs/47602631063)
+also passed 47 native tests, 32 sanitizer tests and TGZ/DEB packaging on the exact
+merge revision; see [G1 execution](G1_EXECUTION.md). This verifies the
 published source checkpoint, not host installation or physical compatibility.
 See [Nexus execution](NEXUS_EXECUTION.md) and the [current handoff](CURRENT_DEVELOPMENT_HANDOFF.md).
 
-Repository/documentation synchronization is complete. G1 presentation work is
-separately authorized on a dedicated branch; see [G1 execution](G1_EXECUTION.md). PROVING
+Repository synchronization and G1 are complete. G2 remains a proposal requiring
+owner decisions and separate implementation authorization. PROVING
 read-only preflight remains conditional on the owner-confirmed working SSH alias.
 Verify its current OS, architecture, storage and runtime libraries after hardware
 replacement; do not reuse old host assumptions. No service/network configuration,
@@ -20,9 +22,9 @@ and Shakedown remain separate gates.
 
 | Requirement | Current checkpoint |
 | --- | --- |
-| Main integration and CI | Complete: normal merge `fcbe9bd`, run 98 passed. |
-| Repository/documentation synchronization | Complete: PR #8 merged; main manifest verified. |
-| EliteBook tools and agent continuity | Core native toolchain verified; Gemini CLI priority fallback; Antigravity/OpenCode provisioning deferred; no blocker to G1. |
+| Main integration and CI | Complete: G1 normal merge `e1cdf1e`; main run 101 passed. |
+| Repository/documentation synchronization | G1 merged; core main synchronized. Documentation follow-up remains local. |
+| EliteBook tools and agent continuity | Core native toolchain verified; Gemini CLI priority fallback; Antigravity/OpenCode provisioning deferred; independent of the G2 decision gate. |
 | Compaq access and preflight | Await owner-confirmed working SSH alias; observe current OS/storage/runtime after replacement. |
 | Optimization and TEST server preparation | Planning only until observed host facts support a reviewed scope; no operational activation. |
 | Commander | **Deferred, not completed and excluded from Nexus acceptance.** Preserve repair/evidence; stop Android/download/device/publication work. |

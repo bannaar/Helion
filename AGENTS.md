@@ -6,21 +6,23 @@ reference. Do not create a competing runtime, database or game authority.
 The [original App Builder instructions](docs/history/AGENTS_GROK_APP_BUILDER_2026.md)
 are preserved for historical browser work and do not control native engineering.
 
-## Current G1 checkpoint · 2026-12-05
+## Current checkpoint: G1 merged / G2 planning · 2026-12-05
 
-Repository synchronization is complete: [PR #8](https://github.com/bannaar/Helion/pull/8)
-merged the six-file checkpoint through normal merge `fcbe9bd`; main CI run 98
-passed. Original private history and recovery remain preserved. The owner now
-authorizes **G1 only**: Driftjack model presentation/new defaults and UniNet news
-labels, preserving custom names, technical IDs, saves, protocol, prices and rules.
-G1 is locally implemented and verified on its dedicated branch. The local
-commit/diff and PR proposal await owner publication review; do not push. See the [current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md)
-and [G1 execution](docs/development/G1_EXECUTION.md).
+The owner authorized normal merge of [PR #9](https://github.com/bannaar/Helion/pull/9).
+Main is `e1cdf1e60614b87688003ded5798402bea7bae7d`, parents `fcbe9bd` and approved
+`0d281a5`; its tree equals the approved G1 source. Existing push/PR runs 99/100
+passed native, sanitizer and packaging checks. Main run 101 passed 47 native
+tests, 32 ASan/UBSan tests and TGZ/DEB packaging; see
+[G1 execution](docs/development/G1_EXECUTION.md) for inspected evidence.
 
-First Light, Production, G2–G12 and Batch 15/16 remain unauthorized. PROVING
-read-only preflight still requires the owner-confirmed working SSH alias. Gemini
-CLI is the priority fallback; Antigravity and OpenCode provisioning are deferred.
-Neither agent setup nor Compaq preparation blocks G1.
+G1 is complete on main. Current work is a local documentation checkpoint and
+concise G2 proposal only. [Current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md)
+and the [G2 decisions](docs/design/INDUSTRIAL_AGE.md#g2-scope-and-decisions-for-owner-review)
+control the next stop. Do not implement G2 or publish this follow-up without
+separate owner authorization. Preserve all branches and recovery evidence.
+First Light, Production, G2–G12 and Batch 15/16 remain unauthorized. Gemini is the
+priority fallback; Antigravity/OpenCode provisioning is deferred. Conditional
+Compaq read-only preflight still needs the owner's confirmed working SSH alias.
 
 Owner scope update: **Commander is deferred, not completed**, and is outside
 current Nexus acceptance. Stop its repair, Android tooling/dependency downloads,

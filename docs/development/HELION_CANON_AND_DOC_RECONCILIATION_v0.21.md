@@ -7,7 +7,8 @@ lore index. UniNet, GSC and Ironstar Forge remain current. Only the unresolved
 starter-name prose changes in the Bible; the inherited lore body is retained.
 External naming findings stay in the Industrial Age pending register and do not
 reverse the owner's approved name. Native IDs, custom ship names and statistics
-are unchanged. G1 runtime presentation is locally implemented/verified, awaiting publication review; see
+are unchanged. G1 runtime presentation is complete on main after owner-authorized
+normal PR #9 merge `e1cdf1e`; see
 [G1 execution](G1_EXECUTION.md). The dated source-debt inventory below records
 pre-G1 observations, not the current display status.
 

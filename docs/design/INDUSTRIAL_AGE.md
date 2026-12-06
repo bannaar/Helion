@@ -2,8 +2,8 @@
 
 ## Nexus reconciliation · 2026-12-05
 
-The accepted G0 planning register below is unchanged in authority. G1 is now
-separately owner-authorized for local presentation implementation. G2–G12 remain
+The accepted G0 planning register below is unchanged in authority. G1 is complete
+on main after owner-authorized normal merge of PR #9. G2–G12 remain
 proposals; Batch 15/16 are not authorized. Candidate module statistics, rarity,
 recipes, research limits and rank titles remain pending. Nexus v1.2 is repository
 maintenance/readiness. First Light and Shakedown are separate proposed operational
@@ -11,7 +11,7 @@ gates, not industrial implementation. See the [roadmap](../development/HELION_RO
 
 Driftjack is now synchronized into the current Bible/checksum prose under the
 owner's approved display-name decision. UniNet, Ironstar Forge and GSC remain
-canon. G1 is locally implemented and verified, pending publication review; see
+canon. Main `e1cdf1e` contains the approved G1 presentation; see
 [G1 execution](../development/G1_EXECUTION.md):
 native compatibility IDs, player names, saves, wire fields and starter
 affordability remain invariant. Candidate specifications below remain pending.
@@ -77,6 +77,46 @@ Budget counts for inventories, jobs, receipts and queues against the 64 MiB snap
 > Implement only Driftjack and UniNet presentation reconciliation in the active native client/server surfaces and maintained player-facing text. Inventory each old spelling by use. Change model labels and new starter defaults, preserve all saved custom names including literal Sidewinder, stable IDs, protocol commands, legacy fixtures and historical documents. Verify old-save load, new starter creation, custom names, wire compatibility and visible labels on both renderer paths. Run focused and applicable native regression checks, report exact evidence and diff, then stop. No price, hull, persistence-format or industrial changes.
 
 **G2 · Counted inventory, ore retention and fitting.** After G1 acceptance and owner approval of item units, ownership, per-hull mapping, explicit sale semantics and format boundary, implement dependencies 1–4 only. Exercise the native docking, sale, ship switch, storage and fitting entry points. Test deterministic import and repeated load, projections, duplicate-definition equipment as distinct assets, independent mounts, incompatible size/type, foreign storage, full cargo, disconnect, failed save and restart. Reconcile quantities and fitted IDs before/after migration. Verify legacy clients and onboarding with retained ore. Deliver migration/rollback evidence and stop before enabling recipes.
+
+### G2 scope and decisions for owner review
+
+**Proposal only; no G2 implementation authorization.** Implement dependencies 1–4
+for the existing ore/food/parts, seven module definitions and eight hulls. Unify
+item definitions, count fungible resources, assign individual equipment identities,
+add commander-owned station storage and physical fitting addresses, retain ore
+and provide explicit sale, then migrate the versioned native snapshot safely.
+No new resource catalogue, module statistics, recipes, refining, blueprints,
+research/jobs, career ranks, product markets, database replacement or deployment.
+
+| Owner decision before implementation | Recommended direction / unresolved choice |
+| --- | --- |
+| Item units and cargo accounting | Positive integer counts using existing resource cargo units; no fractional units or new balance. Modules are individual assets. Approve cargo cost for transported spares; fitted modules must not also count as carried stock. |
+| Storage and migration locality | Commander-private storage per stable station ID; no shared faction storage. Approve finite storage/asset limits and initial access/fees. Decide where unfitted legacy spares migrate, including undocked and zero-cargo hulls; preserve every owned asset without silent loss, relocation or overflow. |
+| Per-hull fitting and weapon effects | Approve an explicit map for all eight hulls: engine to thrusters, mining/defense to separate compatible optional positions, weapon to the first compatible hardpoint, empty positions retained. Independent mounts need distinct instances even for identical definitions. Decide whether additional fitted weapons affect firing in G2; recommended scope adds independent fitting without an unapproved aggregate-DPS rule. |
+| Ore sale and onboarding | Docking retains ore. Approve eligible buyers, explicit quantity/sell-all UX and the transaction that fulfills First Ore, including whether it sells/consumes ore. Preserve current prices, starter grant and rewards, with no duplicate sale/reward or retroactive credit. Mission completion must follow committed authoritative delivery, not simply docking. |
+| Protocol and native format boundary | Approve additive inventory/fitting capabilities, legacy projections and minimum writable-client policy. Keep supported text/binary paths; reject unsafe or unrepresentable writes clearly, with no silent loss. Approve a versioned native snapshot/backup compatibility step and deterministic one-time import; this grants no database replacement or implicit permission to drop clients. |
+| Recovery and bounded release scope | Approve matching-binary/pre-migration-snapshot rollback with stopped writes; no claim that old loaders can read new saves or that post-migration activity can be downgraded. Approve count/message/save-latency budgets and the dedicated G2 scope without automatically authorizing Batch 15/16 or later gates. |
+
+Acceptance for a separately authorized G2 checkpoint:
+
+- Preserve IDs, ship names, balances, existing hull/module statistics, standings,
+  career progress and environment boundaries. Repeated import/load creates no
+  duplicated assets; fitted instances appear once in one owner/location.
+- Retain ore through docking, launch, ship switching, storage and restart; validate
+  explicit sale against stock, buyer, quantity and capacity, and complete First
+  Ore without double payment or a stranded starter.
+- Fit identical modules into independent compatible addresses; reject wrong size,
+  type, ownership, station, location and capacity. Reject negative/overflow counts,
+  duplicate asset references and incompatible save/client versions safely.
+- Exercise reconnect, competing commands, full holds, failed saves and restart;
+  reconcile counts, identities and money before/after migration and isolated
+  backup/restore. Demonstrate pre-commit rollback and fail closed on uncertain
+  durability within the existing native locking/atomic-save architecture.
+- Verify supported protocols, both renderers and applicable security/persistence
+  regressions. Deliver source/diff, migration/rollback evidence and local checkpoint
+  for owner review, then stop before G3 or operational deployment.
+
+### G3 remains a separate proposal
 
 **G3 · First complete industrial slice.** After G2 acceptance, approve one ore supply route per input, yields, blueprint acquisition/permissions, facility, fees, copy limits, job transitions and rounding. Implement dependencies 5–8 for one Pulse Laser route only. Through the native client, mine and retain inputs, refine materials, fabricate components, use a reusable original and an exhaustible copy, reserve a job, collect exactly one distinct weapon and fit it. Reconnect/restart mid-job and after delivery. Exercise insufficient input, foreign blueprints, competing reservations, repeated claims, cancellation, clock changes and storage faults. Require conserved materials, runs, currency and output under both supported protocol paths. Full research, general product markets and expanded module content remain later gates.
 

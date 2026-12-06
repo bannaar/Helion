@@ -1,5 +1,25 @@
 # HELION current development handoff
 
+## Owner scope update: PROVING preparation / G2 paused · 2026-12-06
+
+**G2 is paused.** The owner prioritized PROVING OS/runtime preparation and authorized
+routine diagnostic packages and reversible configuration using Tailscale SSH with
+owner-entered sudo. Debian 13/x86-64 Compaq hardware, runtime ABI compatibility,
+SMART/short self-test and the working USB uplink were inspected. b43 firmware is
+installed and the onboard adapter enumerates, deliberately unmanaged. Power/lid,
+bounded journals, zram, SMART/sysstat monitoring and empty protected TEST paths
+are prepared. Only the four owner-approved printing units were disabled; GUI,
+networking and recovery access remain. Fresh SSH checks passed after changes.
+
+No HELION operational install, credentials, service activation, reboot or uplink
+handoff occurred. Matching TEST-only server/client candidates from main `e1cdf1e`
+were built privately for owner review, without redefining accepted release 0.2.2.
+The exact hashes, private endpoint, configuration backups, disk-history cautions
+and First Light connection/persistence/restart proposal are owner-held evidence.
+Next gate is explicit **Operation First Light** approval, not G2 implementation.
+Commander remains deferred. Earlier G1/G2 planning sections below are provenance;
+this scope update controls the active priority. No new publication is authorized.
+
 ## Active goal: G1 closure / G2 decision review · 2026-12-05
 
 G1 is complete on main after the owner-authorized normal merge of

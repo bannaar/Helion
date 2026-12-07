@@ -297,6 +297,40 @@ def main():
         finally: stop(process)
         assert next(x.split('\t')[35] for x in db.read_text().splitlines() if x.startswith('H\t')) == original_reputation
         assert next(x.split('\t')[6:8] for x in db.read_text().splitlines() if x.startswith('H\t')) == ['510', '30']
+        # Reload an already-evicted window through the real strict loader. Both
+        # old purchase and sell-all intents must remain expired after restart,
+        # while the oldest/newest retained receipts replay without new assets.
+        def replay_holdings():
+            rows = [line.split('\t') for line in db.read_text().splitlines()]
+            profile = next(row for row in rows if row[0] == 'H')
+            return (sorted(tuple(row) for row in rows if row[0] in ('I', 'J', 'Q', 'O')),
+                    profile[6:9], profile[23], profile[35],
+                    sorted((row[2], *row[11:14]) for row in rows if row[0] == 'S'))
+        before_replay = replay_holdings()
+        receipts = {int(row[2]): unquote(row[4]) for row in
+                    (line.split('\t') for line in db.read_text().splitlines()) if row[0] == 'O'}
+        assert sorted(receipts) == list(range(13, 141)), 'Exactly 128 successful receipts must survive eviction'
+        for _ in range(2):
+            process, port = start()
+            try:
+                for binary in (False, True):
+                    a = connect(port, binary=binary)
+                    meta, _ = view(a)
+                    assert meta['next'] == '141' and meta['equipment'] == '136'
+                    for expired in ('1 BUY pulse-laser', '10 SELL ore ALL', '12 BUY engine-basic'):
+                        a.request('INVENTORY ' + expired, 'ERR inventory-rejected reason=operation-expired-no-replay')
+                    for retained in (13, 140):
+                        answer = a.request(f'INVENTORY {retained} BUY engine-basic', receipts[retained])
+                        assert next(line for line in answer if line.startswith('OK INVENTORY ')) == receipts[retained]
+                    a.request('INVENTORY 140 BUY pulse-laser', 'operation-id-reused')
+                    meta, _ = view(a)
+                    assert meta['next'] == '141' and meta['equipment'] == '136'
+                    cargo = a.request('INVENTORY LIST 0', 'INVENTORY END')
+                    assert any('location=cargo resource=ore quantity=1' in line for line in cargo)
+                    a.close()
+            finally: stop(process)
+            assert replay_holdings() == before_replay, 'Restarted replay/expiry must preserve all identities, locations, counts, receipts, credits, XP and reputation'
+        print('PASS G2 128-receipt window: evicted purchases/sale rejected and retained boundaries replay unchanged over text/binary across two restarts')
         # Legacy boundary: remove only the new schema/records, preserve the real
         # fleet and redundant H projection. Inventory is rebuilt from S once.
         legacy_rows = [x for x in db.read_text().splitlines() if not x.startswith(('V\tINVENTORY', 'I\t', 'J\t', 'Q\t', 'O\t'))]

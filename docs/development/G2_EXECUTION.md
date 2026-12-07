@@ -18,6 +18,28 @@ owner publication review. This is not operational or release acceptance.
 | Clients | Existing text/binary paths and unambiguous old commands remain supported. Asset/slot operations require G2 commands; ambiguous old fitting writes require an update. Docking never silently sells ore. |
 | Persistence | Explicit versioned native schema, opt-in offline migration on disposable copies first, deterministic import and durable identity/operation allocation. Matching binary plus stopped-write pre-migration snapshot for rollback; no automatic downgrade of subsequent activity. Preserve native locks/atomic save and security/environment isolation. |
 
+## Publication verification follow-up · 2026-12-07
+
+The owner authorized publication of exact `9e2a8f13f6b8b1462441da5ab34fcc700c649209`,
+with a specific stop if verification required a correction commit. Its three
+commits, 55 changed paths and 81 additional objects matched the sealed manifest;
+the earlier documentation commits contained no private operational credentials or
+recovery material. Public visibility and expected remote main `e1cdf1e` matched;
+the proposed remote G2 branch did not exist at this check.
+
+Existing tests covered eviction before shutdown and retained replay after restart,
+but did not directly retry evicted requests after restart. A focused integration
+extension now reloads an evicted window twice, over text and binary TLS: sequences
+1/10/12 reject, the retained 13/140 boundaries return their original results,
+changed payloads reject, and canonical holdings, receipts, allocation counters,
+resources, credits, XP and reputation remain unchanged. It passed using the
+previously validated Release and ASan/UBSan server executables. No runtime source
+changed; broader implementation/build/package evidence below is reused.
+
+The follow-up changes only this record, the handoff, retry documentation and the
+integration test. **The revised local candidate needs owner approval before any
+push or PR creation.** No publication or hosted G2 CI result is claimed.
+
 ## Takeover checkpoint
 
 Branch `g2/inventory-fitting-foundation`, parent `aab17218`. Initial index empty;

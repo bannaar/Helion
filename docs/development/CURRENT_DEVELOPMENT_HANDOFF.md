@@ -7,7 +7,7 @@ six concrete defaults through implementation, validation and a local commit.
 Counted resources, equipment identities, private station storage, physical fitting,
 retained ore/explicit sales and versioned offline migration/recovery are implemented
 on `g2/inventory-fitting-foundation`. [G2 execution](G2_EXECUTION.md) records the
-fresh results and limitations; [migration/recovery](G2_MIGRATION.md) gives commands,
+results and limitations; [migration/recovery](G2_MIGRATION.md) gives commands,
 all eight hull mappings, relocation reporting and the matching-binary rollback rule.
 
 Full Debug 50/50, the final affected UI/integration checks, all 34 distinct server
@@ -16,11 +16,21 @@ Both real renderers and transports were exercised locally. Interrupted failures
 are retained separately, never counted as passed tests. Exact commit/manifests,
 private recovery checkpoint and final identity receipts are owner-held; do not
 upload evidence, packages, runtime data, keys, verifiers or workstation details.
+These are the previously recorded implementation results, reused for this review.
+
+Publication was authorized for exact `9e2a8f13f6b8b1462441da5ab34fcc700c649209`.
+The requested replay-window review found a missing post-restart eviction assertion;
+a test/documentation-only follow-up now verifies it over both transports and two
+restarts, passing against the existing Release and ASan/UBSan executables. Runtime
+source is unchanged. The owner explicitly required a revised candidate to return
+for approval before pushing if a correction commit was necessary. Accordingly,
+publication remains stopped; no PR or hosted G2 CI has been started.
 
 **Next stop: owner review of the local G2 commit and complete proposed PR range.**
-Main's cached G1 baseline is `e1cdf1e`; two local documentation ancestors `45bf4fd`
-and `aab17218` are also included by ancestry. No publication/PR/merge or operational
-upgrade is authorized. Preserve the commissioned 0.2.2 TEST binaries/state/backups,
+Main was revalidated at `e1cdf1e`; two local documentation ancestors `45bf4fd`
+and `aab17218` are also included by ancestry. The new follow-up is outside the
+exact-head publication approval; merge and operational upgrade remain unauthorized.
+Preserve the commissioned 0.2.2 TEST binaries/state/backups,
 original private checkout and recovery evidence. G2's local 0.2.3 candidate does
 not redefine historical accepted release `3a517042`. G3+, recipes/refining/blueprints,
 Production and later batches remain excluded. Commander stays deferred. Codex is

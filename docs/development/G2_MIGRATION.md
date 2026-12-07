@@ -140,6 +140,17 @@ expired sequence is rejected and can never become a fresh write. Reusing a seque
 with another payload or skipping ahead is rejected. Concurrent sessions share
 this commander-owned ledger; identical requests with one sequence are one intent.
 
+The window contains the last 128 **successful** writes. Expiry is permanent,
+including after a graceful restart: an evicted sequence returns
+`ERR inventory-rejected reason=operation-expired-no-replay`, consumes no new
+sequence and cannot be reused as a fresh transaction. A retained sequence with a
+different payload returns `operation-id-reused`. Do not automatically renumber an
+uncertain old intent and submit it again: inspect authoritative holdings and
+resolve its outcome before deciding whether a genuinely new operation is needed.
+The integration test reloads an evicted window twice and checks both transports,
+the oldest/newest retained receipts, rejected old purchase/sell-all requests and
+unchanged identities, resources, balances, rewards and receipt counters.
+
 Legacy outfit writes remain available when their definition selects one accessible
 asset unambiguously. Multiple candidates return `CLIENT_UPDATE_REQUIRED`; do not
 guess an asset or silently collapse multiple weapons. The core UI provides the

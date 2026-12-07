@@ -1,6 +1,105 @@
 # HELION current development handoff
 
-## Owner scope update: PROVING preparation / G2 paused · 2026-12-06
+## Current goal checkpoint: G2 complete locally / publication review · 2026-12-07
+
+The owner accepted First Light closure and authorized G2 dependencies 1–4 with all
+six concrete defaults through implementation, validation and a local commit.
+Counted resources, equipment identities, private station storage, physical fitting,
+retained ore/explicit sales and versioned offline migration/recovery are implemented
+on `g2/inventory-fitting-foundation`. [G2 execution](G2_EXECUTION.md) records the
+fresh results and limitations; [migration/recovery](G2_MIGRATION.md) gives commands,
+all eight hull mappings, relocation reporting and the matching-binary rollback rule.
+
+Full Debug 50/50, the final affected UI/integration checks, all 34 distinct server
+sanitizer checks, 33 Release checks and six local TGZ/DEB package checks passed.
+Both real renderers and transports were exercised locally. Interrupted failures
+are retained separately, never counted as passed tests. Exact commit/manifests,
+private recovery checkpoint and final identity receipts are owner-held; do not
+upload evidence, packages, runtime data, keys, verifiers or workstation details.
+
+**Next stop: owner review of the local G2 commit and complete proposed PR range.**
+Main's cached G1 baseline is `e1cdf1e`; two local documentation ancestors `45bf4fd`
+and `aab17218` are also included by ancestry. No publication/PR/merge or operational
+upgrade is authorized. Preserve the commissioned 0.2.2 TEST binaries/state/backups,
+original private checkout and recovery evidence. G2's local 0.2.3 candidate does
+not redefine historical accepted release `3a517042`. G3+, recipes/refining/blueprints,
+Production and later batches remain excluded. Commander stays deferred. Codex is
+primary; Gemini is the priority fallback, with other provisioning deferred.
+Earlier paused/proposal sections below are historical and do not override this
+checkpoint. First Light's accepted operational handoff is preserved below.
+
+## Historical checkpoint: First Light closed / G2 paused · 2026-12-07 UTC
+
+**Operation First Light is closed after physical unattended reboot acceptance.**
+The owner authorized isolated TEST installation, functional commissioning and then
+headless boot acceptance. One coordinated reboot returned Tailscale SSH without
+a local login. `helion-test.service` started automatically, ready and durable,
+with zero automatic restarts. LightDM stayed inactive; no local seat, Xorg or
+XFCE session was present. The actual FORGE graphical client authenticated over
+verified TLS; commander/ship state, 1480 credits and one food survived unchanged.
+Earlier CREATE, bounded purchase, reconnect, graceful restart and disposable native
+recovery evidence is retained, not represented as newly rerun regression testing.
+
+Installed native version is **0.2.2, TEST**, source
+`e1cdf1e60614b87688003ded5798402bea7bae7d`: server under `/opt/helion-test`,
+client under `/opt/helion-client-test`, independent protected state under
+`/srv/helion-test`. Exact approved tarball, binary and build-manifest identities
+remain in the owner-held commissioning receipts. These TEST builds do not
+reidentify historical accepted release `3a517042` or its packages.
+
+Boot defaults to `multi-user.target`. NetworkManager, Tailscale, SMART/sysstat and
+time synchronization are enabled independently of a desktop login. The existing
+root-protected USB system connection was verified and preserved unchanged; USB
+remains the uplink and onboard b43 remains available without a route change.
+The TEST unit requires its mounts, Tailscale and restricted firewall, with a
+60-second USB/private-IPv4/synchronized-clock gate, 90-second start timeout,
+15-second retry and five-start limit per ten minutes. The corrected gate operates
+within the original restricted address families; TLS and sandboxing remain intact.
+Native launch arguments, TEST economy/admission policy and ingress are unchanged.
+
+Existing LZ4 zram/resident cap, disk swap priorities, lid/idle policy and memory
+tuning survived unchanged. Service limits remain 384 MiB high / 512 MiB maximum;
+the short postboot client check peaked near 43.3 MiB without pressure-limit or OOM
+events. Journals remain bounded; per-service journal rate limiting is configured.
+Durable native audit records were preserved. This is not capacity/load acceptance.
+One failed transient remote-login scope (`Result=resources`) remains recorded;
+required services and subsequent SSH sessions passed. No disk scan was repeated.
+
+For administration and client launch, substitute the **private owner-held** route
+and numeric TEST IPv4 below; these are placeholders, not operational endpoints.
+Keep passwords in the masked client field and retain certificate verification:
+
+```sh
+tailscale ssh MANAGEMENT_USER@PROVING_TAILSCALE_IP sudo -n /usr/local/sbin/helion-firstlight status
+/opt/helion-client-test/usr/bin/helion_client PROVING_TAILSCALE_IP 4242 --ca /opt/helion-client-test/proving-server.crt --renderer core
+```
+
+The same fixed helper's `restart-service` action performs a graceful TEST restart;
+`helion-boot-maint status` reports boot/monitoring checks. Scoped sudo remains
+fixed-operation only; FORGE's sudo policy is unchanged. For owner-directed desktop
+recovery, `sudo systemctl start lightdm.service` starts the preserved login screen;
+`sudo systemctl set-default graphical.target` restores graphical boot. To revoke
+automatic TEST startup, `sudo systemctl disable helion-test.service` leaves the
+currently running service intact. Full unit/configuration rollback and privilege
+revocation instructions are in the private operational checkpoint; do not replace
+either reviewed unit copy or restore active state without following that procedure.
+
+Encrypted before/configured/final configuration and TEST-state checkpoints were
+copied off-host, independently checksum-matched and authenticated; all archived
+file hashes, ownership, permissions and links were verified in memory. The earlier
+passed native disposable restore/replay-rejection rehearsal is reused. Private
+keys, network credentials, runtime records and backup locators remain owner-held,
+outside Git. The used replacement disk retains historical temperature/timeout
+cautions despite passing current SMART status; the machine remains mains-only.
+
+**Stop boundary:** preserve the running TEST environment. G2 remains paused;
+Commander remains deferred. Shakedown, further gameplay implementation, Production
+and publication of this handoff require separate owner authorization. Codex is
+primary and Gemini the priority fallback; other agent provisioning remains deferred.
+Earlier dated sections below are historical scope/evidence, superseded here only
+for the explicitly authorized First Light work.
+
+## Historical pre-First Light scope: PROVING preparation / G2 paused · 2026-12-06
 
 **G2 is paused.** The owner prioritized PROVING OS/runtime preparation and authorized
 routine diagnostic packages and reversible configuration using Tailscale SSH with

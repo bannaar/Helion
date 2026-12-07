@@ -99,15 +99,18 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
     const auto& prices = flight::kStations[static_cast<std::size_t>(station)];
     appendUiLine(batch, layout, 124, false, snapshot.stationContext + " / PRICES ARE SERVER-VALIDATED", teal);
     appendUiLine(batch, layout, 154, false, "CREDITS " + std::to_string(snapshot.credits) + " / HOLD " +
-      std::to_string(flight::cargoUsed(snapshot.player)) + "/" + std::to_string(ui.cargoCapacity));
-    const std::array<std::string, 2> rows = {"FOOD / BUY " + std::to_string(prices.foodBuy) + " / SELL " +
+      std::to_string(ui.inventoryKnown ? ui.cargoUsed : flight::cargoUsed(snapshot.player)) + "/" + std::to_string(ui.cargoCapacity));
+    const std::array<std::string, 3> rows = {"FOOD / BUY " + std::to_string(prices.foodBuy) + " / SELL " +
       std::to_string(prices.foodSell) + " / OWNED " + std::to_string(snapshot.player.food),
       "PARTS / BUY " + std::to_string(prices.partsBuy) + " / SELL " + std::to_string(prices.partsSell) +
-      " / OWNED " + std::to_string(snapshot.player.parts)};
+      " / OWNED " + std::to_string(snapshot.player.parts),
+      "ORE / SELL " + std::to_string(prices.oreSell) + " / OWNED " + std::to_string(snapshot.player.cargo)};
     for (std::size_t i = 0; i < rows.size(); ++i)
       appendUiLine(batch, layout, 204 + static_cast<float>(i) * 36, static_cast<int>(i) == ui.selected, rows[i]);
-    appendUiLine(batch, layout, 300, false, "QTY " + std::to_string(ui.quantity) + " / B BUY  S SELL", muted, 460);
-    appendUiLine(batch, layout, 340, false, "STATION PRICES / KEPLER AND CINDER DIFFER", muted);
+    appendUiLine(batch, layout, 330, false, "QTY " + std::to_string(ui.quantity), muted, 350);
+    appendUiLine(batch, layout, 370, false, "DOCKING RETAINS ORE / SELECT ORE AND SELL QUANTITY OR ALL", muted);
+    appendUiLine(batch, layout, 398, false, ui.inventoryKnown ? "SERVER VALIDATES STOCK, MARKET BUDGET AND ONCE-ONLY PAYMENT" :
+      "G2 SERVER REQUIRED FOR EXPLICIT ORE SALES / STORAGE", muted);
   } else if (ui.screen == UiScreen::mission) {
     const int choice = std::clamp(ui.missionSelected, 0, 2);
     const int stage = choice == 0 ? ui.missionStage : choice == 1 ? ui.career.supply : ui.career.response;
@@ -119,17 +122,34 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
       (!unlocked ? "LOCKED / COMPLETE PREVIOUS CONTRACT" : stage == 0 ? "AVAILABLE" : stage == 1 ? "ACCEPTED" : "COMPLETED / PAID"), teal);
     appendUiLine(batch, layout, 210, false, choice == 0 ? "ISSUER / ORION EXTRACTION GROUP" : "ISSUER / KEPLER AUTHORITY");
     appendUiLine(batch, layout, 238, false, "JURISDICTION / KEPLER AUTHORITY");
-    appendUiLine(batch, layout, 270, false, choice == 0 ? "MINE 1 ORE / RETURN AND DOCK / TURN IN" :
+    appendUiLine(batch, layout, 270, false, choice == 0 ? "ACCEPT / MINE / DOCK AT KEPLER / SELL ORE / TURN IN" :
       choice == 1 ? "BUY 2 PARTS AT CINDER (650, 0) / DELIVER TO KEPLER (0, 0)" :
       "FIT PULSE LASER / LAUNCH / DEFEAT A RED WAKE RAIDER");
     appendUiLine(batch, layout, 300, false, choice == 0 ? "REWARD / 250 CR / 25 XP / ORION +10 / KEPLER +5" :
       choice == 1 ? "REWARD / 250 CR / 30 XP / KEPLER +10 / CONSUMES 2 PARTS" :
       "KILL REWARD / 100 CR / 25 XP / 1 SALVAGE / KEPLER +5 / RED WAKE -10");
     appendUiLine(batch, layout, 334, false, choice == 0 ?
-      std::string("ORE MINED / ") + (ui.missionOreMined ? "YES" : "NO") :
+      std::string("ORE MINED / ") + (ui.missionOreMined ? "YES" : "NO") + " / DELIVERY " + (ui.oreDelivered ? "RECORDED" : "SELL AT KEPLER") :
       choice == 1 ? "CINDER PURCHASES / " + std::to_string(ui.career.purchased) + "/2 / PARTS IN HOLD " + std::to_string(snapshot.player.parts) :
       "PULSE LASER / 650 CR / RANGE 240 / DAMAGE 25 / RECHARGE 1 SECOND");
     appendUiLine(batch, layout, 370, false, "UP/DOWN OR CLICK CONTRACT / ENTER ACCEPT OR TURN IN", muted);
+  } else if (ui.screen == UiScreen::outfitting && ui.inventoryPanel) {
+    const char* resources[] = {"ORE", "FOOD", "PARTS"};
+    for (int r = 0; r < 3; ++r)
+      appendUiLine(batch, layout, 138 + r * 29, ui.selected == r, std::string(resources[r]) + " / CARGO " +
+        std::to_string(ui.cargoResources[r]) + " / " + ui.inventoryStation + " STORAGE " + std::to_string(ui.stationResources[r]), teal);
+    appendUiLine(batch, layout, 219, false, "EQUIPMENT / INDIVIDUAL ASSETS / 1 CARGO UNIT WHEN CARRIED", muted);
+    for (std::size_t n = 0; n < ui.inventoryAssets.size(); ++n) {
+      const auto& a = ui.inventoryAssets[n];
+      const auto shortId = a.id.size() <= 12 ? a.id : ".." + a.id.substr(a.id.size() - 10);
+      std::string location = a.location == "station" ? a.station + " STORAGE" :
+        a.ship == ui.activeShipInstance ? a.location : "OTHER SHIP / " + a.location;
+      if (a.location == "fit") location += " " + a.slot + (a.effective ? " ACTIVE" : " STANDBY");
+      appendUiLine(batch, layout, 238 + n * 23, ui.selected == static_cast<int>(n) + 3,
+        shortId + " / " + a.definition + " / " + location);
+    }
+    appendUiLine(batch, layout, 463, false, "TARGET / " + uiInventoryAddress(ui), muted, 400);
+    appendLine(batch, layout, 720, 463, 1.35f, muted, "QTY " + std::to_string(ui.quantity), 105);
   } else if (ui.screen == UiScreen::outfitting) {
     appendUiLine(batch, layout, 124, false, "MODULE CATALOGUE / OWNERSHIP AND FITTING ARE SERVER-VALIDATED", teal);
     const std::size_t maxRows = std::min<std::size_t>(7, helion::loadout::kCatalogue.size());
@@ -234,8 +254,8 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
       "3 / W THRUST / A LEFT / D RIGHT / S BRAKE. RELEASE THRUST TO SAVE FUEL.",
       "4 / ORE FIELD AT (0,280). BRAKE WITHIN 85 M AND PRESS E TO MINE.",
       "5 / RETURN WITHIN 85 M OF A STATION, SPEED BELOW 35. F TO DOCK.",
-      "6 / F4 MARKET: BUY/SELL FOOD OR PARTS. HOLD CAPACITY DEPENDS ON YOUR ACTIVE HULL.",
-      "7 / F6 OUTFIT: BUY THEN FIT PULSE LASER. TAB TARGET / SPACE FIRE.",
+      "6 / F4 MARKET: SELL RETAINED ORE AT KEPLER, THEN TURN IN FIRST ORE.",
+      "7 / F6 OUTFIT: I OPENS STORAGE / ASSETS. PRIMARY LASER FIRES; OTHERS STANDBY.",
       "8 / DESTROYED? R RECOVERS AT YOUR LAST STATION. CARRIED ORE IS LOST.",
       "9 / F7 UNINET / F2 PROFILE / F8 GRAPHICS / F9 REOPEN THIS GUIDE."
     }};

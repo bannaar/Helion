@@ -1,6 +1,15 @@
 # Industrial Age design and decision register
 
-## Nexus reconciliation · 2026-12-05
+## Current G2 authorization · 2026-12-07
+
+The owner approved dependencies 1–4 and all six concrete defaults below, including
+local implementation, tests and a local commit. See [G2 execution](../development/G2_EXECUTION.md)
+and [migration/recovery](../development/G2_MIGRATION.md). First Light closure is
+accepted; preserve the commissioned TEST baseline. No G2 deployment/publication,
+G3+, recipes/refining/blueprints or later batch authorization is implied.
+Earlier dated Nexus/G0 statements are retained provenance.
+
+## Historical Nexus reconciliation · 2026-12-05
 
 The accepted G0 planning register below is unchanged in authority. G1 is complete
 on main after owner-authorized normal merge of PR #9. G2–G12 remain
@@ -53,6 +62,9 @@ G0 identified Raptor in EVE, Clipper variants in Elite, Courier/Hauler/Prospecto
 
 ## Native dependencies and persistence contract proposed for review
 
+Dependencies 1–4 are now approved for G2 under the bounded defaults below.
+Dependencies 5–10 remain future proposals and are not enabled by this checkpoint.
+
 | Order | Design and acceptance requirement |
 | --- | --- |
 | 1. Definitions | Extend stable native registries. Define item ID, unit, stackability, instance requirements and category. Check referenced IDs, positive integer quantities and overflow before mutation. |
@@ -80,7 +92,7 @@ Budget counts for inventories, jobs, receipts and queues against the 64 MiB snap
 
 ### G2 scope and decisions for owner review
 
-**Proposal only; no G2 implementation authorization.** Implement dependencies 1–4
+**Owner-approved G2 scope · 2026-12-07.** Implement dependencies 1–4
 for the existing ore/food/parts, seven module definitions and eight hulls. Unify
 item definitions, count fungible resources, assign individual equipment identities,
 add commander-owned station storage and physical fitting addresses, retain ore
@@ -88,16 +100,16 @@ and provide explicit sale, then migrate the versioned native snapshot safely.
 No new resource catalogue, module statistics, recipes, refining, blueprints,
 research/jobs, career ranks, product markets, database replacement or deployment.
 
-| Owner decision before implementation | Recommended direction / unresolved choice |
+| Owner-approved decision | Approved concrete default |
 | --- | --- |
-| Item units and cargo accounting | Positive integer counts using existing resource cargo units; no fractional units or new balance. Modules are individual assets. Approve cargo cost for transported spares; fitted modules must not also count as carried stock. |
-| Storage and migration locality | Commander-private storage per stable station ID; no shared faction storage. Approve finite storage/asset limits and initial access/fees. Decide where unfitted legacy spares migrate, including undocked and zero-cargo hulls; preserve every owned asset without silent loss, relocation or overflow. |
-| Per-hull fitting and weapon effects | Approve an explicit map for all eight hulls: engine to thrusters, mining/defense to separate compatible optional positions, weapon to the first compatible hardpoint, empty positions retained. Independent mounts need distinct instances even for identical definitions. Decide whether additional fitted weapons affect firing in G2; recommended scope adds independent fitting without an unapproved aggregate-DPS rule. |
-| Ore sale and onboarding | Docking retains ore. Approve eligible buyers, explicit quantity/sell-all UX and the transaction that fulfills First Ore, including whether it sells/consumes ore. Preserve current prices, starter grant and rewards, with no duplicate sale/reward or retroactive credit. Mission completion must follow committed authoritative delivery, not simply docking. |
-| Protocol and native format boundary | Approve additive inventory/fitting capabilities, legacy projections and minimum writable-client policy. Keep supported text/binary paths; reject unsafe or unrepresentable writes clearly, with no silent loss. Approve a versioned native snapshot/backup compatibility step and deterministic one-time import; this grants no database replacement or implicit permission to drop clients. |
-| Recovery and bounded release scope | Approve matching-binary/pre-migration-snapshot rollback with stopped writes; no claim that old loaders can read new saves or that post-migration activity can be downgraded. Approve count/message/save-latency budgets and the dedicated G2 scope without automatically authorizing Batch 15/16 or later gates. |
+| Units | Ore/food/parts are integer counts, each one cargo unit. Each loose module is one individually identified asset and one cargo unit; fitted equipment costs no cargo. Capacities/prices/statistics unchanged. |
+| Storage and migration locality | Free commander-private station storage, docked access only; 10,000 cargo units per commander per station and 256 module assets per commander across all locations. Existing fleet limits remain. Unfitted legacy spares go to their ship's valid recorded station, including undocked/zero-cargo ships, with original association and destination reported. Reject conflicts/overflow before writes; never discard, truncate, duplicate or invent a destination. |
+| Fitting and effects | All eight actual hulls: engine → thrusters; mining → optional.1; defense → optional.2; weapon → hardpoint.1, subject to actual size/type/capability. Mule gains no hardpoint. Additional mounts accept distinct instances, including identical definitions, but only the primary weapon fires. No new effect stacking or aggregate DPS. |
+| Ore and missions | Docking retains ore. Explicit quantity/all sale from active cargo at existing Kepler/Cinder buyers preserves prices/budgets and 5 XP per ore. A qualifying Kepler sale after First Ore acceptance/mining records delivery; existing turn-in pays 250 GSC/25 XP and unchanged reputation once without another ore charge/payment. Preserve legacy earned eligibility without retroactive sales. Other missions unchanged. |
+| Clients | Existing text/binary paths and legacy views remain. Existing writes continue where unambiguous. G2 commands are required for new storage/asset-address operations; ambiguous legacy fitting requires an update. No legacy auto-sale on docking; the G2 client supplies the full workflow. |
+| Migration/recovery | Versioned native schema and opt-in offline conversion, disposable copies first. One asset per authoritative legacy owned-module entry; fitting references that asset and duplicate active-ship projections are not counted again. Durable identity/operation allocation, strict bounds and native atomic save. Retain matching old binary/pre-migration image; rollback with stopped writes, no automatic downgrade/reconciliation of subsequent activity. |
 
-Acceptance for a separately authorized G2 checkpoint:
+Acceptance for the owner-authorized G2 checkpoint:
 
 - Preserve IDs, ship names, balances, existing hull/module statistics, standings,
   career progress and environment boundaries. Repeated import/load creates no

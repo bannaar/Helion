@@ -1,6 +1,17 @@
 # Helion project state
 
-## Current checkpoint: G1 complete on main / G2 proposed · 2026-12-05
+## Current G2 checkpoint · 2026-12-07
+
+The owner accepted First Light closure and approved G2 dependencies 1–4 with all
+six defaults. Local implementation and validation passed; publication remains unapproved. See the
+[G2 execution record](development/G2_EXECUTION.md), [approved decisions](design/INDUSTRIAL_AGE.md#g2-scope-and-decisions-for-owner-review)
+and [current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md). The commissioned
+TEST baseline and historical accepted 0.2.2 release remain unchanged. G3+, later
+batches, Commander, deployment and publication are outside this authorization.
+Earlier dated checkpoint statements retain their historical meaning.
+
+
+## Historical checkpoint: G1 complete on main / G2 proposed · 2026-12-05
 
 The owner-authorized normal merge of [PR #9](https://github.com/bannaar/Helion/pull/9)
 produced main `e1cdf1e60614b87688003ded5798402bea7bae7d` from `fcbe9bd` and approved

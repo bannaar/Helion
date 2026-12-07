@@ -2,6 +2,7 @@ node_modules
 .vercel/output/
 .vscode/
 native/build/
+/native/tests/__pycache__/
 build/
 /_CPack_Packages/
 /helion*.deb

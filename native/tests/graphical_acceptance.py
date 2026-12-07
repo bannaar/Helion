@@ -20,7 +20,7 @@ CHECKPOINTS = (
     "onboarding", "first-ore-accepted", "mining", "first-ore-complete",
     "supply-contract", "market", "outfitting", "red-wake-target", "combat",
     "career-completion", "galnet-complete", "reconnected-profile",
-    "post-completion-free-play",
+    "post-completion-free-play", "ore-retained-storage", "station-storage", "cargo-restored",
 )
 PASSWORD_SENTINEL = "Kepler-Accept-2026"
 
@@ -76,8 +76,7 @@ def run_client(client, port, cert, captures, phase, legacy_protocol=False):
     if phase == "journey" and "ACCEPTANCE INPUT focus-cycle=1" not in result.stdout:
         raise AssertionError("journey did not exercise focus-loss input recovery")
     expected_renderer = "software" if os.environ.get("HELION_HEADLESS_SOFTWARE_GL") == "1" else "hardware"
-    if ("actual=3.3-core" not in result.stdout or
-            f"renderer-class={expected_renderer}" not in result.stdout):
+    if ("actual=3.3-core" not in result.stdout or f"renderer-class={expected_renderer}" not in result.stdout):
         raise AssertionError(f"acceptance did not use the expected OpenGL 3.3 core renderer\n{result.stdout}")
     return result.stdout
 
@@ -158,6 +157,9 @@ def main():
     parser.add_argument("--soak-seconds", type=int, default=0)
     parser.add_argument("--legacy-protocol", action="store_true")
     args = parser.parse_args()
+    if not args.output and os.environ.get('HELION_G2_CAPTURE_ROOT'):
+        args.output = str(pathlib.Path(os.environ['HELION_G2_CAPTURE_ROOT']) /
+                          ('core-text' if args.legacy_protocol else 'core-binary'))
 
     with tempfile.TemporaryDirectory(prefix="helion-graphical-acceptance-") as directory:
         root = pathlib.Path(directory)

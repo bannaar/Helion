@@ -13,6 +13,20 @@ The native TLS server owns ship definitions, commander fleets, active-ship
 selection, movement, cargo limits, damage, purchases, and persistence. The
 client receives presentation frames and never prices or commits a hull.
 
+## G2 equipment ownership
+
+For the local G2 candidate, `shared/inventory.*` is authoritative for equipment
+identity and location. The older `ownedModules` and `fittedModules` fields are
+compatibility projections, not duplicate holdings. Cargo resources remain the
+counted fields on each authoritative owned ship; private station counters are
+separate. Loose equipment costs one cargo unit. Fitted equipment does not.
+
+Migration maps mining to `optional.1`, defense to `optional.2`, engine to
+`core.thrusters` and weapon to `hardpoint.1`, validating actual type/size on every
+hull. No slot/capability is enlarged. Mule has no hardpoint. Additional weapon
+instances can occupy their own existing mounts, but only `hardpoint.1` fires.
+Other categories do not stack effects. See [G2 operations](development/G2_MIGRATION.md).
+
 ## Data boundaries
 
 - `shared/ships.*` is the canonical hull registry. A `Definition` is immutable

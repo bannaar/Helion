@@ -1,6 +1,18 @@
 # HELION roadmap
 
-## Current checkpoint: G1 complete / G2 decision gate · 2026-12-05
+## Active G2 assignment · 2026-12-07
+
+First Light is owner-accepted PASS. G2 dependencies 1–4 and the six concrete
+defaults are implemented locally under the authorized validation/local-commit scope;
+[G2 execution](G2_EXECUTION.md) records evidence. Completed implementation sequence: item/asset definitions
+and ownership → physical fitting/storage → offline migration/recovery → retained
+ore/sale/mission and client acceptance. Stop for publication review. Preserve the
+commissioned TEST baseline; no automatic development deployment. G3+ and the
+remaining Batch 15/16 scope require separate approval. Commander stays deferred.
+Older roadmap gates below are dated provenance, not competing authorization.
+
+
+## Historical checkpoint: G1 complete / G2 decision gate · 2026-12-05
 
 [PR #9](https://github.com/bannaar/Helion/pull/9) normally merged G1 `0d281a5` into
 main `e1cdf1e60614b87688003ded5798402bea7bae7d`. The source tree matches the approved head;

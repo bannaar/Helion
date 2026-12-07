@@ -187,6 +187,56 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
   // advances permanently. The existing stage deadline still bounds this wait.
   if (now < nextAction_ || view.ui.commandPending) return;
 
+  if (phase_ == Phase::inventoryLegacy) {
+    const auto emit = [&](const std::string& command) {
+      if (!view.console) tap(SDLK_RETURN);
+      type(command); tap(SDLK_RETURN);
+    };
+    const auto operation = [&](const std::string& command) {
+      emit("/inventory " + std::to_string(view.ui.inventorySequence) + " " + command);
+    };
+    const auto laser = std::find_if(view.ui.inventoryAssets.begin(), view.ui.inventoryAssets.end(),
+      [](const auto& a) { return a.definition == "pulse-laser"; });
+    if (stage_ > 1 && laser == view.ui.inventoryAssets.end()) return;
+    switch (stage_) {
+      case 0:
+        if (!view.commandReady) return;
+        emit("/create g2legacy Kepler-Accept-2026 G2Legacy"); advance(1, now); return;
+      case 1:
+        if (!view.authenticated || !view.ui.inventoryKnown) return;
+        tap(SDLK_F1); operation("BUY pulse-laser"); advance(2, now); return;
+      case 2:
+        if (view.ui.inventorySequence != 2) return;
+        operation("FIT " + laser->id + " hardpoint.2"); advance(3, now); return;
+      case 3:
+        if (view.ui.inventorySequence != 3 || laser->slot != "hardpoint.2") return;
+        if (laser->effective) { fail("secondary-weapon-must-remain-standby"); return; }
+        if (!capture("legacy-independent-fitting")) return;
+        operation("UNFIT " + laser->id + " hardpoint.2"); advance(4, now); return;
+      case 4:
+        if (view.ui.inventorySequence != 4) return;
+        operation("WITHDRAW_ASSET " + laser->id); advance(5, now); return;
+      case 5:
+        if (view.ui.inventorySequence != 5 || laser->location != "cargo") return;
+        if (!capture("legacy-equipment-cargo")) return;
+        operation("STORE_ASSET " + laser->id); advance(6, now); return;
+      case 6:
+        if (view.ui.inventorySequence != 6) return;
+        operation("BUY_RESOURCE food 1"); advance(7, now); return;
+      case 7:
+        if (view.ui.inventorySequence != 7 || view.ship.food != 1) return;
+        operation("STORE food 1"); advance(8, now); return;
+      case 8:
+        if (view.ui.inventorySequence != 8 || view.ui.stationResources[1] != 1) return;
+        if (!capture("legacy-station-storage")) return;
+        operation("WITHDRAW food 1"); advance(9, now); return;
+      case 9:
+        if (view.ui.inventorySequence != 9 || view.ship.food != 1 || view.credits != 830) return;
+        done_ = true; std::cout << "ACCEPTANCE PASS phase=inventory-legacy" << std::endl; return;
+    }
+    return;
+  }
+
   if (phase_ == Phase::lifecycle) {
     switch (stage_) {
       case 0: case 3:
@@ -401,8 +451,34 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
       if (std::hypot(view.ship.x, view.ship.y) < 80 && flight::speed(view.ship) < 30) {
         setFlightKeys(false, false, false, true); tap(SDLK_f); nextAction_ = now + 0.5;
       }
-      if (view.ship.docked) { setFlightKeys(false, false, false, false); tap(SDLK_F5); advance(8, now); }
+      if (view.ship.docked) { setFlightKeys(false, false, false, false); tap(SDLK_F6); advance(72, now); }
       return;
+    case 72:
+      if (view.ui.screen != UiScreen::outfitting || !view.ui.inventoryKnown || view.ui.commandPending) return;
+      click(view.ui, UiControlId::inventoryToggle, -1, width, height); advance(73, now); return;
+    case 73:
+      if (!view.ui.inventoryPanel || view.ui.cargoResources[0] < 1 || view.ui.commandPending) return;
+      if (!capture("ore-retained-storage")) return;
+      click(view.ui, UiControlId::inventoryRow, 0, width, height);
+      click(view.ui, UiControlId::inventoryStore, -1, width, height); advance(74, now); return;
+    case 74:
+      if (view.ui.stationResources[0] != 1 || view.ui.commandPending) return;
+      if (!capture("station-storage")) return;
+      click(view.ui, UiControlId::inventoryWithdraw, -1, width, height); advance(75, now); return;
+    case 75:
+      if (view.ui.cargoResources[0] < 1 || view.ui.stationResources[0] != 0 || view.ui.commandPending) return;
+      if (!capture("cargo-restored")) return;
+      click(view.ui, UiControlId::inventoryToggle, -1, width, height); advance(76, now); return;
+    case 76:
+      if (view.ui.inventoryPanel || view.ui.commandPending) return;
+      tap(SDLK_F4); advance(70, now); return;
+    case 70:
+      if (view.ui.screen != UiScreen::market || !view.ui.inventoryKnown || view.ui.commandPending) return;
+      click(view.ui, UiControlId::marketOre, 2, width, height);
+      click(view.ui, UiControlId::marketSellAll, -1, width, height); advance(71, now); return;
+    case 71:
+      if (view.ship.cargo != 0 || !view.ui.oreDelivered || view.ui.commandPending) return;
+      tap(SDLK_F5); advance(8, now); return;
     case 8:
       if (view.ui.screen != UiScreen::mission) return;
       click(view.ui, UiControlId::missionRow, 0, width, height);

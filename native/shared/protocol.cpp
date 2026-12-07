@@ -54,6 +54,17 @@ Request parseRequest(std::string_view line) {
   if (command == "TESTADMIN") {
     request.command = Command::test_admin;
     std::getline(input, request.payload);
+  } else if (command == "INVENTORY") {
+    if (!(input >> request.first >> request.second) || request.first.size() > 20 || request.second.size() > 32) {
+      request.error = "usage=INVENTORY LIST offset|sequence action arguments"; return request;
+    }
+    std::getline(input, request.payload);
+    if (!request.payload.empty()) request.payload.erase(0, 1);
+    if (request.payload.size() > 512 ||
+        (request.first == "LIST" && !request.payload.empty())) {
+      request.error = "invalid-inventory-request"; return request;
+    }
+    request.command = Command::inventory;
   } else if (command == "PROTOCOL") {
     std::string mode, version, extra;
     if (!(input >> mode >> version) || mode != "BINARY" || (input >> extra) ||

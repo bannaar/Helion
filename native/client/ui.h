@@ -60,7 +60,10 @@ enum class UiControlId {
   optionsTelemetry,
   dismiss, help, introDismiss, accountName, accountPassword, accountDisplay,
   accountLogin, accountCreate, missionRow, mine, dock, target, fire, recover,
-  upgradeEngine, upgradeHull, quit, reconnect
+  upgradeEngine, upgradeHull, quit, reconnect,
+  marketOre, marketSellAll, inventoryToggle, inventoryRow, inventoryStore,
+  inventoryWithdraw, inventoryFit, inventoryUnfit, inventoryPrevious,
+  inventoryNext, inventorySlotPrevious, inventorySlotNext
 };
 
 struct UiPoint {
@@ -137,6 +140,7 @@ struct UiShipyardRow {
   bool active = false;
 };
 
+struct UiInventoryAsset { std::string id, definition, location, ship, station, slot; bool effective = false; };
 struct UiState {
   // Renderer projection; live transitions are owned by GameStateController.
   std::uint64_t controllerRevision = 0;
@@ -180,6 +184,12 @@ struct UiState {
   int missionReward = 250;
   std::vector<std::string> ownedModules;
   std::array<std::string, 4> fittedModules{};
+  bool inventoryKnown = false, inventoryPanel = false, oreDelivered = false;
+  std::uint64_t inventorySequence = 1;
+  int inventoryOffset = 0, inventoryNext = -1, inventorySlot = 0, cargoUsed = 0;
+  std::string activeShipInstance, inventoryStation;
+  std::array<int, 3> cargoResources{}, stationResources{};
+  std::vector<UiInventoryAsset> inventoryAssets;
   std::vector<UiGalnetEntry> galnet;
   std::vector<UiShipyardRow> shipyardRows;
 };
@@ -194,6 +204,8 @@ UiPoint uiPointFromWindow(float windowX, float windowY, int width, int height);
 UiHitResult hitTestUi(const UiState& state, UiPoint point, int width, int height);
 int uiMaxScroll(const UiState& state);
 std::string uiCommandFor(UiControlId control, int index, const UiState& state);
+std::string uiInventoryAddress(const UiState& state);
+bool readInventoryLine(UiState& state, std::string_view line);
 void populateUiDerived(UiState& state, const flight::State& ship);
 
 } // namespace helion::client

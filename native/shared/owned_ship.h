@@ -25,6 +25,8 @@ struct OwnedShip {
   flight::State flight;
   int hullLevel = 1;
   int engineLevel = 1;
+  // Compatibility projections in G2 (legacy import input before conversion).
+  // Equipment ownership/location must be changed through inventory::State.
   std::vector<std::string> ownedModules{"mining-basic", "engine-basic", "hull-standard"};
   std::array<std::string, loadout::kSlotCount> fittedModules{{
     "mining-basic", "engine-basic", "hull-standard", ""

@@ -6,7 +6,18 @@ reference. Do not create a competing runtime, database or game authority.
 The [original App Builder instructions](docs/history/AGENTS_GROK_APP_BUILDER_2026.md)
 are preserved for historical browser work and do not control native engineering.
 
-## Current checkpoint: G1 merged / G2 planning · 2026-12-05
+## Current authorized work: G2 dependencies 1–4 · 2026-12-07
+
+The owner approved all six G2 defaults, implementation, applicable tests and a
+local commit. [G2 execution](docs/development/G2_EXECUTION.md), the
+[approved design register](docs/design/INDUSTRIAL_AGE.md#g2-scope-and-decisions-for-owner-review)
+and [current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md) control scope.
+First Light closure is accepted: leave the commissioned TEST installation/state/
+backups unchanged. No deployment, publication, later industrial milestone or
+Commander work is authorized. Earlier G1/paused/proposal text below is historical
+and does not override this later owner authorization.
+
+## Historical checkpoint: G1 merged / G2 planning · 2026-12-05
 
 The owner authorized normal merge of [PR #9](https://github.com/bannaar/Helion/pull/9).
 Main is `e1cdf1e60614b87688003ded5798402bea7bae7d`, parents `fcbe9bd` and approved

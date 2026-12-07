@@ -150,6 +150,18 @@ std::string mine(State& s, int cargoCapacity, bool miningEnabled, double cooldow
   return "OK MINED cargo=" + std::to_string(s.cargo);
 }
 
+std::string dockRetainingOre(State& s) {
+  if (s.destroyed) return "ERR recovery-required";
+  if (s.docked) return "ERR already-docked";
+  const int station = nearestStation(s);
+  if (std::hypot(s.x-kStations[station].x, s.y-kStations[station].y) > kDockRange) return "ERR station-out-of-range";
+  if (speed(s) > kWorkSpeed) return "ERR slow-down";
+  s.docked = true; s.station = station;
+  s.x = kStations[station].x; s.y = kStations[station].y;
+  s.vx = s.vy = s.yaw = 0; s.input = {}; s.inputAge = 1;
+  return "OK DOCKED earned=0 ore-retained=" + std::to_string(s.cargo) + " sale=explicit";
+}
+
 std::string dock(State& s, int& credits, int& experience, DockTransaction* transaction) {
   const int station = nearestStation(s);
   return dockAtPrice(s, credits, experience, kStations[station].oreSell, transaction);

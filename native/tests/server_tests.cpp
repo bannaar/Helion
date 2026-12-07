@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <fstream>
+#include <filesystem>
 #include <iostream>
 #include <netinet/in.h>
 #include <poll.h>
@@ -48,6 +49,7 @@ void cleanup() {
   if (!testFile.empty()) unlink(testFile.c_str());
   if (!testFile.empty()) unlink((testFile + ".lock").c_str());
   if (!testFile.empty()) unlink((testFile + ".status.json").c_str());
+  if (!testFile.empty()) unlink((testFile + ".pre-g2").c_str());
   if (!testDirectory.empty()) rmdir(testDirectory.c_str());
 }
 
@@ -195,6 +197,19 @@ void flyTo(int fd,double x,double y) {
   }
   check(false,"live flight reaches destination");
 }
+
+void migrateFixture(char** argv, const std::string& data) {
+  chmod(data.c_str(), 0600);
+  const auto migration = fork(); check(migration >= 0, "fork explicit offline fixture migration");
+  if (migration == 0) {
+    execl(argv[1], argv[1], "4242", data.c_str(), "--cert", argv[2], "--key", argv[3],
+      "--inventory-migration", "apply", static_cast<char*>(nullptr));
+    _exit(127);
+  }
+  int status = 0;
+  check(waitpid(migration, &status, 0) == migration && WIFEXITED(status) && WEXITSTATUS(status) == 0,
+    "disposable legacy fixture passes explicit offline G2 migration");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -213,6 +228,7 @@ int main(int argc, char** argv) {
   }
   const int port = freePort();
   const std::string portText = std::to_string(port);
+  migrateFixture(argv, data);
   const pid_t child = fork();
   check(child >= 0, "fork test server");
   if (child == 0) {
@@ -521,10 +537,17 @@ int main(int argc, char** argv) {
         "failed sale emits no transaction result");
   const auto recoveredFlight=flightState(first);
   check(!recoveredFlight.docked && recoveredFlight.cargo==1,"failed sale preserves cargo and flight");
-  const auto sale = command(first,"DOCK","TRANSACTION DOCK_SALE");
-  check(sale.find("OK DOCKED earned=60") != std::string::npos &&
-        sale.find("TRANSACTION DOCK_SALE station=0 quantity=1 unit-price=60 credits=60 experience=5") != std::string::npos,
-        "server reports authoritative dock sale result");
+  const auto docking = command(first,"DOCK","TRANSACTION DOCK_SALE");
+  check(docking.find("OK DOCKED earned=0 ore-retained=1") != std::string::npos && flightState(first).cargo == 1,
+        "docking retains ore and pays no currency or XP");
+  const auto nextInventory = responseField(command(first,"INVENTORY LIST 0","INVENTORY END"), "next=");
+  const auto sellRequest = "INVENTORY " + nextInventory + " SELL ore ALL";
+  expectPersistenceFailure(first, sellRequest);
+  check(flightState(first).cargo == 1, "failed explicit sale retains the ore");
+  const auto sale = command(first, sellRequest, "INVENTORY END");
+  check(sale.find("OK INVENTORY SELL resource=ore quantity=1 credits=60 experience=5") != std::string::npos,
+        "explicit sale reports the authoritative unchanged price and XP");
+  command(first, sellRequest, "INVENTORY END");
   check(command(first,"PROFILE","PROFILE").find("credits=1536 experience=5") != std::string::npos,
         "sale commits credits and experience");
   const auto committedEconomy = command(first, "ECONOMY", "ECONOMY END");
@@ -639,7 +662,7 @@ int main(int argc, char** argv) {
         ++retainedLegacyGalaxyRecords;
         if (retainedLegacyGalaxyRecords > 90) continue;
       }
-      if (fields[0] == "V" || fields[0] == "Z") continue;
+      if ((fields[0] == "V" && fields[1] == "GALAXY_KNOWLEDGE") || fields[0] == "Z") continue;
       if (fields.size() == 4 && fields[0] == "D") {
         ++removedLegacyKnowledgeRecords;
         continue;

@@ -1,6 +1,10 @@
 #include "client/ui.h"
 
 #include "shared/loadout.h"
+#include "shared/inventory.h"
+#include <charconv>
+#include <map>
+#include <sstream>
 #include "shared/organizations.h"
 
 #include <algorithm>
@@ -77,6 +81,18 @@ std::string uiControlName(UiControlId control) {
     case UiControlId::upgradeHull: return "upgrade-hull";
     case UiControlId::quit: return "quit";
     case UiControlId::reconnect: return "reconnect";
+    case UiControlId::marketOre: return "market-ore";
+    case UiControlId::marketSellAll: return "market-sell-all";
+    case UiControlId::inventoryToggle: return "inventory-toggle";
+    case UiControlId::inventoryRow: return "inventory-row";
+    case UiControlId::inventoryStore: return "inventory-store";
+    case UiControlId::inventoryWithdraw: return "inventory-withdraw";
+    case UiControlId::inventoryFit: return "inventory-fit";
+    case UiControlId::inventoryUnfit: return "inventory-unfit";
+    case UiControlId::inventoryPrevious: return "inventory-previous";
+    case UiControlId::inventoryNext: return "inventory-next";
+    case UiControlId::inventorySlotPrevious: return "inventory-slot-previous";
+    case UiControlId::inventorySlotNext: return "inventory-slot-next";
   }
   return "none";
 }
@@ -87,6 +103,17 @@ std::string uiStandingLabel(int value) {
 
 std::string uiButtonLabel(UiControlId control) {
   switch (control) {
+    case UiControlId::marketOre: return {}; // The commodity row already draws its label.
+    case UiControlId::marketSellAll: return "SELL ALL";
+    case UiControlId::inventoryToggle: return "STORAGE / ASSETS / CATALOGUE";
+    case UiControlId::inventoryStore: return "TO STORAGE";
+    case UiControlId::inventoryWithdraw: return "TO CARGO";
+    case UiControlId::inventoryFit: return "FIT ASSET";
+    case UiControlId::inventoryUnfit: return "UNFIT ASSET";
+    case UiControlId::inventoryPrevious: return "PREV PAGE";
+    case UiControlId::inventoryNext: return "NEXT PAGE";
+    case UiControlId::inventorySlotPrevious: return "< SLOT";
+    case UiControlId::inventorySlotNext: return "SLOT >";
     case UiControlId::marketBuy: return "BUY";
     case UiControlId::marketSell: return "SELL";
     case UiControlId::marketQuantityDown: return "-";
@@ -197,10 +224,12 @@ std::vector<UiControl> buildUiControls(const UiState& state) {
     case UiScreen::market:
       addControl(controls, UiControlId::marketFood, 20, 192, 920, 32, 0, state.authenticated);
       addControl(controls, UiControlId::marketParts, 20, 228, 920, 32, 1, state.authenticated);
-      addControl(controls, UiControlId::marketQuantityDown, 520, 286, 42, 32, 0, active);
-      addControl(controls, UiControlId::marketQuantityUp, 568, 286, 42, 32, 0, active);
-      addControl(controls, UiControlId::marketBuy, 650, 286, 130, 32, 0, active);
-      addControl(controls, UiControlId::marketSell, 800, 286, 130, 32, 0, active);
+      addControl(controls, UiControlId::marketOre, 20, 264, 920, 32, 2, state.inventoryKnown);
+      addControl(controls, UiControlId::marketQuantityDown, 420, 316, 42, 32, 0, active);
+      addControl(controls, UiControlId::marketQuantityUp, 468, 316, 42, 32, 0, active);
+      addControl(controls, UiControlId::marketBuy, 520, 316, 125, 32, 0, active && state.selected != 2);
+      addControl(controls, UiControlId::marketSell, 650, 316, 125, 32, 0, active);
+      addControl(controls, UiControlId::marketSellAll, 780, 316, 150, 32, 0, active && state.inventoryKnown);
       break;
     case UiScreen::mission:
       for (int i = 0; i < 3; ++i)
@@ -215,6 +244,23 @@ std::vector<UiControl> buildUiControls(const UiState& state) {
       }
       break;
     case UiScreen::outfitting: {
+      addControl(controls, UiControlId::inventoryToggle, 20, 480, 340, 28, 0, state.inventoryKnown && !state.commandPending);
+      if (state.inventoryPanel) {
+        for (int r = 0; r < 3; ++r) addControl(controls, UiControlId::inventoryRow, 20, 126 + r * 29, 920, 28, r, state.authenticated);
+        for (std::size_t n = 0; n < state.inventoryAssets.size(); ++n)
+          addControl(controls, UiControlId::inventoryRow, 20, 226 + n * 23, 920, 22, static_cast<int>(n) + 3, state.authenticated);
+        addControl(controls, UiControlId::inventoryStore, 20, 418, 180, 30, 0, active);
+        addControl(controls, UiControlId::inventoryWithdraw, 210, 418, 180, 30, 0, active);
+        addControl(controls, UiControlId::inventoryFit, 400, 418, 180, 30, 0, active && state.selected >= 3);
+        addControl(controls, UiControlId::inventoryUnfit, 590, 418, 180, 30, 0, active && state.selected >= 3);
+        addControl(controls, UiControlId::inventorySlotPrevious, 450, 450, 110, 28, 0, active && state.selected >= 3);
+        addControl(controls, UiControlId::inventorySlotNext, 570, 450, 110, 28, 0, active && state.selected >= 3);
+        addControl(controls, UiControlId::marketQuantityDown, 830, 450, 42, 28, 0, active);
+        addControl(controls, UiControlId::marketQuantityUp, 880, 450, 42, 28, 0, active);
+        addControl(controls, UiControlId::inventoryPrevious, 370, 480, 110, 28, 0, active && state.inventoryOffset > 0);
+        addControl(controls, UiControlId::inventoryNext, 490, 480, 110, 28, 0, active && state.inventoryNext >= 0);
+        break;
+      }
       const std::size_t maxRows = std::min<std::size_t>(7, loadout::kCatalogue.size());
       for (std::size_t i = 0; i < maxRows; ++i)
         addControl(controls, UiControlId::outfitRow, 20, 146 + static_cast<float>(i) * 35,
@@ -303,14 +349,110 @@ UiHitResult hitTestUi(const UiState& state, UiPoint point, int width, int height
   return {};
 }
 
+std::string uiInventoryAddress(const UiState& state) {
+  const int row = state.selected - 3;
+  if (row < 0 || row >= static_cast<int>(state.inventoryAssets.size())) return {};
+  const auto* module = loadout::find(state.inventoryAssets[row].definition);
+  const auto* hull = ships::find(state.activeHullId);
+  if (!module || !hull) return {};
+  std::vector<std::string> choices;
+  if (module->slotType == loadout::SlotType::coreInternal) choices.push_back("core.thrusters");
+  else {
+    const auto count = module->slotType == loadout::SlotType::weaponHardpoint ? hull->hardpoints.size() : hull->optionalSlots.size();
+    for (std::size_t n = 0; n < count; ++n) {
+      const std::string address = (module->slotType == loadout::SlotType::weaponHardpoint ? "hardpoint." : "optional.") + std::to_string(n + 1);
+      if (inventory::compatible(*module, *hull, address)) choices.push_back(address);
+    }
+  }
+  if (choices.empty()) return {};
+  return choices[static_cast<std::size_t>(std::max(0, state.inventorySlot)) % choices.size()];
+}
+
+bool readInventoryLine(UiState& state, std::string_view line) {
+  std::istringstream input{std::string(line)};
+  std::string tag, kind, token; input >> tag >> kind;
+  if (tag != "INVENTORY") return false;
+  std::map<std::string, std::string> fields;
+  while (input >> token) {
+    const auto split = token.find('=');
+    if (split == std::string::npos || !fields.emplace(token.substr(0, split), token.substr(split + 1)).second) return false;
+  }
+  auto number = [&](const char* key, std::uint64_t maximum, std::uint64_t& value) {
+    auto it = fields.find(key); if (it == fields.end()) return false;
+    const auto& text = it->second;
+    auto p = std::from_chars(text.data(), text.data() + text.size(), value);
+    return !text.empty() && p.ec == std::errc{} && p.ptr == text.data() + text.size() && value <= maximum;
+  };
+  if (kind == "END") return fields.empty();
+  if (kind == "META") {
+    std::uint64_t next = 0, offset = 0, total = 0, delivered = 0, used = 0, capacity = 0, page = 0;
+    if (!number("next", UINT64_MAX, next) || next == 0 || !number("offset", 256, offset) ||
+        !number("equipment", 256, total) || offset > total || !number("delivered", 1, delivered) ||
+        !number("cargo-used", 10000, used) || !number("capacity", 10000, capacity) || used > capacity ||
+        fields["ship"].empty() || fields["ship"].size() > 64 || inventory::stationIndex(fields["station"]) < 0) return false;
+    if (fields["next-page"] != "end" && (!number("next-page", 256, page) || page <= offset || page >= total)) return false;
+    if (state.inventoryOffset != static_cast<int>(offset)) state.selected = 0;
+    state.inventoryKnown = true; state.inventorySequence = next;
+    state.inventoryOffset = static_cast<int>(offset); state.inventoryNext = fields["next-page"] == "end" ? -1 : static_cast<int>(page);
+    state.oreDelivered = delivered != 0; state.cargoUsed = static_cast<int>(used);
+    state.activeShipInstance = fields["ship"]; state.inventoryStation = fields["station"];
+    state.inventoryAssets.clear(); state.cargoResources = {}; state.stationResources = {};
+    return true;
+  }
+  if (!state.inventoryKnown) return false;
+  if (kind == "RESOURCE") {
+    std::uint64_t count = 0; const int r = inventory::resourceIndex(fields["resource"]);
+    if (r < 0 || !number("quantity", 10000, count)) return false;
+    if (fields["location"] == "cargo") state.cargoResources[r] = static_cast<int>(count);
+    else if (fields["location"] == "station" && fields["station"] == state.inventoryStation)
+      state.stationResources[r] = static_cast<int>(count);
+    else return false;
+    return true;
+  }
+  if (kind == "ASSET") {
+    std::uint64_t effective = 0;
+    if (state.inventoryAssets.size() >= 8 || fields["id"].empty() || fields["id"].size() >= 128 ||
+        !loadout::find(fields["definition"]) || fields["ship"].empty() || fields["ship"].size() > 64 ||
+        !number("effective", 1, effective) ||
+        (fields["location"] != "cargo" && fields["location"] != "fit" && fields["location"] != "station") ||
+        fields["slot"].size() > 32 || fields["station"].size() > 32) return false;
+    state.inventoryAssets.push_back({fields["id"], fields["definition"], fields["location"], fields["ship"],
+      fields["station"], fields["slot"], effective != 0});
+    return true;
+  }
+  return false;
+}
+
 std::string uiCommandFor(UiControlId control, int index, const UiState& state) {
+  const auto operation = [&](std::string action) { return "INVENTORY " + std::to_string(state.inventorySequence) + " " + action; };
+  const char* resources[] = {"ore", "food", "parts"};
   switch (control) {
+    case UiControlId::inventoryPrevious: return "INVENTORY LIST " + std::to_string(std::max(0, state.inventoryOffset - 8));
+    case UiControlId::inventoryNext: return state.inventoryNext < 0 ? "" : "INVENTORY LIST " + std::to_string(state.inventoryNext);
+    case UiControlId::inventoryStore: case UiControlId::inventoryWithdraw:
+      if (state.selected >= 0 && state.selected < 3)
+        return operation(std::string(control == UiControlId::inventoryStore ? "STORE " : "WITHDRAW ") + resources[state.selected] + " " + std::to_string(state.quantity));
+      if (state.selected >= 3 && state.selected - 3 < static_cast<int>(state.inventoryAssets.size()))
+        return operation(std::string(control == UiControlId::inventoryStore ? "STORE_ASSET " : "WITHDRAW_ASSET ") + state.inventoryAssets[state.selected - 3].id);
+      return {};
+    case UiControlId::inventoryFit: case UiControlId::inventoryUnfit:
+      if (state.selected >= 3 && state.selected - 3 < static_cast<int>(state.inventoryAssets.size())) {
+        const auto& asset = state.inventoryAssets[state.selected - 3];
+        const auto address = control == UiControlId::inventoryUnfit ? asset.slot : uiInventoryAddress(state);
+        if (address.empty() || address == "none") return {};
+        return operation(std::string(control == UiControlId::inventoryUnfit ? "UNFIT " : "FIT ") + asset.id + " " + address);
+      }
+      return {};
+    case UiControlId::marketSellAll:
+      return state.inventoryKnown ? operation("SELL " + std::string(state.selected == 0 ? "food" : state.selected == 1 ? "parts" : "ore") + " ALL") : "";
     case UiControlId::stationLaunch: return "LAUNCH";
     case UiControlId::stationRepair: return "REPAIR";
     case UiControlId::stationRefuel: return "REFUEL";
     case UiControlId::marketBuy:
+      if (state.inventoryKnown) return state.selected == 2 ? "" : operation("BUY_RESOURCE " + std::string(state.selected == 0 ? "food" : "parts") + " " + std::to_string(state.quantity));
       return "BUY " + std::string(state.selected == 0 ? "food" : "parts") + " " + std::to_string(state.quantity);
     case UiControlId::marketSell:
+      if (state.inventoryKnown) return operation("SELL " + std::string(state.selected == 0 ? "food" : state.selected == 1 ? "parts" : "ore") + " " + std::to_string(state.quantity));
       return "SELL " + std::string(state.selected == 0 ? "food" : "parts") + " " + std::to_string(state.quantity);
     case UiControlId::missionAccept: return state.missionSelected == 0 ? "ACCEPT" :
       "CAREER ACCEPT " + std::string(state.missionSelected == 1 ? career::kSupply : career::kResponse);
@@ -335,8 +477,8 @@ std::string uiCommandFor(UiControlId control, int index, const UiState& state) {
     case UiControlId::outfitBuy:
     case UiControlId::outfitFit:
       if (index >= 0 && index < static_cast<int>(loadout::kCatalogue.size()))
-        return std::string(control == UiControlId::outfitBuy ? "OUTFIT BUY " : "OUTFIT FIT ") +
-          std::string(loadout::kCatalogue[static_cast<std::size_t>(index)].id);
+        return state.inventoryKnown && control == UiControlId::outfitBuy ? operation("BUY " + std::string(loadout::kCatalogue[static_cast<std::size_t>(index)].id)) :
+          std::string(control == UiControlId::outfitBuy ? "OUTFIT BUY " : "OUTFIT FIT ") + std::string(loadout::kCatalogue[static_cast<std::size_t>(index)].id);
       return {};
     case UiControlId::outfitRemove:
       if (index >= 0 && index < static_cast<int>(loadout::kCatalogue.size()))

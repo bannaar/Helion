@@ -127,7 +127,7 @@ std::string createBackup(const std::string& data, const EnvironmentPolicy& polic
   const auto payload = readPrivateFile(data, kMaxPersistenceBytes);
   const auto path = backupPath(data, id);
   const auto header = "HELION_BACKUP_V1 " + identity(policy) + " " + id + " " +
-    std::to_string(std::time(nullptr)) + " persistence-admin1 native-0.2.0 " + digest(payload) + "\n";
+    std::to_string(std::time(nullptr)) + " persistence-inventory2-admin1 native-0.2.0 " + digest(payload) + "\n";
   std::string temp = path + ".tmp.XXXXXX";
   const int fd = mkstemp(temp.data());
   if (fd < 0) throw std::runtime_error("cannot stage backup");
@@ -153,7 +153,7 @@ std::string readBackup(const std::string& data, const EnvironmentPolicy& policy,
   if (!(header >> version >> env >> instance >> economy >> backupId >> timestamp >> format >> build >> checksum) ||
       (header >> extra) || version != "HELION_BACKUP_V1" || env + " " + instance + " " + economy != identity(policy) ||
       backupId != id || timestamp.empty() || timestamp.find_first_not_of("0123456789") != std::string::npos ||
-      format != "persistence-admin1" || build != "native-0.2.0" || checksum != digest(std::string_view(bytes).substr(end + 1)))
+      format != "persistence-inventory2-admin1" || build != "native-0.2.0" || checksum != digest(std::string_view(bytes).substr(end + 1)))
     throw std::runtime_error("backup integrity/identity mismatch");
   return bytes.substr(end + 1);
 }

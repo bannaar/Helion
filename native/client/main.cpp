@@ -253,6 +253,10 @@ void parseLoadout(helion::client::View& view, std::string_view line) {
 
 void updateUiFromLine(helion::client::View& view, std::string_view line) {
   auto& ui = view.ui;
+  if (line.rfind("INVENTORY ", 0) == 0) {
+    if (!helion::client::readInventoryLine(ui, line)) ui.statusMessage = "INVALID INVENTORY RESPONSE";
+    return;
+  }
   if (line.rfind("CAREER ", 0) == 0) {
     const bool first = !ui.careerKnown;
     const bool wasComplete = ui.career.complete;
@@ -461,8 +465,8 @@ int main(int argc,char** argv) {
       else if(arg=="--acceptance-run" && i+1<argc) { acceptanceRun=true; acceptanceDirectory=argv[++i]; }
       else if(arg=="--acceptance-phase" && i+1<argc) {
         acceptancePhase=argv[++i];
-        if(acceptancePhase!="journey" && acceptancePhase!="reconnect" && acceptancePhase!="soak" && acceptancePhase!="lifecycle")
-          throw std::runtime_error("acceptance phase must be journey, reconnect, soak, or lifecycle");
+        if(acceptancePhase!="journey" && acceptancePhase!="reconnect" && acceptancePhase!="soak" && acceptancePhase!="lifecycle" && acceptancePhase!="inventory-legacy")
+          throw std::runtime_error("unknown acceptance phase");
       }
       else if(arg=="--acceptance-seconds" && i+1<argc) {
         try { acceptanceSeconds = std::stod(argv[++i]); }
@@ -493,8 +497,8 @@ int main(int argc,char** argv) {
     const char* enabled = std::getenv("HELION_ACCEPTANCE");
     if (!enabled || std::string_view(enabled) != "1" ||
         (host != "127.0.0.1" && host != "localhost" && host != "::1") ||
-        rendererMode != helion::graphics::RendererMode::core || terminal || renderCheck || graphicsInfo) {
-      std::cerr << "--acceptance-run requires HELION_ACCEPTANCE=1, loopback TLS, and --renderer core\n";
+        (acceptancePhase == "inventory-legacy" ? rendererMode != helion::graphics::RendererMode::legacy : rendererMode != helion::graphics::RendererMode::core) || terminal || renderCheck || graphicsInfo) {
+      std::cerr << "--acceptance-run requires HELION_ACCEPTANCE=1, loopback TLS, and the phase's explicit renderer\n";
       return 2;
     }
   }
@@ -643,6 +647,7 @@ int main(int argc,char** argv) {
     helion::client::destroyGraphicsContext(graphics); SDL_Quit(); return saved?0:1;
   }
   bool running=true,greetingSeen=false,protocolReady=false,binaryMode=false,focused=true;
+  bool inventoryAdvertised = false;
   bool transportClosed = false;
   bool negotiationSent = false;
   helion::protocol::LineDecoder decoder;
@@ -710,6 +715,7 @@ int main(int argc,char** argv) {
   };
   helion::client::UiInput uiInput;
   helion::client::AcceptanceDriver acceptance(
+    acceptancePhase == "inventory-legacy" ? helion::client::AcceptanceDriver::Phase::inventoryLegacy :
     acceptancePhase == "lifecycle" ? helion::client::AcceptanceDriver::Phase::lifecycle :
     acceptancePhase == "reconnect" ? helion::client::AcceptanceDriver::Phase::reconnect :
     acceptancePhase == "soak" ? helion::client::AcceptanceDriver::Phase::soak :
@@ -765,6 +771,7 @@ int main(int argc,char** argv) {
     decoder = {}; binaryDecoder = {};
     outgoing.clear(); pendingUiAction.clear();
     greetingSeen = protocolReady = binaryMode = negotiationSent = false;
+    inventoryAdvertised = false;
     nextRequestId = 1; lastResponseRequestId = 0;
     transportClosed = false;
     lastInput = 0; lastReply = SDL_GetTicks64() / 1000.0;
@@ -848,7 +855,10 @@ int main(int argc,char** argv) {
         view.typed+=event.text.text;
       if(event.type!=SDL_KEYDOWN || event.key.repeat) continue;
       const auto key=event.key.keysym.sym;
-      if(key==SDLK_ESCAPE) {
+      if(key==SDLK_F1 && view.authenticated && view.ship.docked) {
+        engine.navigate(helion::client::GameEngineState::STATION_SERVICES); syncPresentation();
+      }
+      else if(key==SDLK_ESCAPE) {
         view.console=!view.console; view.ui.consoleOpen=view.console; view.typed.clear();
         engine.clearFlightInput(); view.thrust=false;
       }
@@ -1021,8 +1031,9 @@ int main(int argc,char** argv) {
             syncPresentation();
           }
           const auto& response = frame.line;
+          if (response.rfind("INFO ", 0) == 0) inventoryAdvertised = response.find(" inventory=g2") != std::string::npos;
           const bool genericResult = response.rfind("OK ", 0) == 0 || response.rfind("ERR ", 0) == 0;
-          const bool uiComplete = genericResult ||
+          const bool uiComplete = pendingUiAction == "INVENTORY" ? response == "INVENTORY END" : genericResult ||
             (pendingUiAction == "PROFILE" && response.rfind("PROFILE ", 0) == 0) ||
             (pendingUiAction == "FLIGHT" &&
               (incomingResponse.binaryFlight || response.rfind("FLIGHT ", 0) == 0)) ||
@@ -1100,6 +1111,7 @@ int main(int argc,char** argv) {
               view.console=false; view.ui.consoleOpen=false;
               syncPresentation();
               queue("FLIGHT"); queue("PROFILE"); queue("GALNET"); queue("OUTFIT LIST"); queue("CAREER");
+              if (inventoryAdvertised) queue("INVENTORY LIST 0");
             }
             if (frame.line.rfind("OK COMPANION AUTH ", 0) == 0) {
               if (!engine.companionAuthenticationAccepted()) {
@@ -1114,6 +1126,7 @@ int main(int argc,char** argv) {
                 frame.line.rfind("OK CREATED",0) != 0 && frame.line.rfind("OK BYE",0) != 0 &&
                 frame.line.rfind("OK COMPANION AUTH ",0) != 0) {
               queue("PROFILE"); queue("CAREER"); queue("GALNET"); queue("OUTFIT LIST");
+              if (inventoryAdvertised && frame.line.rfind("OK INVENTORY ", 0) != 0) queue("INVENTORY LIST 0");
             }
             if(frame.line.rfind("OK MINED",0)==0) view.beamUntil=now+0.45;
             if(frame.line.rfind("COMBAT HIT",0)==0 || frame.line.rfind("COMBAT DESTROYED target",0)==0)

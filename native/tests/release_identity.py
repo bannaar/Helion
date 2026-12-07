@@ -22,9 +22,9 @@ assert re.fullmatch(r'[0-9a-f]{64}', manifest['source_sha256'])
 assert re.fullmatch(r'[0-9a-f]{64}', manifest['configuration_sha256'])
 assert manifest['release_channel'] in ('STABLE', 'TEST')
 assert manifest['binary_protocol'] == 1 and manifest['legacy_protocol'] == 2
-assert manifest['persistence_compatibility'] == 'persistence-admin1'
+assert manifest['persistence_compatibility'] == 'persistence-inventory2-admin1'
 assert manifest['client_server_compatibility'] == 'helion-tls-legacy2-binary1'
 assert manifest['reverse_migration'] is False
-assert manifest['version'] == '0.2.2'
+assert manifest['version'] == '0.2.3'
 assert 'timestamp' not in manifest
 print('headless machine-readable build/version/channel/compatibility identity passed')

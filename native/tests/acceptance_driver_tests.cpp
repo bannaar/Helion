@@ -43,7 +43,24 @@ int main() {
   view.ship.docked = false; view.ship.cargo = 1;
   tick(); tick(); // mining capture, return leg
   view.ship.docked = true;
-  tick(); // mission navigation
+  tick(); // inventory navigation; docking alone is not delivery
+  view.ui.screen = UiScreen::outfitting; view.ui.inventoryKnown = true;
+  tick(); // toggle storage
+  view.ui.inventoryPanel = true; view.ui.cargoResources[0] = 1;
+  tick(); tick(); // capture, store
+  view.ui.cargoResources[0] = 0; view.ui.stationResources[0] = 1;
+  tick(); tick(); // capture, withdraw
+  view.ui.cargoResources[0] = 1; view.ui.stationResources[0] = 0;
+  tick(); tick(); // capture, toggle catalogue
+  view.ui.inventoryPanel = false; tick(); // market navigation
+  view.ui.screen = UiScreen::market; view.ui.inventoryKnown = true;
+  view.ui.commandPending = true;
+  check(tick() == 0, "pending metadata blocks the explicit ore sale");
+  view.ui.commandPending = false;
+  check(tick() == 2, "ore selection and sell-all happen once");
+  for (int i = 0; i < 3; ++i) check(tick() == 0, "sale ACK gap never repeats the sale");
+  view.ship.cargo = 0; view.ui.oreDelivered = true;
+  tick(); // committed sale allows mission navigation
   view.ui.screen = UiScreen::mission;
   view.ui.commandPending = true;
   check(tick() == 0, "pending UI action prevents initial turn-in");

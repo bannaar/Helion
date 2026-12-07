@@ -48,11 +48,11 @@ int main() {
   auto release = mouse(SDL_MOUSEBUTTONUP, 30, 190);
   check(input.handle(view, release, 960, 600).empty());
   view.ui.commandPending = false;
-  auto buy = mouse(SDL_MOUSEBUTTONDOWN, 700, 300);
+  auto buy = mouse(SDL_MOUSEBUTTONDOWN, 550, 330);
   (void)buy;
   check(input.handle(view, buy, 960, 600) == "BUY food 1");
   check(input.handle(view, buy, 960, 600).empty());
-  release = mouse(SDL_MOUSEBUTTONUP, 700, 300);
+  release = mouse(SDL_MOUSEBUTTONUP, 550, 330);
   input.handle(view, release, 960, 600);
   view.ui.commandPending = true;
   check(input.handle(view, buy, 960, 600).empty());
@@ -78,9 +78,9 @@ int main() {
   view.ui.quantity = 8;
   view.engine.navigate(GameEngineState::STATION_MARKET);
   view.engine.project(view.ui);
-  auto quantityUp = mouse(SDL_MOUSEBUTTONDOWN, 580, 300);
+  auto quantityUp = mouse(SDL_MOUSEBUTTONDOWN, 480, 330);
   input.handle(view, quantityUp, 960, 600);
-  input.handle(view, mouse(SDL_MOUSEBUTTONUP, 580, 300), 960, 600);
+  input.handle(view, mouse(SDL_MOUSEBUTTONUP, 480, 330), 960, 600);
   check(view.ui.quantity == 9);
 
   view.ui.commandPending = false;

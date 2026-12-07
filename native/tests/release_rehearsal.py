@@ -135,9 +135,13 @@ def rehearse(server, root, client=None, prior_server=None):
         data.write_bytes(legacy_account)
         assert json.loads(offline().stdout)['migration_required'] is True
         assert data.read_bytes() == legacy_account
-        if environment == 'production':
-            offline('PREPARE_UPGRADE', 'legacy-account')
-            assert (directory/'.helion-backups/legacy-account.snapshot').read_bytes().split(b'\n',1)[1] == legacy_account
+        # G2 conversion is deliberately opt-in and offline, even in Development.
+        refusal = run(command(), False)
+        assert 'offline G2 migration required' in refusal.stderr and data.read_bytes() == legacy_account
+        plan = run(command()+['--inventory-migration','plan'])
+        assert '"valid":true' in plan.stdout and data.read_bytes() == legacy_account
+        run(command()+['--inventory-migration','apply'])
+        assert Path(str(data)+'.pre-g2').read_bytes() == legacy_account
         process, port, log = start()
         try:
             p = Session(port,cert)
@@ -154,7 +158,7 @@ def rehearse(server, root, client=None, prior_server=None):
         counters['migration_rehearsals'] += 1
         for size in (28, 90):
             rows = original.decode().splitlines(keepends=True)
-            preserved = [r for r in rows if not r.startswith(('Y\t','D\t','V\t','Z\t'))]
+            preserved = [r for r in rows if not r.startswith(('Y\t','D\t','V\tGALAXY_KNOWLEDGE','Z\t'))]
             legacy = ''.join(preserved+[r for r in rows if r.startswith('Y\t')][:size]).encode()
             data.write_bytes(legacy)
             assert json.loads(offline().stdout)['migration_required'] is True
@@ -190,7 +194,7 @@ def rehearse(server, root, client=None, prior_server=None):
             current = data.read_bytes()
             assert sum(r.startswith(b'Y\t') for r in current.splitlines()) == 200
             assert sum(r.startswith(b'D\t') for r in current.splitlines()) == 200
-            assert [r for r in current.decode().splitlines(keepends=True) if not r.startswith(('Y\t','D\t','V\t','Z\t'))] == preserved
+            assert [r for r in current.decode().splitlines(keepends=True) if not r.startswith(('Y\t','D\t','V\tGALAXY_KNOWLEDGE','Z\t'))] == preserved
             assert json.loads(offline().stdout)['migration_required'] is False
             process, port, log = start(); stop(process, log)
             assert data.read_bytes() == current, 'migration is not idempotent'
@@ -269,7 +273,7 @@ def rehearse(server, root, client=None, prior_server=None):
                 blocker.bind(('127.0.0.1',0)); blocker.listen()
                 args = command(); args[1] = str(blocker.getsockname()[1])
                 rows = data.read_text().splitlines(keepends=True)
-                old_shape = ''.join([r for r in rows if not r.startswith(('Y\t','D\t','V\t','Z\t'))]+
+                old_shape = ''.join([r for r in rows if not r.startswith(('Y\t','D\t','V\tGALAXY_KNOWLEDGE','Z\t'))]+
                                     [r for r in rows if r.startswith('Y\t')][:90]).encode()
                 data.write_bytes(old_shape)
                 run(args,False)

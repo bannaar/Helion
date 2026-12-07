@@ -53,13 +53,36 @@ int main() {
         "station row hit testing selects the rendered control");
   state.screen = UiScreen::market;
   state.quantity = 1;
-  const auto buyHit = hitTestUi(state, {700, 300}, 960, 600);
+  const auto buyHit = hitTestUi(state, {550, 330}, 960, 600);
   check(buyHit.id == UiControlId::marketBuy && uiCommandFor(buyHit.id, buyHit.index, state) == "BUY food 1",
         "market hit maps to the existing validated buy command");
   state.commandPending = true;
-  check(!hitTestUi(state, {700, 300}, 960, 600).enabled,
+  check(!hitTestUi(state, {550, 330}, 960, 600).enabled,
         "pending transactions disable the hit region");
   state.commandPending = false;
+  check(readInventoryLine(state, "INVENTORY META next=7 equipment=1 offset=0 next-page=end delivered=1 cargo-used=3 capacity=8 ship=ship-fixture station=KEPLER"),
+        "G2 metadata restores authoritative sequence and delivery proof");
+  check(readInventoryLine(state, "INVENTORY RESOURCE location=cargo resource=ore quantity=2") &&
+        readInventoryLine(state, "INVENTORY RESOURCE location=station resource=ore quantity=9 station=KEPLER"),
+        "G2 counted cargo and station stock are distinct");
+  check(readInventoryLine(state, "INVENTORY ASSET id=eq-fixture-1 definition=pulse-laser location=station ship=none station=KEPLER slot=none effective=0"),
+        "individual equipment identity and physical location reach UI");
+  state.selected = 2;
+  check(uiCommandFor(UiControlId::marketSellAll, 0, state) == "INVENTORY 7 SELL ore ALL" &&
+        uiCommandFor(UiControlId::marketBuy, 0, state).empty(), "ore has an explicit receipt-bearing sale and no purchase");
+  check(uiButtonLabel(UiControlId::marketOre).empty(), "commodity row must not draw a duplicate ore label");
+  state.inventoryPanel = true; state.screen = UiScreen::outfitting; state.selected = 3; state.inventorySlot = 1;
+  check(uiInventoryAddress(state) == "hardpoint.2" &&
+        uiCommandFor(UiControlId::inventoryFit, 0, state) == "INVENTORY 7 FIT eq-fixture-1 hardpoint.2",
+        "independent hardpoint fitting addresses the selected asset");
+  state.inventoryAssets[0].location = "fit"; state.inventoryAssets[0].slot = "hardpoint.2";
+  check(uiCommandFor(UiControlId::inventoryUnfit, 0, state) == "INVENTORY 7 UNFIT eq-fixture-1 hardpoint.2",
+        "unfit carries both identity and address to reject stale/foreign selection");
+  check(!readInventoryLine(state, "INVENTORY META next=0 equipment=1 offset=0 next-page=end delivered=0 cargo-used=0 capacity=8 ship=ship-fixture station=KEPLER") &&
+        state.inventorySequence == 7, "malformed metadata cannot replace the durable operation sequence");
+  check(!readInventoryLine(state, "INVENTORY RESOURCE location=station resource=ore quantity=1 station=CINDER"),
+        "foreign station rows are not merged into displayed local storage");
+  state.inventoryPanel = false;
   state.screen = UiScreen::galnet;
   state.galnet.resize(20);
   state.scrollOffset = 100;

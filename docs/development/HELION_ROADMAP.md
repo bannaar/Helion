@@ -1,24 +1,41 @@
 # HELION roadmap
 
-## Active engineering checkpoint: G1 · 2026-12-05
+## Active G2 assignment · 2026-12-07
 
-Repository synchronization is complete at normal PR #8 merge `fcbe9bd`; existing
-push/PR/main runs 96/97/98 passed. This supersedes earlier pending-sync statements.
-G1 alone is now explicitly owner-authorized: Driftjack/UniNet presentation,
-new defaults and compatibility regressions, followed by a local commit and owner
-publication review. See [G1 execution](G1_EXECUTION.md) and [handoff](CURRENT_DEVELOPMENT_HANDOFF.md).
+First Light is owner-accepted PASS. G2 dependencies 1–4 and the six concrete
+defaults are implemented locally under the authorized validation/local-commit scope;
+[G2 execution](G2_EXECUTION.md) records evidence. Completed implementation sequence: item/asset definitions
+and ownership → physical fitting/storage → offline migration/recovery → retained
+ore/sale/mission and client acceptance. Stop for publication review. Preserve the
+commissioned TEST baseline; no automatic development deployment. G3+ and the
+remaining Batch 15/16 scope require separate approval. Commander stays deferred.
+Older roadmap gates below are dated provenance, not competing authorization.
+
+
+## Historical checkpoint: G1 complete / G2 decision gate · 2026-12-05
+
+[PR #9](https://github.com/bannaar/Helion/pull/9) normally merged G1 `0d281a5` into
+main `e1cdf1e60614b87688003ded5798402bea7bae7d`. The source tree matches the approved head;
+existing push/PR runs 99/100 passed. Main run 101 passed 47 native tests,
+32 sanitizer tests and TGZ/DEB packaging; [G1 execution](G1_EXECUTION.md) records
+the inspected evidence. Core main is synchronized and all branches/recovery remain preserved.
 
 | Next gate | Status / required authorization |
 | --- | --- |
-| G1 | Locally implemented and verified; local commit/diff and PR proposal await owner publication review. |
-| G2–G12 / Batch 15–16 | Proposed engineering only; G1 grants no later implementation permission. |
-| FORGE agent continuity | Gemini CLI priority fallback; Antigravity/OpenCode provisioning deferred; no blocker to G1. |
-| PROVING preflight | Read-only after owner-confirmed working SSH alias; no install/service/network changes. |
+| G1 | Complete on main; completion/handoff follow-up is a local documentation checkpoint. |
+| G2 | Proposed counted inventory, ore retention and physical fitting foundation, dependencies 1–4 only; [owner decisions and acceptance](../design/INDUSTRIAL_AGE.md#g2-scope-and-decisions-for-owner-review) precede implementation. |
+| G3–G12 / Batch 15–16 | Future proposals; this checkpoint grants no implementation or batch authorization. |
+| FORGE agent continuity | Gemini priority fallback; Antigravity/OpenCode provisioning deferred. |
+| PROVING preflight | Read-only after owner-confirmed working SSH alias; no install/service/network change. |
 | First Light / Shakedown | Separate operational authorizations after readiness acceptance. |
-| Commander | Deferred, not completed; preserve repair `2d6d598` and evidence. Native companion code remains. |
+| Commander | Deferred, not completed; preserve repair `2d6d598`, evidence and native companion functionality. |
 
-Alpha Readiness remains the operational envelope. Prior sequencing and dated
-status below are historical; this section controls the current engineering gate.
+The G2 proposal maps to the existing future Batch 15 outfitting/Batch 16 inventory
+boundary, without starting either batch. After explicit scope approval, sequence
+G2 as definitions/ownership, fitting/storage, then migration and ore-sale UX;
+accept the foundation before any G3 refining/manufacturing implementation.
+Alpha Readiness remains the operational envelope. Dated records below retain
+historical sequencing; this section controls the current stop boundary.
 
 ## Historical Nexus and operational gates · 2026-12-05
 

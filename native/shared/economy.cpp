@@ -165,6 +165,28 @@ TradeResult trade(MarketState& markets, flight::State& ship, int& credits, bool 
   return result;
 }
 
+TradeResult sellOre(MarketState& markets, flight::State& ship, int& credits,
+                    int& experience, int quantity, PricingPolicy policy) {
+  TradeResult r;
+  r.playerBuying = false; r.station = ship.station; r.commodityId = "ore"; r.quantity = quantity;
+  const auto* definition = findDefinition(ship.station, "ore");
+  auto* order = findOrder(markets, ship.station, "ore");
+  if (!ship.docked || ship.destroyed) { r.line = "ERR dock-required"; return r; }
+  if (!definition || !definition->npcBuys || !order) { r.line = "ERR market-unavailable"; return r; }
+  r.unitPrice = npcBuyPrice(*definition, policy);
+  if (!checkedTotal(r.unitPrice, quantity, r.total) || quantity > ship.cargo ||
+      quantity > (std::numeric_limits<int>::max() - experience) / 5 ||
+      credits > std::numeric_limits<int>::max() - r.total ||
+      order->stock > std::numeric_limits<int>::max() - quantity) { r.line = "ERR invalid-quantity-or-profile-limit"; return r; }
+  if (order->demand < quantity || order->buyBudget < r.total) { r.line = "ERR market-demand-unavailable"; return r; }
+  ship.cargo -= quantity; credits += r.total; experience += quantity * 5;
+  order->stock += quantity; order->demand -= quantity; order->buyBudget -= r.total;
+  r.committed = true;
+  r.line = "OK INVENTORY SELL resource=ore quantity=" + std::to_string(quantity) +
+    " credits=" + std::to_string(r.total) + " experience=" + std::to_string(quantity * 5);
+  return r;
+}
+
 DockSaleResult dockAndSellOre(MarketState& markets, flight::State& ship, int& credits,
                               int& experience, PricingPolicy policy) {
   DockSaleResult result;

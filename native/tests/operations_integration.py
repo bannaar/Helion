@@ -224,7 +224,7 @@ def main():
             assert backup.stat().st_mode & 0o777 == 0o600
             for broken in (original[:-10], original + b'x', b'metadata-missing\n',
                            original.replace(b'production local', b'test local', 1),
-                           original.replace(b'persistence-admin1', b'persistence-admin99', 1),
+                           original.replace(b'persistence-inventory2-admin1', b'persistence-admin99', 1),
                            b'HELION_TEST_SNAPSHOT_V1 test local\n' + before):
                 backup.write_bytes(broken)
                 offline('VERIFY_BACKUP', success=False)

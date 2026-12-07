@@ -1,9 +1,10 @@
-add_library(helion_protocol STATIC shared/protocol.cpp shared/binary_protocol.cpp shared/flight.cpp shared/combat.cpp shared/organizations.cpp shared/career.cpp shared/ships.cpp shared/shipyard.cpp shared/owned_ship.cpp shared/loadout.cpp shared/economy.cpp shared/galaxy.cpp)
+add_library(helion_protocol STATIC shared/protocol.cpp shared/inventory.cpp shared/binary_protocol.cpp shared/flight.cpp shared/combat.cpp shared/organizations.cpp shared/career.cpp shared/ships.cpp shared/shipyard.cpp shared/owned_ship.cpp shared/loadout.cpp shared/economy.cpp shared/galaxy.cpp)
 target_include_directories(helion_protocol PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_BINARY_DIR}/generated)
 target_compile_options(helion_protocol PRIVATE -Wall -Wextra -Wpedantic)
 
 if(HELION_BUILD_CLIENT OR HELION_BUILD_TESTS)
   add_library(helion_graphics STATIC client/graphics.cpp client/math.cpp client/presentation.cpp client/font.cpp client/cockpit.cpp client/ui.cpp client/engine_state.cpp)
+  target_link_libraries(helion_graphics PUBLIC helion_protocol)
   target_include_directories(helion_graphics PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
   target_compile_options(helion_graphics PRIVATE -Wall -Wextra -Wpedantic)
 endif()
@@ -40,6 +41,10 @@ if(HELION_BUILD_CLIENT)
 endif()
 
 if(HELION_BUILD_TESTS)
+  add_executable(helion_inventory_tests tests/inventory_tests.cpp)
+  target_link_libraries(helion_inventory_tests PRIVATE helion_protocol)
+  target_compile_options(helion_inventory_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+  add_test(NAME helion_inventory_tests COMMAND helion_inventory_tests)
   add_executable(helion_engine_state_tests tests/engine_state_tests.cpp)
   target_link_libraries(helion_engine_state_tests PRIVATE helion_graphics helion_protocol)
   target_compile_options(helion_engine_state_tests PRIVATE -Wall -Wextra -Wpedantic)
@@ -123,6 +128,9 @@ if(HELION_BUILD_TESTS)
   set_tests_properties(helion_protocol_benchmark PROPERTIES TIMEOUT 60)
   if(HELION_BUILD_SERVER)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME helion_inventory_integration COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/inventory_integration.py --server $<TARGET_FILE:helion_server>)
+    set_tests_properties(helion_inventory_integration PROPERTIES TIMEOUT 120 RESOURCE_LOCK helion_gameplay_integration)
     add_executable(helion_session_delivery_tests tests/session_delivery_tests.cpp)
     target_include_directories(helion_session_delivery_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(helion_session_delivery_tests PRIVATE pthread)
@@ -200,6 +208,11 @@ if(HELION_BUILD_TESTS AND HELION_BUILD_SERVER AND HELION_BUILD_CLIENT)
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/core_gameplay_integration.py
     --server $<TARGET_FILE:helion_server> --client $<TARGET_FILE:helion_client>)
   set_tests_properties(helion_core_gameplay PROPERTIES TIMEOUT 120
+    RESOURCE_LOCK "helion_graphics_display;helion_gameplay_integration")
+  add_test(NAME helion_inventory_legacy_renderer COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/inventory_legacy_renderer.py
+    --server $<TARGET_FILE:helion_server> --client $<TARGET_FILE:helion_client>)
+  set_tests_properties(helion_inventory_legacy_renderer PROPERTIES TIMEOUT 150
     RESOURCE_LOCK "helion_graphics_display;helion_gameplay_integration")
   add_test(NAME helion_graphical_acceptance COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/graphical_acceptance.py

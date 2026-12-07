@@ -7,6 +7,17 @@ player launcher, remote deployment service, live restore or atomic package/datab
 rollback system. Fresh M9 acceptance passed; Alpha Readiness is selected for
 planning only, while its implementation and Batch 15 remain unauthorized.
 
+## G2 candidate boundary
+
+The local G2 0.2.3 candidate uses `persistence-inventory2-admin1`, explicit native
+`V / INVENTORY / 2` records and TEST snapshot marker `native-inventory2-admin1`.
+Old binaries cannot read these saves/backups. The envelope name and TLS/text/binary
+transport versions remain unchanged. G2 conversion is opt-in and offline;
+ordinary startup refuses a pre-G2 save. Follow the [G2 migration/recovery procedure](development/G2_MIGRATION.md)
+on disposable copies, retaining the matching old binary and pre-migration bytes.
+The accepted 0.2.2 artifacts and commissioned TEST environment remain unchanged.
+This documentation and local implementation do not authorize deployment/publication.
+
 ## Identity and channels
 
 The accepted M9 release version is **0.2.2** (M8 was 0.2.1), revision

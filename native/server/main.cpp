@@ -52,6 +52,7 @@
 #include "shared/economy.h"
 #include "shared/galaxy.h"
 #include "shared/loadout.h"
+#include "shared/inventory.h"
 #include "shared/organizations.h"
 #include "shared/owned_ship.h"
 #include "shared/ships.h"
@@ -96,6 +97,7 @@ struct Profile {
   int missionStage = 0;
   helion::career::State career;
   bool missionOreMined = false;
+  helion::inventory::State inventory;
   std::vector<helion::ships::OwnedShip> ownedShips;
   std::string activeShipId;
   unsigned nextShipSequence = 2;
@@ -139,6 +141,7 @@ bool environmentMigrationPending = false;
 bool economyMigrationPending = true;
 bool galaxyMigrationPending = true;
 bool knowledgeMigrationPending = true;
+bool inventoryMigrationPending = false;
 helion::economy::MarketState regionalMarkets{};
 helion::economy::Telemetry economicTelemetry{};
 helion::galaxy::GalaxyState galaxyState{};
@@ -400,6 +403,38 @@ std::string decode(const std::string& value) {
   return out;
 }
 
+std::string inventoryJsonString(std::string_view value) {
+  std::ostringstream out; out << '"';
+  constexpr char hex[] = "0123456789abcdef";
+  for (unsigned char c : value) {
+    if (c == '"' || c == '\\') out << '\\' << c;
+    else if (c < 32) out << "\\u00" << hex[c >> 4] << hex[c & 15];
+    else out << c;
+  }
+  out << '"'; return out.str();
+}
+
+std::uint64_t inventoryNumber(std::string_view value) {
+  std::uint64_t n = 0;
+  const auto parsed = std::from_chars(value.data(), value.data() + value.size(), n);
+  if (value.empty() || parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size() ||
+      std::to_string(n) != value) throw std::runtime_error("invalid inventory integer");
+  return n;
+}
+
+void writeInventory(std::ostream& out, const std::string& name, const helion::inventory::State& i) {
+  out << "I\t" << encode(name) << '\t' << i.nextEquipment << '\t' << i.nextOperation << '\t'
+      << i.oreDelivered << '\t' << i.equipment.size() << '\t' << i.stations.size() << '\t' << i.receipts.size() << '\n';
+  for (const auto& e : i.equipment)
+    out << "J\t" << encode(name) << '\t' << e.id << '\t' << e.definition << '\t' << e.location << '\t'
+        << (e.ship.empty() ? "-" : e.ship) << '\t' << (e.station.empty() ? "-" : e.station) << '\t'
+        << (e.slot.empty() ? "-" : e.slot) << '\n';
+  for (const auto& [station, counts] : i.stations)
+    out << "Q\t" << encode(name) << '\t' << station << '\t' << counts[0] << '\t' << counts[1] << '\t' << counts[2] << '\n';
+  for (const auto& r : i.receipts)
+    out << "O\t" << encode(name) << '\t' << r.sequence << '\t' << encode(r.command) << '\t' << encode(r.result) << '\n';
+}
+
 void saveStateLocked() {
   const auto saveStart = std::chrono::steady_clock::now();
   bool committed = false;
@@ -423,6 +458,7 @@ void saveStateLocked() {
   snapshot << std::setprecision(17);
   snapshot << "E\t" << helion::server::runtimeEnvironmentName(runtimeEnvironment) << '\n';
   snapshot << "V\tGALAXY_KNOWLEDGE\t1\n";
+  snapshot << "V\tINVENTORY\t2\n";
   snapshot << "L\tTEST_ADMIN\t1\t" << adminReceipts.size() << '\n';
   for (const auto& [key, receipt] : adminReceipts)
     snapshot << "A\t" << key << '\t' << receipt.fingerprint << '\t' << encode(receipt.result) << '\n';
@@ -440,7 +476,9 @@ void saveStateLocked() {
   for (const auto& entry : profiles) commanderNames.push_back(entry.first);
   std::sort(commanderNames.begin(), commanderNames.end());
   for (const auto& name : commanderNames) {
-    const auto& profile = profiles.at(name);
+    auto& profile = profiles.at(name);
+    helion::inventory::validate(profile.inventory, name, profile.ownedShips);
+    helion::inventory::project(profile.inventory, profile.ownedShips);
     if (!helion::galaxy::validateKnowledge(profile.galaxyKnowledge))
       throw std::runtime_error("invalid commander galaxy knowledge");
     const auto& ship = activeShip(profile);
@@ -475,6 +513,7 @@ void saveStateLocked() {
       snapshot << '\t' << encode(owned.livery) << '\t' << owned.wearState << '\t' << owned.stored
         << '\t' << (owned.instanceId == profile.activeShipId) << '\t' << owned.visualVariantId << '\n';
     }
+    writeInventory(snapshot, name, profile.inventory);
     for (const auto& knowledge : profile.galaxyKnowledge)
       snapshot << "D\t" << encode(name) << '\t' << knowledge.systemId << '\t'
         << helion::galaxy::knowledgeLevelName(knowledge.level) << '\n';
@@ -562,6 +601,8 @@ void loadState() {
   std::map<std::string, std::set<std::string>> knowledgeRecords;
   bool telemetryRecord = false;
   bool knowledgeVersionRecord = false;
+  bool inventoryVersionRecord = false;
+  std::map<std::string, std::array<std::size_t, 3>> inventoryCounts;
   std::string galaxyEndRecord;
   std::size_t persistenceRecords = 0;
   bool firstRecord = true;
@@ -614,6 +655,9 @@ void loadState() {
       } else if (kind == "Z") {
         if (!knowledgeVersionRecord) throw std::runtime_error("unexpected persistence terminator");
         galaxyEndRecord = line;
+      } else if (kind == "V" && first == "INVENTORY") {
+        if (inventoryVersionRecord || line != "V\tINVENTORY\t2") throw std::runtime_error("invalid or duplicate inventory schema version");
+        inventoryVersionRecord = true;
       } else if (kind == "V") {
         if (knowledgeVersionRecord || line != "V\tGALAXY_KNOWLEDGE\t1")
           throw std::runtime_error("invalid or duplicate knowledge schema version");
@@ -744,7 +788,7 @@ void loadState() {
           legacyOwnedModules.clear();
           legacyFittedModules.fill("");
           std::size_t start = 0;
-          while (start <= extensions[2].size()) {
+          while (start <= extensions[2].size() && !(inventoryVersionRecord && extensions[2].empty())) {
             const auto end = extensions[2].find(',', start);
             const std::string id = extensions[2].substr(start, end == std::string::npos ? std::string::npos : end - start);
             const auto* module = helion::loadout::find(id);
@@ -754,7 +798,7 @@ void loadState() {
             if (end == std::string::npos) break;
             start = end + 1;
           }
-          if (legacyOwnedModules.empty()) throw std::runtime_error("malformed persisted module ownership");
+          if (legacyOwnedModules.empty() && !inventoryVersionRecord) throw std::runtime_error("malformed persisted module ownership");
         }
         for (std::size_t slot = 0; slot < helion::loadout::kSlotCount && extensions.size() >= slot + 4; ++slot) {
           const std::string& id = extensions[slot + 3];
@@ -865,7 +909,7 @@ void loadState() {
         owned.hullLevel = parseNumber(fields[17]); owned.engineLevel = parseNumber(fields[18]);
         owned.ownedModules.clear();
         std::size_t start = 0;
-        while (start <= fields[19].size()) {
+        while (start <= fields[19].size() && !(inventoryVersionRecord && fields[19].empty())) {
           const auto end = fields[19].find(',', start);
           const std::string id = fields[19].substr(start, end == std::string::npos ? std::string::npos : end - start);
           if (id.empty() || !helion::loadout::find(id) ||
@@ -898,6 +942,41 @@ void loadState() {
         }
         profile.ownedShips.push_back(std::move(owned));
         profile.nextShipSequence = static_cast<unsigned>(profile.ownedShips.size() + 1);
+      } else if (kind == "I" || kind == "J" || kind == "Q" || kind == "O") {
+        std::vector<std::string> fields; std::istringstream row(line); std::string field;
+        while (std::getline(row, field, '\t')) fields.push_back(field);
+        const auto owner = decode(first); auto found = profiles.find(owner);
+        if (!inventoryVersionRecord || found == profiles.end()) throw std::runtime_error("inventory references missing schema or owner");
+        auto& i = found->second.inventory;
+        if (kind == "I") {
+          if (fields.size() != 8 || inventoryCounts.count(owner)) throw std::runtime_error("invalid inventory metadata");
+          i.nextEquipment = inventoryNumber(fields[2]); i.nextOperation = inventoryNumber(fields[3]);
+          const auto delivered = inventoryNumber(fields[4]);
+          if (delivered > 1) throw std::runtime_error("invalid inventory mission proof");
+          i.oreDelivered = delivered == 1;
+          auto assets = inventoryNumber(fields[5]), stations = inventoryNumber(fields[6]), receipts = inventoryNumber(fields[7]);
+          if (assets > helion::inventory::kEquipmentLimit || stations > 2 || receipts > helion::inventory::kReceiptLimit)
+            throw std::runtime_error("inventory limits exceeded");
+          inventoryCounts[owner] = {static_cast<std::size_t>(assets), static_cast<std::size_t>(stations), static_cast<std::size_t>(receipts)};
+        } else {
+          if (!inventoryCounts.count(owner)) throw std::runtime_error("inventory metadata must precede holdings");
+          if (kind == "J") {
+            if (fields.size() != 8 || i.equipment.size() >= inventoryCounts.at(owner)[0]) throw std::runtime_error("invalid equipment record count");
+            i.equipment.push_back({fields[2], fields[3], fields[4], fields[5] == "-" ? "" : fields[5], fields[6] == "-" ? "" : fields[6], fields[7] == "-" ? "" : fields[7]});
+          } else if (kind == "Q") {
+            if (fields.size() != 6 || i.stations.size() >= inventoryCounts.at(owner)[1]) throw std::runtime_error("invalid station record count");
+            std::array<int, 3> quantities{};
+            for (int r = 0; r < 3; ++r) {
+              auto n = inventoryNumber(fields[3 + r]);
+              if (n > helion::inventory::kStationCapacity) throw std::runtime_error("station count limit");
+              quantities[r] = static_cast<int>(n);
+            }
+            if (!i.stations.emplace(fields[2], quantities).second) throw std::runtime_error("duplicate station inventory");
+          } else {
+            if (fields.size() != 5 || i.receipts.size() >= inventoryCounts.at(owner)[2]) throw std::runtime_error("invalid receipt count");
+            i.receipts.push_back({inventoryNumber(fields[2]), decode(fields[3]), decode(fields[4])});
+          }
+        }
       } else if (kind == "D" && !first.empty() && !second.empty() && !third.empty()) {
         std::string extra;
         std::getline(input, extra, '\t');
@@ -1002,9 +1081,21 @@ void loadState() {
         if (owned.instanceId == profile.activeShipId) ++activeCount;
       }
       if (activeCount != 1) throw std::runtime_error("profile active ship is ambiguous");
+      if (inventoryVersionRecord) {
+        auto counts = inventoryCounts.find(name);
+        if (counts == inventoryCounts.end() || counts->second != std::array<std::size_t, 3>{profile.inventory.equipment.size(), profile.inventory.stations.size(), profile.inventory.receipts.size()})
+          throw std::runtime_error("incomplete inventory records owner=" + name);
+        helion::inventory::validate(profile.inventory, name, profile.ownedShips);
+        auto projection = profile.ownedShips;
+        helion::inventory::project(profile.inventory, projection);
+        for (std::size_t n = 0; n < projection.size(); ++n)
+          if (projection[n].ownedModules != profile.ownedShips[n].ownedModules || projection[n].fittedModules != profile.ownedShips[n].fittedModules)
+            throw std::runtime_error("inconsistent inventory projection owner=" + name);
+      }
       refreshDerivedShipState(profile);
       resetCombatTarget(profile);
     }
+    inventoryMigrationPending = !inventoryVersionRecord;
     const auto now = static_cast<std::int64_t>(std::time(nullptr));
     for (auto it = companionTokens.begin(); it != companionTokens.end();) {
       if (profiles.count(it->second.user) == 0)
@@ -1022,12 +1113,13 @@ void loadState() {
 }
 
 bool migrationRequired() {
-  return ownershipMigrationPending || environmentMigrationPending || economyMigrationPending ||
+  return inventoryMigrationPending || ownershipMigrationPending || environmentMigrationPending || economyMigrationPending ||
     galaxyMigrationPending || knowledgeMigrationPending || std::any_of(profiles.begin(), profiles.end(),
       [](const auto& entry) { return entry.second.legacyCredential; });
 }
 
 void migrateLegacyProfiles() {
+  if (inventoryMigrationPending) throw std::runtime_error("offline G2 migration required: --inventory-migration plan|apply");
   auto migrated = profiles;
   bool changed = ownershipMigrationPending || environmentMigrationPending || economyMigrationPending ||
                  galaxyMigrationPending || knowledgeMigrationPending;
@@ -1052,6 +1144,218 @@ void migrateLegacyProfiles() {
   for (auto& [name, profile] : migrated) {
     (void)name;
     std::fill(profile.passwordHash.begin(), profile.passwordHash.end(), '\0');
+  }
+}
+
+void initializeInventory(Profile& p, std::string_view owner) {
+  for (const auto& f : p.ownedShips) helion::inventory::addShip(p.inventory, owner, f);
+  helion::inventory::project(p.inventory, p.ownedShips);
+}
+
+int resourceCapacity(const Profile& p) {
+  const auto& f = activeShip(p);
+  return helion::ships::cargoCapacity(f) -
+    (helion::inventory::cargoUsed(p.inventory, f) - helion::flight::cargoUsed(f.flight));
+}
+
+int offlineInventoryMigration(const std::string& action) {
+  auto converted = profiles;
+  std::map<std::string, std::vector<helion::inventory::Relocation>> report;
+  if (inventoryMigrationPending) {
+    for (auto& [name, p] : converted) {
+      try {
+        helion::inventory::importLegacy(p.inventory, name, p.ownedShips, report[name]);
+        // Retain an already-earned legacy turn-in entitlement, without inventing
+        // a new sale, currency, XP or reputation event during conversion.
+        p.inventory.oreDelivered = p.missionStage == 1 && p.missionOreMined && activeShip(p).flight.docked;
+        helion::inventory::project(p.inventory, p.ownedShips);
+      } catch (const std::exception& e) { throw std::runtime_error("migration conflict owner_encoded=" + encode(name) + " " + e.what()); }
+    }
+  }
+  for (const auto& [name, p] : converted) helion::inventory::validate(p.inventory, name, p.ownedShips);
+  // Prepare the entire candidate before creating a backup or writing any state.
+  for (const auto& [name, moves] : report) for (const auto& move : moves)
+    std::cout << "{\"kind\":\"spare-relocation\",\"owner\":" << inventoryJsonString(name)
+      << ",\"original_ship\":" << inventoryJsonString(move.ship) << ",\"definition\":" << inventoryJsonString(move.definition)
+      << ",\"asset\":" << inventoryJsonString(move.asset) << ",\"destination_station\":" << inventoryJsonString(move.destination) << "}\n";
+  if (action == "apply" && inventoryMigrationPending) {
+    const auto original = helion::server::readPrivateFile(dataPath, helion::server::kMaxPersistenceBytes);
+    const std::string backup = dataPath + ".pre-g2";
+    if (std::filesystem::exists(backup)) {
+      if (helion::server::readPrivateFile(backup, helion::server::kMaxPersistenceBytes) != original)
+        throw std::runtime_error("pre-G2 backup conflict; original state unchanged");
+    } else helion::server::writePrivateFile(backup, original);
+    helion::server::syncDirectory(backup);
+    profiles.swap(converted); inventoryMigrationPending = false;
+    // Other legacy transitions share the existing atomic writer and stable lock.
+    try {
+      for (auto& [name, p] : profiles) {
+        (void)name;
+        if (helion::security::migrateLegacyCredential(p.passwordHash, p.legacyCredential)) p.legacyCredential = false;
+      }
+      saveStateLocked();
+      if (serviceMetrics.storageFatal) throw std::runtime_error("uncertain G2 durability; freeze writes and recover");
+    } catch (...) { profiles.swap(converted); inventoryMigrationPending = true; throw; }
+  }
+  std::cout << "{\"valid\":true,\"inventory_schema\":2,\"action\":" << std::quoted(action)
+    << ",\"migration_required\":" << (inventoryMigrationPending ? "true" : "false") << "}\n";
+  return 0;
+}
+
+std::vector<std::string> inventoryView(const Profile& p, std::size_t offset) {
+  const auto& i = p.inventory; const auto& f = activeShip(p);
+  std::vector<std::string> lines;
+  if (offset > i.equipment.size()) return {"ERR invalid-inventory-page"};
+  const auto end = std::min(offset + 8, i.equipment.size());
+  lines.push_back("INVENTORY META next=" + std::to_string(i.nextOperation) + " equipment=" + std::to_string(i.equipment.size()) +
+    " offset=" + std::to_string(offset) + " next-page=" + (end < i.equipment.size() ? std::to_string(end) : "end") +
+    " delivered=" + std::to_string(i.oreDelivered) + " cargo-used=" + std::to_string(helion::inventory::cargoUsed(i, f)) +
+    " capacity=" + std::to_string(helion::ships::cargoCapacity(f)) + " ship=" + f.instanceId +
+    " station=" + helion::inventory::stationId(f.flight.station));
+  for (const char* resource : {"ore", "food", "parts"}) {
+    const auto r = helion::inventory::resourceIndex(resource);
+    lines.push_back("INVENTORY RESOURCE location=cargo resource=" + std::string(resource) + " quantity=" + std::to_string(helion::inventory::quantity(f.flight, r)));
+    if (f.flight.docked) {
+      const auto station = helion::inventory::stationId(f.flight.station); auto it = i.stations.find(station);
+      lines.push_back("INVENTORY RESOURCE location=station resource=" + std::string(resource) + " station=" + station +
+        " quantity=" + std::to_string(it == i.stations.end() ? 0 : it->second[r]));
+    }
+  }
+  for (std::size_t n = offset; n < end; ++n) {
+    const auto& e = i.equipment[n]; const auto* m = helion::loadout::find(e.definition);
+    lines.push_back("INVENTORY ASSET id=" + e.id + " definition=" + e.definition + " location=" + e.location +
+      " ship=" + (e.ship.empty() ? "none" : e.ship) + " station=" + (e.station.empty() ? "none" : e.station) +
+      " slot=" + (e.slot.empty() ? "none" : e.slot) + " effective=" +
+      std::to_string(e.location == "fit" && (m->slot != helion::loadout::Slot::weapon || e.slot == "hardpoint.1")));
+  }
+  lines.push_back("INVENTORY END"); return lines;
+}
+
+std::string inventoryMutation(Profile& p, const std::string& owner, const helion::protocol::Request& request) {
+  auto before = p; const auto marketsBefore = regionalMarkets; const auto telemetryBefore = economicTelemetry;
+  const bool dirtyBefore = flightStateDirty; bool saving = false;
+  try {
+    const auto sequence = inventoryNumber(request.first);
+    const auto command = request.second + (request.payload.empty() ? "" : " " + request.payload);
+    if (const auto* receipt = helion::inventory::replay(p.inventory, sequence, command)) return receipt->result;
+    auto& f = activeShip(p);
+    if (!f.flight.docked || f.flight.destroyed) throw std::runtime_error("dock-required");
+    std::vector<std::string> args; std::istringstream input(request.payload); std::string arg;
+    while (input >> arg) args.push_back(arg);
+    auto count = [&](std::size_t n) { if (args.size() != n) throw std::runtime_error("invalid-arguments"); };
+    auto amount = [&](const std::string& value, int maximum) {
+      if (value == "ALL") { if (maximum <= 0) throw std::runtime_error("insufficient-stock"); return maximum; }
+      auto n = inventoryNumber(value);
+      if (n == 0 || n > helion::inventory::kStationCapacity) throw std::runtime_error("invalid-quantity");
+      return static_cast<int>(n);
+    };
+    std::string result = "OK INVENTORY " + request.second;
+    if (request.second == "BUY") {
+      count(1); const auto* m = helion::loadout::find(args[0]); if (!m) throw std::runtime_error("unknown-module");
+      const int price = configuredPurchasePrice(m->purchasePrice, m->testAvailable);
+      if (p.credits < price) throw std::runtime_error("insufficient-credits");
+      const auto id = helion::inventory::allocate(p.inventory, owner);
+      p.inventory.equipment.push_back({id, m->id, "station", "", helion::inventory::stationId(f.flight.station), ""});
+      p.credits -= price;
+      helion::economy::recordCurrency(economicTelemetry, helion::economy::CurrencyFlow::sink, price);
+      economicTelemetry.modulePurchaseValue += price;
+      result += " asset=" + id + " definition=" + m->id + " cost=" + std::to_string(price);
+    } else if (request.second == "FIT") {
+      count(2); helion::inventory::fit(p.inventory, p.ownedShips, p.activeShipId, args[0], args[1]);
+      result += " asset=" + args[0] + " slot=" + args[1];
+    } else if (request.second == "UNFIT") {
+      count(2); const auto& e = helion::inventory::asset(p.inventory, args[0]);
+      if (e.location != "fit" || e.ship != p.activeShipId || e.slot != args[1]) throw std::runtime_error("asset-location-unavailable");
+      helion::inventory::unfit(p.inventory, p.ownedShips, p.activeShipId, args[1]); result += " asset=" + args[0] + " slot=" + args[1];
+    } else if (request.second == "STORE_ASSET" || request.second == "WITHDRAW_ASSET") {
+      count(1); helion::inventory::moveEquipment(p.inventory, p.ownedShips, p.activeShipId, args[0], request.second == "STORE_ASSET");
+      result += " asset=" + args[0];
+    } else if (request.second == "STORE" || request.second == "WITHDRAW") {
+      count(2); const int r = helion::inventory::resourceIndex(args[0]);
+      if (r < 0) throw std::runtime_error("unknown-resource");
+      auto it = p.inventory.stations.find(helion::inventory::stationId(f.flight.station));
+      const int maximum = request.second == "STORE" ? helion::inventory::quantity(f.flight, r) : (it == p.inventory.stations.end() ? 0 : it->second[r]);
+      const int n = amount(args[1], maximum);
+      helion::inventory::moveResource(p.inventory, p.ownedShips, p.activeShipId, args[0], n, request.second == "STORE");
+      result += " resource=" + args[0] + " quantity=" + std::to_string(n);
+    } else if (request.second == "SELL" || request.second == "BUY_RESOURCE") {
+      count(2); const int r = helion::inventory::resourceIndex(args[0]);
+      if (r < 0 || (r == 0 && request.second != "SELL")) throw std::runtime_error("unknown-resource");
+      if (request.second == "BUY_RESOURCE" && args[1] == "ALL") throw std::runtime_error("buy-requires-explicit-quantity");
+      const int n = amount(args[1], helion::inventory::quantity(f.flight, r));
+      if (r == 0) {
+        const auto sale = helion::economy::sellOre(regionalMarkets, f.flight, p.credits, p.experience, n, pricingPolicy());
+        if (!sale.committed) throw std::runtime_error(sale.line.substr(4));
+        helion::flight::DockTransaction transaction{f.flight.station, n, sale.unitPrice, sale.total, n * 5};
+        helion::economy::recordOreSale(economicTelemetry, transaction);
+        if (f.flight.station == 0 && p.missionStage == 1 && p.missionOreMined) p.inventory.oreDelivered = true;
+        result = sale.line;
+      } else {
+        const auto trade = helion::economy::trade(regionalMarkets, f.flight, p.credits, request.second == "BUY_RESOURCE", args[0], n, resourceCapacity(p), pricingPolicy());
+        if (!trade.committed) throw std::runtime_error(trade.line.substr(4));
+        helion::economy::recordMarketTrade(economicTelemetry, trade);
+        if (request.second == "BUY_RESOURCE") helion::career::purchased(p.career, f.flight.station, args[0], n);
+        result += " resource=" + args[0] + " quantity=" + std::to_string(n) + " credits=" + std::to_string(trade.total);
+      }
+    } else throw std::runtime_error("unknown-inventory-action");
+    helion::inventory::project(p.inventory, p.ownedShips);
+    helion::inventory::remember(p.inventory, sequence, command, result);
+    helion::inventory::validate(p.inventory, owner, p.ownedShips);
+    saving = true; persistStateLocked();
+    return result;
+  } catch (const std::exception& e) {
+    p = std::move(before); regionalMarkets = marketsBefore; economicTelemetry = telemetryBefore; flightStateDirty = dirtyBefore;
+    return saving ? "ERR persistence-failed" : "ERR inventory-rejected reason=" + std::string(e.what());
+  }
+}
+
+std::string legacyOutfit(Profile& p, const std::string& owner, const helion::protocol::Request& r) {
+  auto before = p; const auto telemetryBefore = economicTelemetry; const bool dirtyBefore = flightStateDirty;
+  bool saving = false;
+  try {
+    auto& f = activeShip(p); if (!f.flight.docked || f.flight.destroyed) return "ERR dock-required";
+    std::string result;
+    if (r.first == "REMOVE") {
+      helion::loadout::Slot slot;
+      if (r.second == "mining") slot = helion::loadout::Slot::mining;
+      else if (r.second == "engine") slot = helion::loadout::Slot::engine;
+      else if (r.second == "defense") slot = helion::loadout::Slot::defense;
+      else if (r.second == "weapon") slot = helion::loadout::Slot::weapon;
+      else return "ERR unknown-slot";
+      std::string address;
+      for (const auto& e : p.inventory.equipment) if (e.location == "fit" && e.ship == p.activeShipId &&
+          helion::loadout::find(e.definition)->slot == slot && (slot != helion::loadout::Slot::weapon || e.slot == "hardpoint.1")) address = e.slot;
+      if (address.empty()) return "ERR slot-empty";
+      helion::inventory::unfit(p.inventory, p.ownedShips, p.activeShipId, address);
+      result = "OK MODULE REMOVED slot=" + r.second;
+    } else {
+      const auto* m = helion::loadout::find(r.second); if (!m) return "ERR unknown-module";
+      const auto fit = helion::loadout::compatibility(*m, helion::ships::definition(f));
+      if (!fit.compatible) return "ERR module-incompatible reason=" + std::string(helion::loadout::fitIssueName(fit.issue));
+      std::vector<std::string> candidates;
+      for (const auto& e : p.inventory.equipment) if (e.definition == r.second &&
+          (e.ship == f.instanceId || (e.location == "station" && e.station == helion::inventory::stationId(f.flight.station)))) candidates.push_back(e.id);
+      if (r.first == "BUY") {
+        if (!candidates.empty()) return "ERR module-owned";
+        const int price = configuredPurchasePrice(m->purchasePrice, m->testAvailable);
+        if (p.credits < price) return "ERR insufficient-credits";
+        p.inventory.equipment.push_back({helion::inventory::allocate(p.inventory, owner), m->id, "station", "", helion::inventory::stationId(f.flight.station), ""});
+        p.credits -= price; helion::economy::recordCurrency(economicTelemetry, helion::economy::CurrencyFlow::sink, price);
+        economicTelemetry.modulePurchaseValue += price;
+        result = "OK MODULE BOUGHT module=" + r.second + " slot=" + helion::loadout::slotName(m->slot) + " cost=" + std::to_string(price);
+      } else {
+        if (candidates.empty()) return "ERR module-not-owned";
+        if (candidates.size() != 1) return "ERR CLIENT_UPDATE_REQUIRED ambiguous-equipment-use-asset-and-slot";
+        if (helion::inventory::asset(p.inventory, candidates[0]).location == "fit") return "ERR module-already-fitted";
+        helion::inventory::fit(p.inventory, p.ownedShips, p.activeShipId, candidates[0], helion::inventory::legacyAddress(m->slot));
+        result = "OK MODULE FIT module=" + r.second + " slot=" + helion::loadout::slotName(m->slot);
+      }
+    }
+    helion::inventory::project(p.inventory, p.ownedShips); helion::inventory::validate(p.inventory, owner, p.ownedShips);
+    saving = true; persistStateLocked(); return result;
+  } catch (const std::exception& e) {
+    p = std::move(before); economicTelemetry = telemetryBefore; flightStateDirty = dirtyBefore;
+    return saving ? "ERR persistence-failed" : "ERR inventory-rejected reason=" + std::string(e.what());
   }
 }
 
@@ -1347,9 +1651,11 @@ std::string executeTestAdmin(std::string_view payload, const std::string& user, 
       before = "gsc:" + std::to_string(next.credits) + ",xp:" + std::to_string(next.experience) +
         ",ships:" + std::to_string(next.ownedShips.size());
       const auto password = next.passwordHash, display = next.display;
-      next = Profile{}; next.passwordHash = password; next.display = display;
+      auto ledger = next.inventory; ledger.equipment.clear(); ledger.stations.clear(); ledger.oreDelivered = false;
+      next = Profile{}; next.passwordHash = password; next.display = display; next.inventory = std::move(ledger);
       initializeReputation(next); next.galaxyKnowledge = helion::galaxy::seedKnowledge(galaxyState);
       addStarterShip(next, op->target);
+      initializeInventory(next, op->target);
       resetCombatTarget(next);
       after = "gsc:1500,xp:0,ships:1";
       audit.requested = "starter";
@@ -1372,6 +1678,8 @@ std::string executeTestAdmin(std::string_view payload, const std::string& user, 
         before = std::to_string(next.ownedShips.size());
         const auto instance = helion::ships::deterministicInstanceId(op->target, next.nextShipSequence++);
         next.ownedShips.push_back(helion::ships::makePurchasedShip(instance, *hull, flight.station));
+        helion::inventory::addShip(next.inventory, op->target, next.ownedShips.back());
+        helion::inventory::project(next.inventory, next.ownedShips);
         after = std::to_string(next.ownedShips.size()); audit.requested = hull->id;
       } else if (op->field == "module" && (op->verb == AdminVerb::grant || op->verb == AdminVerb::revoke)) {
         const auto* module = helion::loadout::find(op->value);
@@ -1379,19 +1687,24 @@ std::string executeTestAdmin(std::string_view payload, const std::string& user, 
         audit.requested = module->id;
         audit.before = std::to_string(ship.ownedModules.size());
         if (!flight.docked || flight.destroyed) throw std::runtime_error("dock-required");
-        auto& owned = ship.ownedModules;
-        const auto match = std::find(owned.begin(), owned.end(), op->value);
-        before = std::to_string(owned.size());
+        auto& equipment = next.inventory.equipment;
+        auto match = std::find_if(equipment.begin(), equipment.end(), [&](const auto& e) {
+          return e.definition == op->value && (e.ship == ship.instanceId ||
+            (e.location == "station" && e.station == helion::inventory::stationId(flight.station)));
+        });
+        before = std::to_string(equipment.size());
         if (op->verb == AdminVerb::grant) {
-          if (match != owned.end()) throw std::runtime_error("module-already-owned");
-          owned.push_back(op->value);
+          if (match != equipment.end()) throw std::runtime_error("module-already-owned");
+          equipment.push_back({helion::inventory::allocate(next.inventory, op->target), op->value, "station", "", helion::inventory::stationId(flight.station), ""});
         } else {
-          if (match == owned.end()) throw std::runtime_error("module-not-owned");
-          if (std::find(ship.fittedModules.begin(), ship.fittedModules.end(), op->value) != ship.fittedModules.end())
-            throw std::runtime_error("module-is-fitted");
-          owned.erase(match);
+          if (match == equipment.end()) throw std::runtime_error("module-not-owned");
+          if (match->location == "fit") throw std::runtime_error("module-is-fitted");
+          if (std::count_if(equipment.begin(), equipment.end(), [&](const auto& e) { return e.definition == op->value; }) > 1)
+            throw std::runtime_error("ambiguous-module-use-asset-workflow");
+          equipment.erase(match);
         }
-        after = std::to_string(owned.size()); audit.requested = module->id;
+        helion::inventory::project(next.inventory, next.ownedShips);
+        after = std::to_string(equipment.size()); audit.requested = module->id;
       } else if (op->field == "station" && op->verb == AdminVerb::teleport) {
         int station = -1;
         const auto parsed = std::from_chars(op->value.data(), op->value.data() + op->value.size(), station);
@@ -1444,6 +1757,8 @@ std::string executeTestAdmin(std::string_view payload, const std::string& user, 
         after = op->verb == AdminVerb::get ? before : std::to_string(value);
         numeric = true;
       }
+      helion::inventory::project(next.inventory, next.ownedShips);
+      helion::inventory::validate(next.inventory, op->target, next.ownedShips);
       for (const auto& owned : next.ownedShips)
         if (!helion::ships::validate(owned)) throw std::runtime_error("ship-invariant-violation");
     }
@@ -1521,7 +1836,7 @@ int performTestRecovery(const std::string& action, const std::string& id, const 
       const auto content = readPrivateFile(dataPath, 64 * 1024 * 1024);
       const auto header = "HELION_TEST_SNAPSHOT_V1 test " + environmentPolicy.instance + " " +
         (environmentPolicy.cheapEconomy() ? "convenience" : "production-like") + " " + id + " " +
-        std::to_string(std::time(nullptr)) + " native-0.2.0-admin1 " + digest(content) + "\n";
+        std::to_string(std::time(nullptr)) + " native-inventory2-admin1 " + digest(content) + "\n";
       audit.before = digest(content); audit.after = audit.before; audit.requested = id;
       log("intent", "snapshot");
       writePrivateFile(snapshot, header + content);
@@ -1544,10 +1859,12 @@ int performTestRecovery(const std::string& action, const std::string& id, const 
       std::string version, env, instance, policy, snapshotId, timestamp, build, checksum, extra;
       if (!(header >> version >> env >> instance >> policy >> snapshotId >> timestamp >> build >> checksum) ||
           (header >> extra) || version != "HELION_TEST_SNAPSHOT_V1" || env != "test" ||
-          instance != environmentPolicy.instance || snapshotId != id || build != "native-0.2.0-admin1" ||
+          instance != environmentPolicy.instance || snapshotId != id || build != "native-inventory2-admin1" ||
           timestamp.empty() || timestamp.find_first_not_of("0123456789") != std::string::npos ||
           policy != (environmentPolicy.cheapEconomy() ? "convenience" : "production-like") ||
           checksum != digest(std::string_view(content).substr(end + 1))) throw std::runtime_error("snapshot-compatibility-failed");
+      std::map<std::string, helion::inventory::State> existingInventory;
+      for (const auto& [name, p] : profiles) existingInventory.emplace(name, p.inventory);
       // Validate with the normal strict loader in this offline process. The live
       // file is untouched on any failure, including partial/inconsistent saves.
       const auto original = dataPath;
@@ -1565,6 +1882,23 @@ int performTestRecovery(const std::string& action, const std::string& id, const 
         dataPath = original;
         unlink(candidate.c_str());
       } catch (...) { dataPath = original; unlink(candidate.c_str()); throw; }
+      for (auto& [name, p] : profiles) {
+        const auto previous = existingInventory.find(name);
+        if (previous == existingInventory.end()) continue;
+        const auto& current = previous->second;
+        // Restore holdings without reissuing identities or making consumed
+        // operation sequences fresh. Retained receipts must share one history.
+        p.inventory.nextEquipment = std::max(p.inventory.nextEquipment, current.nextEquipment);
+        for (const auto& receipt : p.inventory.receipts)
+          for (const auto& old : current.receipts)
+            if (old.sequence == receipt.sequence && (old.command != receipt.command || old.result != receipt.result))
+              throw std::runtime_error("inventory-recovery-ledger-conflict owner=" + name);
+        if (current.nextOperation >= p.inventory.nextOperation) {
+          p.inventory.nextOperation = current.nextOperation;
+          p.inventory.receipts = current.receipts;
+        }
+        helion::inventory::validate(p.inventory, name, p.ownedShips);
+      }
       if (!profiles.count(account) || profiles.at(account).passwordHash != actorProfile.passwordHash)
         throw std::runtime_error("snapshot-operator-mismatch");
       for (const auto& [receiptKey, receipt] : existingReceipts) {
@@ -1578,8 +1912,9 @@ int performTestRecovery(const std::string& action, const std::string& id, const 
       // knowledge and messages. The invitation policy and audit never roll back.
       for (auto& [name, profile] : profiles) {
         const auto passwordHash = profile.passwordHash, display = profile.display;
-        profile = Profile{}; profile.passwordHash = passwordHash; profile.display = display;
-        initializeReputation(profile); addStarterShip(profile, name); resetCombatTarget(profile);
+        auto ledger = profile.inventory; ledger.equipment.clear(); ledger.stations.clear(); ledger.oreDelivered = false;
+        profile = Profile{}; profile.passwordHash = passwordHash; profile.display = display; profile.inventory = std::move(ledger);
+        initializeReputation(profile); addStarterShip(profile, name); initializeInventory(profile, name); resetCombatTarget(profile);
         profile.galaxyKnowledge = helion::galaxy::seedKnowledge(helion::galaxy::seedState());
       }
       regionalMarkets = helion::economy::seedMarkets(pricingPolicy());
@@ -1689,7 +2024,7 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
     clients.push_back(fd);
   }
   sendLine(fd, helion::protocol::welcomeLine());
-  sendLine(fd, "INFO commands=PROTOCOL CREATE LOGIN COMPANION CHAT PROFILE STATE GALNET ECONOMY GALAXY CONTACTS BUY SELL MISSION ACCEPT TURNIN CAREER UPGRADE REPAIR REFUEL OUTFIT SHIPYARD FIRE RECOVER LAUNCH INPUT FLIGHT MINE DOCK QUIT legacy-version=2 binary-version=1");
+  sendLine(fd, "INFO commands=PROTOCOL CREATE LOGIN COMPANION CHAT PROFILE STATE GALNET ECONOMY GALAXY CONTACTS BUY SELL MISSION ACCEPT TURNIN CAREER UPGRADE REPAIR REFUEL OUTFIT SHIPYARD FIRE RECOVER LAUNCH INPUT FLIGHT MINE DOCK QUIT INVENTORY legacy-version=2 binary-version=1 inventory=g2");
 
   std::string user;
   AuthKind authKind = AuthKind::none;
@@ -1876,6 +2211,7 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
               environmentPolicy.invitationCredentials.at(name) : encoded;
             profile.display = display;
             addStarterShip(profile, name);
+            initializeInventory(profile, name);
             profiles.emplace(name, std::move(profile));
             const auto telemetryBefore = economicTelemetry;
             helion::economy::recordCurrency(economicTelemetry, helion::economy::CurrencyFlow::faucet, 1500);
@@ -2301,6 +2637,7 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
               const auto galnetBefore = galnetEvents;
               profile.missionStage = 1;
               profile.missionOreMined = false;
+              profile.inventory.oreDelivered = false;
               try {
                 addGalNetEvent("orion-first-ore-available", "Orion Extraction Group opened the First Ore contract under Kepler Authority jurisdiction.");
                 persistStateLocked();
@@ -2315,7 +2652,7 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
               }
             }
           } else if (profile.missionStage != 1) response = "ERR mission-not-active";
-          else if (!profile.missionOreMined || !activeShip(profile).flight.docked) response = "ERR objective-incomplete";
+          else if (!profile.missionOreMined || !profile.inventory.oreDelivered || !activeShip(profile).flight.docked || activeShip(profile).flight.station != 0) response = "ERR objective-incomplete";
           else if (profile.credits > std::numeric_limits<int>::max() - 250 ||
                    profile.experience > std::numeric_limits<int>::max() - 25) response = "ERR profile-limit";
           else {
@@ -2471,12 +2808,14 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
               const auto before = profile;
               const bool dirtyBefore = flightStateDirty;
               const auto telemetryBefore = economicTelemetry;
+              try {
               const std::string instance = helion::ships::deterministicInstanceId(user, profile.nextShipSequence++);
               profile.credits -= price;
               profile.ownedShips.push_back(helion::ships::makePurchasedShip(instance, *hull, station));
+              helion::inventory::addShip(profile.inventory, user, profile.ownedShips.back());
+              helion::inventory::project(profile.inventory, profile.ownedShips);
               helion::economy::recordCurrency(economicTelemetry, helion::economy::CurrencyFlow::sink, price);
               economicTelemetry.shipPurchaseValue += price;
-              try {
                 persistStateLocked();
                 responses.push_back("OK SHIP PURCHASED instance=" + instance + " hull=" + std::string(hull->id) +
                   " cost=" + std::to_string(price));
@@ -2520,6 +2859,25 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
           }
         }
         for (const auto& response : responses) sendResponse(fd, response);
+      } else if (request.command == helion::protocol::Command::inventory) {
+        if (user.empty()) { sendLine(fd, "ERR login-required"); continue; }
+        std::vector<OutboundResponse> responses;
+        {
+          std::lock_guard<std::mutex> lock(stateMutex);
+          auto& p = profiles.at(user);
+          if (request.first == "LIST") {
+            try {
+              const auto offset = inventoryNumber(request.second);
+              if (offset > helion::inventory::kEquipmentLimit) throw std::runtime_error("invalid-page");
+              for (const auto& line : inventoryView(p, static_cast<std::size_t>(offset))) responses.push_back(line);
+            } catch (...) { responses.push_back("ERR invalid-inventory-page"); }
+          } else {
+            responses.push_back(inventoryMutation(p, user, request));
+            for (const auto& line : inventoryView(p, 0)) responses.push_back(line);
+            responses.push_back(loadoutLine(p)); appendFlightState(responses, p);
+          }
+        }
+        for (const auto& response : responses) sendResponse(fd, response);
       } else if (request.command == helion::protocol::Command::refuel ||
                  request.command == helion::protocol::Command::outfit) {
         if (user.empty()) { sendLine(fd, "ERR login-required"); continue; }
@@ -2557,95 +2915,14 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
             appendFlightState(responses, profile);
           } else if (request.first == "LIST") {
             appendOutfittingState(responses, profile);
-          } else if (!activeShip(profile).flight.docked) {
-            responses.push_back("ERR dock-required");
           } else {
-            const auto* module = helion::loadout::find(request.second);
-            helion::loadout::Slot slot = helion::loadout::Slot::mining;
-            bool validSlot = true;
-            if (request.first == "REMOVE") {
-              if (request.second == "mining") slot = helion::loadout::Slot::mining;
-              else if (request.second == "engine") slot = helion::loadout::Slot::engine;
-              else if (request.second == "defense") slot = helion::loadout::Slot::defense;
-              else if (request.second == "weapon") slot = helion::loadout::Slot::weapon;
-              else validSlot = false;
-              if (!validSlot) responses.push_back("ERR unknown-slot");
-              else if (activeShip(profile).fittedModules[helion::loadout::slotIndex(slot)].empty()) responses.push_back("ERR slot-empty");
-              else {
-                const auto before = profile;
-                const bool dirtyBefore = flightStateDirty;
-                activeShip(profile).fittedModules[helion::loadout::slotIndex(slot)].clear();
-                refreshDerivedShipState(profile);
-                try {
-                  persistStateLocked();
-                  responses.push_back("OK MODULE REMOVED slot=" + request.second);
-                } catch (const std::exception& error) {
-                  profile = before;
-                  flightStateDirty = dirtyBefore;
-                  responses.push_back("ERR persistence-failed");
-                  std::cerr << error.what() << '\n';
-                }
-              }
-            } else if (!module) {
-              responses.push_back("ERR unknown-module");
-            } else if (request.first == "BUY") {
-              const auto fit = helion::loadout::compatibility(*module,
-                helion::ships::definition(activeShip(profile)));
-              const int price = configuredPurchasePrice(module->purchasePrice, module->testAvailable);
-              if (ownsModule(profile, request.second)) responses.push_back("ERR module-owned");
-              else if (!fit.compatible) responses.push_back("ERR module-incompatible reason=" +
-                std::string(helion::loadout::fitIssueName(fit.issue)));
-              else if (profile.credits < price) responses.push_back("ERR insufficient-credits");
-              else {
-                const auto before = profile;
-                const bool dirtyBefore = flightStateDirty;
-                const auto telemetryBefore = economicTelemetry;
-                profile.credits -= price;
-                activeShip(profile).ownedModules.push_back(module->id);
-                helion::economy::recordCurrency(economicTelemetry, helion::economy::CurrencyFlow::sink, price);
-                economicTelemetry.modulePurchaseValue += price;
-                try {
-                  persistStateLocked();
-                  responses.push_back("OK MODULE BOUGHT module=" + std::string(module->id) +
-                                     " slot=" + helion::loadout::slotName(module->slot) +
-                                     " cost=" + std::to_string(price));
-                  responses.push_back("TRANSACTION MODULE_PURCHASE module=" + std::string(module->id) +
-                                     " slot=" + helion::loadout::slotName(module->slot) +
-                                     " credits=" + std::to_string(price));
-                } catch (const std::exception& error) {
-                  profile = before;
-                  flightStateDirty = dirtyBefore;
-                  economicTelemetry = telemetryBefore;
-                  responses.push_back("ERR persistence-failed");
-                  std::cerr << error.what() << '\n';
-                }
-              }
-            } else if (request.first == "FIT") {
-              const auto fit = helion::loadout::compatibility(*module,
-                helion::ships::definition(activeShip(profile)));
-              if (!ownsModule(profile, request.second)) responses.push_back("ERR module-not-owned");
-              else if (!fit.compatible) responses.push_back("ERR module-incompatible reason=" +
-                std::string(helion::loadout::fitIssueName(fit.issue)));
-              else if (activeShip(profile).fittedModules[helion::loadout::slotIndex(module->slot)] == module->id)
-                responses.push_back("ERR module-already-fitted");
-              else {
-                const auto before = profile;
-                const bool dirtyBefore = flightStateDirty;
-                activeShip(profile).fittedModules[helion::loadout::slotIndex(module->slot)] = module->id;
-                refreshDerivedShipState(profile);
-                try {
-                  persistStateLocked();
-                  responses.push_back("OK MODULE FIT module=" + std::string(module->id) +
-                                     " slot=" + helion::loadout::slotName(module->slot));
-                } catch (const std::exception& error) {
-                  profile = before;
-                  flightStateDirty = dirtyBefore;
-                  responses.push_back("ERR persistence-failed");
-                  std::cerr << error.what() << '\n';
-                }
-              }
-            } else {
-              responses.push_back("ERR invalid-outfit-action");
+            const auto result = legacyOutfit(profile, user, request);
+            responses.push_back(result);
+            if (request.first == "BUY" && result.rfind("OK MODULE BOUGHT ", 0) == 0) {
+              const auto* module = helion::loadout::find(request.second);
+              responses.push_back("TRANSACTION MODULE_PURCHASE module=" + std::string(module->id) +
+                " slot=" + helion::loadout::slotName(module->slot) + " credits=" +
+                std::to_string(configuredPurchasePrice(module->purchasePrice, module->testAvailable)));
             }
             responses.push_back(loadoutLine(profile));
             appendFlightState(responses, profile);
@@ -2737,7 +3014,7 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
             auto& owned = activeShip(profile);
             const auto transaction = helion::economy::trade(regionalMarkets, owned.flight, profile.credits,
               request.command == helion::protocol::Command::buy, request.first, quantity,
-              helion::ships::cargoCapacity(owned), pricingPolicy());
+              resourceCapacity(profile), pricingPolicy());
             if (transaction.committed) {
               if (request.command == helion::protocol::Command::buy)
                 helion::career::purchased(profile.career, owned.flight.station, request.first, quantity);
@@ -2788,13 +3065,11 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
             else if (request.command == helion::protocol::Command::mine) {
               const auto* mining = fittedModule(profile, helion::loadout::Slot::mining);
               result = mining && helion::ships::definition(owned).miningCapability ?
-                helion::flight::mine(flight, helion::ships::cargoCapacity(owned), true, mining->miningCooldownMultiplier) :
+                helion::flight::mine(flight, resourceCapacity(profile), true, mining->miningCooldownMultiplier) :
                 "ERR mining-module-required";
             } else {
-              const auto sale = helion::economy::dockAndSellOre(regionalMarkets, flight, profile.credits,
-                                                                profile.experience, pricingPolicy());
-              result = sale.line;
-              transaction = sale.transaction;
+              result = helion::flight::dockRetainingOre(flight);
+              transaction.station = flight.station;
             }
             if (result.rfind("OK", 0) == 0) {
               if (request.command == helion::protocol::Command::launch) {
@@ -2860,6 +3135,7 @@ int main(int argc, char** argv) {
   int positional = 0;
   bool economySelected = false;
   std::string recoveryAction, recoveryId, recoveryOperator;
+  std::string inventoryMigrationAction;
   std::string operationAction, operationId, operationReason;
   unsigned drainSeconds = 1, warningSeconds = 60;
   bool drainSelected = false, warningSelected = false, validateOnly = false;
@@ -2902,6 +3178,10 @@ int main(int argc, char** argv) {
         operationReason = argv[++i];
         if (!helion::server::safeIdentifier(operationReason, 96)) throw std::invalid_argument("invalid operational reason");
       }
+      else if (arg == "--inventory-migration" && i + 1 < argc && inventoryMigrationAction.empty()) {
+        inventoryMigrationAction = argv[++i];
+        if (inventoryMigrationAction != "plan" && inventoryMigrationAction != "apply") throw std::invalid_argument("invalid inventory migration action");
+      }
       else if (arg == "--environment" && i + 1 < argc) {
         const auto parsed = helion::server::parseRuntimeEnvironment(argv[++i]);
         if (!parsed || environmentPolicy.explicitEnvironment) throw std::invalid_argument("unknown or repeated environment");
@@ -2942,7 +3222,8 @@ int main(int argc, char** argv) {
       (!operationReason.empty() && operationAction.empty())) {
     std::cerr << "explicit Production operation/environment/reason required\n"; return 2;
   }
-  if ((validateOnly && !recoveryAction.empty()) ||
+  if ((!inventoryMigrationAction.empty() && (validateOnly || !recoveryAction.empty() || !operationAction.empty())) ||
+      (validateOnly && !recoveryAction.empty()) ||
       (runtimeEnvironment == helion::server::RuntimeEnvironment::production && helion::build::channel == "TEST")) {
     std::cerr << "incompatible release channel or offline operation\n"; return 2;
   }
@@ -2985,19 +3266,24 @@ int main(int argc, char** argv) {
   try {
     dataLock = std::make_unique<helion::server::DataLock>(dataPath);
     std::lock_guard<std::mutex> lock(stateMutex);
-    helion::server::publishStatus(dataPath, environmentPolicy, helion::server::ServicePhase::loading,
+    if (inventoryMigrationAction.empty()) helion::server::publishStatus(dataPath, environmentPolicy, helion::server::ServicePhase::loading,
       serviceMetrics, 0, 0, 0, false);
     dummyPasswordHash = helion::security::hashPassword(std::string(12, 'x'));
     helion::server::operationLog(environmentPolicy, "persistence-load", "loading");
     // Verification can diagnose backups even when the live file is damaged.
     if (validateOnly && !std::filesystem::exists(dataPath)) throw std::runtime_error("validation requires existing state");
     if (operationAction.empty() || operationAction == "BACKUP" || operationAction == "PREPARE_UPGRADE") loadState();
+    if (!inventoryMigrationAction.empty()) {
+      if (!std::filesystem::exists(dataPath)) throw std::runtime_error("migration requires an existing offline save");
+      return offlineInventoryMigration(inventoryMigrationAction);
+    }
     if (validateOnly) {
       std::cout << "{\"valid\":true,\"migration_required\":" << (migrationRequired() ? "true" : "false")
         << ",\"environment\":\"" << helion::server::runtimeEnvironmentName(runtimeEnvironment)
         << "\",\"build_id\":\"" << helion::build::id << "\"}\n";
       return 0;
     }
+    if (inventoryMigrationPending) throw std::runtime_error("offline G2 migration required: --inventory-migration plan|apply");
     if (operationAction.empty() || operationAction == "BACKUP" || operationAction == "PREPARE_UPGRADE")
       environmentPolicy.protectStorage(dataPath, accessFile, certificate, privateKey);
     if (!operationAction.empty()) return performProductionOperation(operationAction, operationId, operationReason);
@@ -3014,7 +3300,7 @@ int main(int argc, char** argv) {
     if (!recoveryAction.empty()) return performTestRecovery(recoveryAction, recoveryId, recoveryOperator);
   } catch (const std::exception& error) {
     helion::server::operationLog(environmentPolicy, "startup", "fatal");
-    if (dataLock) {
+    if (dataLock && inventoryMigrationAction.empty()) {
       try { helion::server::publishStatus(dataPath, environmentPolicy, helion::server::ServicePhase::fatal,
         serviceMetrics, 0, 0, 0, false); } catch (...) {}
     }

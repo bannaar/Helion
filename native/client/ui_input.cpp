@@ -39,6 +39,11 @@ std::string UiInput::activate(View& view, UiHitResult hit) {
       }
       clearCredentials(); publishDraft(ui); return command;
     }
+    case UiControlId::inventoryToggle:
+      ui.inventoryPanel = !ui.inventoryPanel; ui.selected = 0; return "INVENTORY LIST 0";
+    case UiControlId::inventorySlotPrevious: ui.inventorySlot = std::max(0, ui.inventorySlot - 1); return {};
+    case UiControlId::inventorySlotNext: ui.inventorySlot = (ui.inventorySlot + 1) % 32; return {};
+    case UiControlId::inventoryRow: ui.selected = hit.index; ui.inventorySlot = 0; return {};
     case UiControlId::stationMarket: return open(view, GameEngineState::STATION_MARKET) ? "FLIGHT" : "";
     case UiControlId::stationMission: return open(view, GameEngineState::STATION_CAREER) ? "CAREER" : "";
     case UiControlId::stationOutfitting: return open(view, GameEngineState::STATION_OUTFITTING) ? "OUTFIT LIST" : "";
@@ -54,7 +59,7 @@ std::string UiInput::activate(View& view, UiHitResult hit) {
       view.engine.back(); view.engine.project(ui); return {};
     case UiControlId::introDismiss:
       view.engine.back(); view.engine.project(ui); return "CAREER DISMISS";
-    case UiControlId::marketFood: case UiControlId::marketParts: case UiControlId::outfitRow:
+    case UiControlId::marketFood: case UiControlId::marketParts: case UiControlId::marketOre: case UiControlId::outfitRow:
       ui.selected = hit.index; return {};
     case UiControlId::shipyardRow: ui.selected = hit.index; return {};
     case UiControlId::missionRow: ui.missionSelected = std::clamp(hit.index, 0, 2); return {};
@@ -146,8 +151,8 @@ std::string UiInput::handle(View& view, const SDL_Event& event, int width, int h
   if (key == SDLK_UP || key == SDLK_DOWN) {
     if (ui.screen == UiScreen::mission) ui.missionSelected = std::clamp(ui.missionSelected + (key == SDLK_DOWN ? 1 : -1), 0, 2);
     else {
-      const int maximum = ui.screen == UiScreen::station ? 10 : ui.screen == UiScreen::market ? 1 :
-        ui.screen == UiScreen::outfitting ? int(loadout::kCatalogue.size()) - 1 :
+      const int maximum = ui.screen == UiScreen::station ? 10 : ui.screen == UiScreen::market ? (ui.inventoryKnown ? 2 : 1) :
+        ui.screen == UiScreen::outfitting ? (ui.inventoryPanel ? 2 + int(ui.inventoryAssets.size()) : int(loadout::kCatalogue.size()) - 1) :
         ui.screen == UiScreen::shipyard ? std::max(0, int(ui.shipyardRows.size()) - 1) :
         ui.screen == UiScreen::galnet ? std::max(0, std::min(9, int(ui.galnet.size()) - ui.scrollOffset) - 1) : 0;
       ui.selected = std::clamp(ui.selected + (key == SDLK_DOWN ? 1 : -1), 0, maximum);
@@ -168,6 +173,7 @@ std::string UiInput::handle(View& view, const SDL_Event& event, int width, int h
       const int stage = ui.missionSelected == 0 ? ui.missionStage : ui.missionSelected == 1 ? ui.career.supply : ui.career.response;
       return invoke(stage == 0 ? UiControlId::missionAccept : UiControlId::missionTurnIn);
     }
+    if (ui.screen == UiScreen::outfitting && ui.inventoryPanel) return invoke(ui.selected < 3 ? UiControlId::inventoryStore : UiControlId::inventoryFit);
     if (ui.screen == UiScreen::outfitting) {
       const auto id = loadout::kCatalogue[std::clamp(ui.selected, 0, int(loadout::kCatalogue.size()) - 1)].id;
       return invoke(std::find(ui.ownedModules.begin(), ui.ownedModules.end(), id) == ui.ownedModules.end() ? UiControlId::outfitBuy : UiControlId::outfitFit);
@@ -186,6 +192,18 @@ std::string UiInput::handle(View& view, const SDL_Event& event, int width, int h
     if (key == SDLK_MINUS || key == SDLK_KP_MINUS) return invoke(UiControlId::marketQuantityDown);
   }
   if (ui.screen == UiScreen::outfitting) {
+    if (key == SDLK_i) return invoke(UiControlId::inventoryToggle);
+    if (ui.inventoryPanel) {
+      if (key == SDLK_s) return invoke(UiControlId::inventoryStore);
+      if (key == SDLK_w) return invoke(UiControlId::inventoryWithdraw);
+      if (key == SDLK_f) return invoke(UiControlId::inventoryFit);
+      if (key == SDLK_r) return invoke(UiControlId::inventoryUnfit);
+      if (key == SDLK_LEFT) return invoke(UiControlId::inventorySlotPrevious);
+      if (key == SDLK_RIGHT) return invoke(UiControlId::inventorySlotNext);
+      if (key == SDLK_EQUALS) return invoke(UiControlId::marketQuantityUp);
+      if (key == SDLK_MINUS) return invoke(UiControlId::marketQuantityDown);
+      return {};
+    }
     if (key == SDLK_b) return invoke(UiControlId::outfitBuy);
     if (key == SDLK_f) return invoke(UiControlId::outfitFit);
     if (key == SDLK_r) return invoke(UiControlId::outfitRemove);

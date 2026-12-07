@@ -73,6 +73,7 @@ def exercise(server, root, cert, key, binary):
                 'COMPANION AUTH ' + token, 'CHAT forbidden', 'BUY food 1', 'SELL food 1',
                 'LAUNCH', 'INPUT 1 0 0', 'FLIGHT', 'MINE', 'DOCK', 'CONTACTS', 'MISSION',
                 'ACCEPT', 'TURNIN', 'UPGRADE hull', 'REPAIR', 'REFUEL', 'OUTFIT LIST',
+                'INVENTORY LIST 0', 'INVENTORY 1 BUY pulse-laser',
                 'SHIPYARD LIST', 'FIRE RAIDER-1', 'RECOVER', 'CAREER', 'GALAXY', 'ECONOMY', 'GALNET',
             )
             for request in denied:

@@ -90,6 +90,12 @@ def start_server(binary, root, cert, key, database='tls.db', extra=None):
     if extra:
         command += extra
     command += ['--cert', str(cert), '--key', str(key)]
+    fixture = root / database
+    if fixture.is_file() and not fixture.is_symlink() and b'V\tINVENTORY\t2\n' not in fixture.read_bytes():
+        # Explicit offline conversion belongs to the disposable test fixture,
+        # never to ordinary server startup or operational data.
+        fixture.chmod(0o600)
+        run(command + ['--inventory-migration', 'apply'])
     process = subprocess.Popen(command,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):

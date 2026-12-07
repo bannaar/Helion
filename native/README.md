@@ -15,6 +15,25 @@ playable top-down mining sector with server-authoritative flight and saved payou
 Networking and the command parser remain
 usable from a terminal with `--terminal`.
 
+## G2 inventory and compatibility
+
+The local 0.2.3 candidate adds counted ore/food/parts, individual equipment,
+private station storage, physical fitting and explicit ore sales. Docking retains
+ore; First Ore requires an accepted contract, mining, a qualifying Kepler sale,
+then turn-in. Core UI: F4 market selects ore/quantity/sell-all; F6 and I open
+storage/assets, with distinct equipment IDs and selectable physical addresses.
+Legacy renderer: F1 enters docked command context; Enter opens its existing console.
+Both use the same server-owned transactions over verified TLS.
+
+`INVENTORY LIST 0` returns the next operation sequence and a page of holdings.
+Use `INVENTORY sequence action arguments` for G2 writes; retries must retain both
+sequence and payload. See [G2 migration and command reference](../docs/development/G2_MIGRATION.md)
+for exact syntax, limits, replay expiry, migration and recovery. Text v2 and binary
+v1 remain supported; old unambiguous outfit commands remain available, while
+ambiguous equipment selection requires the new asset/address workflow.
+Do not point this candidate at the commissioned TEST state or install it there
+without a separate operational upgrade authorization.
+
 ## Build
 
 From the repository root:

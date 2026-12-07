@@ -90,6 +90,7 @@ std::string mine(State& state, bool miningEnabled = true, double cooldownMultipl
 std::string mine(State& state, int cargoCapacity, bool miningEnabled = true,
                  double cooldownMultiplier = 1.0);
 std::string dock(State& state, int& credits, int& experience, DockTransaction* transaction = nullptr);
+std::string dockRetainingOre(State& state);
 std::string dockAtPrice(State& state, int& credits, int& experience, int oreUnitPrice,
                         DockTransaction* transaction = nullptr);
 std::string dockTransactionLine(const DockTransaction& transaction);

@@ -101,6 +101,8 @@ RestockResult restock(MarketState& state, PricingPolicy policy);
 TradeResult trade(MarketState& markets, flight::State& ship, int& credits, bool playerBuying,
                   std::string_view commodityId, int quantity, int cargoCapacity,
                   PricingPolicy policy);
+TradeResult sellOre(MarketState& markets, flight::State& ship, int& credits,
+                    int& experience, int quantity, PricingPolicy policy);
 DockSaleResult dockAndSellOre(MarketState& markets, flight::State& ship, int& credits,
                               int& experience, PricingPolicy policy);
 

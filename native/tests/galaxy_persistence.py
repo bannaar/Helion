@@ -67,7 +67,7 @@ def main():
         assert len(physical) == 200 and baseline.count('\nD\t') == 400
         assert SCHEMA in baseline
         # Seeded profiles are docked; no simulation action is issued in this test.
-        preserved = [line for line in baseline_rows if not line.startswith(('Y\t', 'D\t', 'V\t', 'Z\t'))]
+        preserved = [line for line in baseline_rows if not line.startswith(('Y\t', 'D\t', 'V\tGALAXY_KNOWLEDGE', 'Z\t'))]
         for legacy_count in (28, 90):
             legacy_physical = physical[:legacy_count]
             legacy_physical = [line.replace('Y\tDARKWARD\t0\tUNCLAIMED\t\tUNKNOWN',
@@ -83,7 +83,7 @@ def main():
             assert sum(line.startswith('Y\t') for line in rows) == 200
             assert sum(line.startswith('D\t') for line in rows) == 400
             assert 'D\tsurveyor\tDARKWARD\tSURVEYED\n' in rows
-            actual_preserved = [line for line in rows if not line.startswith(('Y\t', 'D\t', 'V\t', 'Z\t'))]
+            actual_preserved = [line for line in rows if not line.startswith(('Y\t', 'D\t', 'V\tGALAXY_KNOWLEDGE', 'Z\t'))]
             assert actual_preserved == preserved, ''.join(difflib.unified_diff(preserved, actual_preserved))
             query(args.server, root, cert, key)
             assert database.read_text() == migrated, 'migration ran again or changed unrelated state'
@@ -138,7 +138,7 @@ def main():
                  'missing or invalid persistence terminator')
         missing_profile = ''.join(line for line in baseline_rows
                                   if not line.startswith(('H\tobserver\t', 'S\tobserver\t', 'D\tobserver\t')))
-        rejected(args.server, root, cert, key, missing_profile, 'missing or invalid persistence terminator')
+        rejected(args.server, root, cert, key, missing_profile, 'inventory references missing schema or owner')
         # Current-format omissions must never invoke legacy ship/economy reconstruction.
         for prefix in ('S\t', 'K\t', 'T\t'):
             missing_records = ''.join(line for line in baseline_rows if not line.startswith(prefix))

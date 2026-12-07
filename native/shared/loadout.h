@@ -9,8 +9,9 @@
 
 namespace helion::loadout {
 
-// Stable fitted-instance addresses used by the current persistence and command
-// protocol. Physical slot type and size live on ModuleDefinition below.
+// Legacy category projection retained for existing wire/save fields. G2's
+// authoritative equipment instances and physical addresses live in inventory.
+// Physical slot type and size live on ModuleDefinition below.
 enum class Slot { mining = 0, engine = 1, defense = 2, weapon = 3 };
 inline constexpr std::size_t kSlotCount = 4;
 

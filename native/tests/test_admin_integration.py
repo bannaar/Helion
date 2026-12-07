@@ -101,7 +101,7 @@ def main():
                 admin(with_session, 13, 'ADD', field='food', value='2')
                 admin(with_session, 13, 'ADD', field='food', value='2')
                 assert 'value=2' in admin(with_session, 14, 'GET', field='food')
-                admin(with_session, 15, 'ADD', field='ore', value='9999', expected='ERR ship-invariant-violation')
+                admin(with_session, 15, 'ADD', field='ore', value='9999', expected='ERR cargo-full')
                 admin(with_session, 16, 'SET', field='fuel', value='9999', expected='ERR quantity-out-of-range')
                 admin(with_session, 17, 'GRANT', field='ship', value='COMPACT_MILITIA')
                 assert 'replay=1' in admin(with_session, 17, 'GRANT', field='ship', value='COMPACT_MILITIA')

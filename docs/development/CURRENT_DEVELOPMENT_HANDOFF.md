@@ -1,6 +1,39 @@
 # HELION current development handoff
 
-## Current goal checkpoint: G2 complete locally / publication review · 2026-12-07
+## Current checkpoint: G2 accepted on main / TEST upgrade proposed · 2026-12-07
+
+The owner accepted G2 implementation and authorized normal merge of [PR #10](https://github.com/bannaar/Helion/pull/10).
+Main is **`73181326d68800d27cd944dd2e5f38e9f37a3a9a`**, parents `e1cdf1e` and approved
+`1cd8138`, with exactly the reviewed G2 tree. Immediately before merge, the head,
+base, all checks and absence of new review feedback were verified. Existing
+branches/public history remain. [G2 execution](G2_EXECUTION.md) records details.
+
+Main [CI run 104](https://github.com/bannaar/Helion/actions/runs/47903840677) passed
+50 native checks, 34 ASan/UBSan checks and TGZ/DEB packaging; all steps and full logs
+were inspected on the exact merge revision. Prior push/PR and local evidence is
+reused. No unaffected local regression, general audit or commissioning was repeated.
+The core checkout safely fast-forwarded to synchronized main. This isolated local
+documentation checkpoint records acceptance and the [TEST-upgrade proposal](G2_TEST_UPGRADE.md);
+its publication remains subject to owner review.
+
+**Next stop: owner review of this documentation checkpoint for publication.**
+The exact-package G2 TEST-upgrade proposal needs separate execution authorization.
+The 0.2.3 Release TEST server/client tarballs are local, verified candidates from
+clean merged main; their hashes and matching-binary rollback requirements are in
+that proposal. No upgrade, state migration, credential access or service change
+has been performed. Preserve the working Compaq 0.2.2 TEST installation, active
+state, automatic startup, packages and backups. Candidate build identity is
+distinct from historical accepted release `3a517042` and commissioned G1 TEST
+source `e1cdf1e`.
+
+Do not execute the upgrade without separate authorization or automatically deploy
+development artifacts. Commander, G3+, later batches and Production remain deferred.
+Original private checkout/refs/stashes/recovery and untracked tooling remain
+preserved. Codex stays primary, Gemini priority fallback; other agent provisioning
+is deferred. Owner-only package/evidence locators and credentials remain outside
+GitHub. Earlier dated scope statements below are historical.
+
+## Historical pre-merge checkpoint: G2 complete locally / publication review · 2026-12-07
 
 The owner accepted First Light closure and authorized G2 dependencies 1–4 with all
 six concrete defaults through implementation, validation and a local commit.

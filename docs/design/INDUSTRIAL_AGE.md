@@ -1,12 +1,16 @@
 # Industrial Age design and decision register
 
-## Current G2 authorization · 2026-12-07
+## Current G2 acceptance · 2026-12-07
 
-The owner approved dependencies 1–4 and all six concrete defaults below, including
-local implementation, tests and a local commit. See [G2 execution](../development/G2_EXECUTION.md)
-and [migration/recovery](../development/G2_MIGRATION.md). First Light closure is
-accepted; preserve the commissioned TEST baseline. No G2 deployment/publication,
-G3+, recipes/refining/blueprints or later batch authorization is implied.
+The owner accepted dependencies 1–4 and all six defaults below. Normal PR #10 merge
+`73181326d68800d27cd944dd2e5f38e9f37a3a9a` contains the reviewed implementation;
+main CI passed 50 native/34 sanitizer checks and TGZ/DEB packaging. See
+[G2 execution](../development/G2_EXECUTION.md), [migration/recovery](../development/G2_MIGRATION.md)
+and the [proposed TEST upgrade](../development/G2_TEST_UPGRADE.md). Source acceptance
+is separate from operational commissioning: preserve First Light's 0.2.2 TEST
+installation/state/packages/backups. Upgrade execution and documentation publication
+await owner review. G3+, recipes/refining/blueprints, later batch scope and Commander
+remain deferred. All other candidate design decisions below remain pending.
 Earlier dated Nexus/G0 statements are retained provenance.
 
 ## Historical Nexus reconciliation · 2026-12-05

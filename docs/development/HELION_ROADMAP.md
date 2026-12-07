@@ -1,16 +1,24 @@
 # HELION roadmap
 
-## Active G2 assignment · 2026-12-07
+## Current checkpoint: G2 accepted / TEST-upgrade decision · 2026-12-07
 
-First Light is owner-accepted PASS. G2 dependencies 1–4 and the six concrete
-defaults are implemented locally under the authorized validation/local-commit scope;
-[G2 execution](G2_EXECUTION.md) records evidence. Completed implementation sequence: item/asset definitions
-and ownership → physical fitting/storage → offline migration/recovery → retained
-ore/sale/mission and client acceptance. Stop for publication review. Preserve the
-commissioned TEST baseline; no automatic development deployment. G3+ and the
-remaining Batch 15/16 scope require separate approval. Commander stays deferred.
-Older roadmap gates below are dated provenance, not competing authorization.
+G2 dependencies 1–4 and all six defaults are implemented and owner-accepted on main
+`73181326d68800d27cd944dd2e5f38e9f37a3a9a` after normal PR #10 merge. Main run 104
+passed 50 native checks, 34 sanitizer checks and TGZ/DEB packaging. See
+[G2 execution](G2_EXECUTION.md) and [current handoff](CURRENT_DEVELOPMENT_HANDOFF.md).
+First Light remains accepted; no operational installation or migration was repeated.
 
+| Gate | Current disposition |
+| --- | --- |
+| G2 source implementation | Complete and accepted on synchronized main; existing branches/history retained. |
+| G2 TEST upgrade | [Exact-package proposal](G2_TEST_UPGRADE.md) only; owner approval precedes downtime, backup/credential access, installation, migration or service changes. |
+| Acceptance documentation | Local checkpoint for review; no new publication authorized. |
+| Commander / G3+ / remaining Batch 15–16 | Deferred; no implementation, dependency downloads or publication. |
+| Production | Outside scope; preserve TEST/PROD isolation. |
+
+Keep the working Compaq 0.2.2 TEST installation, active state and backups unchanged.
+Do not automatically deploy development packages. Earlier roadmap gates below are
+historical and do not override this owner-authorized implementation acceptance.
 
 ## Historical checkpoint: G1 complete / G2 decision gate · 2026-12-05
 

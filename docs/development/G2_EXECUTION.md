@@ -1,13 +1,49 @@
 # G2 inventory, retained ore and physical fitting
 
-## Active goal and authorization
+## Current acceptance and boundary
 
-The owner authorized dependencies 1–4, implementation, testing and one local
-commit. All six defaults below are approved. Publication, operational deployment,
-recipes, refining, blueprints and subsequent milestones remain excluded.
-Preserve the commissioned First Light TEST environment and its backups unchanged.
-Commander remains deferred. Local implementation/validation is complete; stop for
-owner publication review. This is not operational or release acceptance.
+The owner accepted G2 dependencies 1–4 and authorized normal merge of PR #10.
+Implementation acceptance is recorded below. All six defaults remain binding.
+The current follow-up records acceptance/handoff and proposes a TEST upgrade only;
+no installation, active migration, deployment, Production or G3+ work is authorized.
+Preserve First Light's current 0.2.2 TEST installation/state/packages/backups.
+Commander remains deferred. Local documentation publication requires owner review.
+
+## Main merge and hosted acceptance · 2026-12-07
+
+[PR #10](https://github.com/bannaar/Helion/pull/10) normally merged exact approved
+`1cd813846ce2f6d573a60402db39dbfbf33dcdcb` into expected main `e1cdf1e`, producing
+**`73181326d68800d27cd944dd2e5f38e9f37a3a9a`**. Parents are `e1cdf1e` and `1cd8138`;
+tree `e98c1f2cc6aa1ef2a4eb9bfd3a36cea56bb8b3d1` equals the reviewed G2 source.
+The four commits/55 changed paths and public tree were already verified against
+the approved manifest. Immediately before merge, all four push/PR jobs passed;
+there were no new reviews, unresolved threads or conversation comments. Normal
+merge and disabled automatic branch deletion preserved existing public branches.
+
+Main [run 104](https://github.com/bannaar/Helion/actions/runs/47903840677) passed
+build-test job `146923388110` (50 native checks and TGZ/DEB packaging) and sanitizers
+job `146923389089` (34 ASan/UBSan checks). Both full logs checked out exact main
+`73181326d68800d27cd944dd2e5f38e9f37a3a9a`; every required step and all 84 test
+invocations passed, with no sanitizer diagnostics. Push run 102 and PR run 103
+also passed 50 native/34 sanitizer checks and packaging each. PR's synthetic merge
+`ad80c14` had the same source tree. Run 104 is the recorded post-merge hosted
+evidence; saved results are reused here, not represented as newly run regression.
+The main run appeared after earlier empty listings; the delivery/listing delay's
+cause was not established and is not a HELION test failure. No CI retry was needed.
+
+The clean core checkout safely fast-forwarded to main. Existing G2/original refs,
+stashes, private checkout, untracked tooling and recovery evidence remain intact.
+A separate local documentation branch records acceptance and the
+[exact-package TEST proposal](G2_TEST_UPGRADE.md). New local 0.2.3 Release TEST
+server/client tarballs were built from clean main and checked for archive/privacy,
+identity, dependencies and TEST channel rejection of Production. These are
+uninstalled candidates. Their identities remain pinned to main; later documentation
+commits do not relabel them. Historical accepted 0.2.2 at `3a517042` and the
+commissioned G1 TEST binaries at `e1cdf1e` remain unchanged.
+
+The following earlier execution/authorization sections retain their historical
+meaning. Next stop is owner review of the documentation and TEST-upgrade proposal;
+no upgrade or later industrial implementation follows automatically.
 
 | Approved decision | Binding scope |
 | --- | --- |
@@ -18,7 +54,7 @@ owner publication review. This is not operational or release acceptance.
 | Clients | Existing text/binary paths and unambiguous old commands remain supported. Asset/slot operations require G2 commands; ambiguous old fitting writes require an update. Docking never silently sells ore. |
 | Persistence | Explicit versioned native schema, opt-in offline migration on disposable copies first, deterministic import and durable identity/operation allocation. Matching binary plus stopped-write pre-migration snapshot for rollback; no automatic downgrade of subsequent activity. Preserve native locks/atomic save and security/environment isolation. |
 
-## Publication verification follow-up · 2026-12-07
+## Historical publication verification follow-up · 2026-12-07
 
 The owner authorized publication of exact `9e2a8f13f6b8b1462441da5ab34fcc700c649209`,
 with a specific stop if verification required a correction commit. Its three
@@ -117,7 +153,7 @@ capacity benchmark. No 60 Hz/multiplayer load acceptance is claimed. Existing
 bounded native persistence remains the architecture; representative TEST performance
 and any operating upgrade require a separate approved plan.
 
-## Reproduction and next boundary
+## Historical reproduction and prepublication boundary
 
 Use the repository's documented Debug and server-only sanitizer configurations in
 independent disposable directories. Run `ctest --output-on-failure` in each; use

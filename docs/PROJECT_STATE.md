@@ -1,15 +1,23 @@
 # Helion project state
 
-## Current G2 checkpoint · 2026-12-07
+## Current checkpoint: G2 implementation accepted on main · 2026-12-07
 
-The owner accepted First Light closure and approved G2 dependencies 1–4 with all
-six defaults. Local implementation and validation passed; publication remains unapproved. See the
-[G2 execution record](development/G2_EXECUTION.md), [approved decisions](design/INDUSTRIAL_AGE.md#g2-scope-and-decisions-for-owner-review)
-and [current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md). The commissioned
-TEST baseline and historical accepted 0.2.2 release remain unchanged. G3+, later
-batches, Commander, deployment and publication are outside this authorization.
+The owner-authorized normal merge of [PR #10](https://github.com/bannaar/Helion/pull/10)
+produced `73181326d68800d27cd944dd2e5f38e9f37a3a9a` from previous main `e1cdf1e`
+and approved head `1cd8138`. The tree equals the reviewed G2 implementation.
+Main [CI run 104](https://github.com/bannaar/Helion/actions/runs/47903840677) passed
+50 native checks, 34 ASan/UBSan checks and TGZ/DEB packaging; full logs/steps were
+inspected. [G2 execution](development/G2_EXECUTION.md) records acceptance and evidence.
+Existing local results are reused; no unaffected local tests were rerun.
+
+G2 dependencies 1–4 are complete and accepted as implementation. The core checkout
+is synchronized; the local documentation checkpoint records acceptance and prepares
+an [exact-package TEST upgrade proposal](development/G2_TEST_UPGRADE.md). The current
+Compaq 0.2.2 TEST installation/state/packages/backups and historical accepted release
+`3a517042` remain unchanged. The 0.2.3 TEST candidates are not installed or accepted
+for operation. Upgrade execution and publication of this follow-up require owner
+review. Commander, G3+, later batches and Production remain deferred/excluded.
 Earlier dated checkpoint statements retain their historical meaning.
-
 
 ## Historical checkpoint: G1 complete on main / G2 proposed · 2026-12-05
 

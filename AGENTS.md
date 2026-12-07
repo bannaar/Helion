@@ -6,16 +6,22 @@ reference. Do not create a competing runtime, database or game authority.
 The [original App Builder instructions](docs/history/AGENTS_GROK_APP_BUILDER_2026.md)
 are preserved for historical browser work and do not control native engineering.
 
-## Current authorized work: G2 dependencies 1–4 · 2026-12-07
+## Current checkpoint: G2 accepted on main / TEST upgrade proposed · 2026-12-07
 
-The owner approved all six G2 defaults, implementation, applicable tests and a
-local commit. [G2 execution](docs/development/G2_EXECUTION.md), the
-[approved design register](docs/design/INDUSTRIAL_AGE.md#g2-scope-and-decisions-for-owner-review)
-and [current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md) control scope.
-First Light closure is accepted: leave the commissioned TEST installation/state/
-backups unchanged. No deployment, publication, later industrial milestone or
-Commander work is authorized. Earlier G1/paused/proposal text below is historical
-and does not override this later owner authorization.
+The owner accepted G2 dependencies 1–4 and authorized the normal merge of PR #10.
+Main is `73181326d68800d27cd944dd2e5f38e9f37a3a9a`, with the approved G2 tree.
+Main CI run 104 passed 50 native checks, 34 ASan/UBSan checks and TGZ/DEB packaging;
+see [G2 execution](docs/development/G2_EXECUTION.md). The core checkout synchronized
+safely; existing branches, private checkout and recovery evidence are preserved.
+
+Current work is the local acceptance/handoff documentation checkpoint and a
+[TEST-upgrade proposal](docs/development/G2_TEST_UPGRADE.md). Its exact TEST
+artifacts are local candidates, not an installation authorization or a new
+accepted operational release. Do not publish this follow-up without owner review.
+Keep the commissioned Compaq 0.2.2 TEST installation/state/packages/backups unchanged.
+Commander and G3+ remain deferred. No deployment, active migration, Production,
+new gameplay or later batch work is authorized. Current handoff controls the stop.
+Earlier dated authorization statements below are historical.
 
 ## Historical checkpoint: G1 merged / G2 planning · 2026-12-05
 

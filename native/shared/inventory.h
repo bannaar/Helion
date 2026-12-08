@@ -1,6 +1,7 @@
 #pragma once
 
 #include "shared/owned_ship.h"
+#include "shared/industry_types.h"
 
 #include <array>
 #include <cstdint>
@@ -40,6 +41,7 @@ struct State {
   std::vector<Equipment> equipment;
   std::map<std::string, std::array<int, 3>> stations;
   std::deque<Receipt> receipts;
+  industry::State industry;
 };
 struct Relocation { std::string ship, definition, asset, destination; };
 

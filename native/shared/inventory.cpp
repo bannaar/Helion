@@ -1,4 +1,5 @@
 #include "shared/inventory.h"
+#include "shared/industry.h"
 
 #include <algorithm>
 #include <charconv>
@@ -40,7 +41,7 @@ int position(std::string_view address, std::string_view group) {
   return n - 1;
 }
 void capacity(const State& s, const std::vector<ships::OwnedShip>& fleet) {
-  require(s.equipment.size() <= kEquipmentLimit, "equipment-limit");
+  require(s.equipment.size() + static_cast<std::size_t>(industry::equipmentReservations(s.industry)) <= kEquipmentLimit, "equipment-limit");
   for (const auto& f : fleet) require(cargoUsed(s, f) <= ships::cargoCapacity(f), "cargo-full ship=" + f.instanceId);
   for (const char* id : {"KEPLER", "CINDER"}) require(stationUsed(s, id) <= kStationCapacity, "station-full station=" + std::string(id));
 }
@@ -49,6 +50,7 @@ void capacity(const State& s, const std::vector<ships::OwnedShip>& fleet) {
 std::vector<ItemDefinition> definitions() {
   std::vector<ItemDefinition> d{{"ore", true, 1, nullptr}, {"food", true, 1, nullptr}, {"parts", true, 1, nullptr}};
   for (const auto& m : loadout::kCatalogue) d.push_back({m.id, false, 1, &m});
+  for (const auto& item : industry::items()) d.push_back({item.id, true, 1, nullptr});
   return d;
 }
 const char* stationId(int n) { return n == 0 ? "KEPLER" : n == 1 ? "CINDER" : nullptr; }
@@ -63,7 +65,7 @@ int quantity(const flight::State& s, int r) {
 std::string allocate(State& s, std::string_view owner) {
   require(!owner.empty() && owner.size() <= 32 && s.nextEquipment > 0 &&
     s.nextEquipment < std::numeric_limits<std::uint64_t>::max(), "identity-exhausted");
-  require(s.equipment.size() < kEquipmentLimit, "equipment-limit current=" + std::to_string(s.equipment.size()) + " requested=1 limit=" + std::to_string(kEquipmentLimit));
+  require(s.equipment.size() + static_cast<std::size_t>(industry::equipmentReservations(s.industry)) < kEquipmentLimit, "equipment-limit current=" + std::to_string(s.equipment.size()) + " requested=1 limit=" + std::to_string(kEquipmentLimit));
   return prefix(owner) + std::to_string(s.nextEquipment++);
 }
 Equipment& asset(State& s, std::string_view id) {
@@ -75,13 +77,13 @@ const Equipment& asset(const State& s, std::string_view id) {
   require(it != s.equipment.end(), "asset-not-owned"); return *it;
 }
 int cargoUsed(const State& s, const ships::OwnedShip& f) {
-  long long count = 0;
+  long long count = industry::cargoUnits(s.industry, f.instanceId);
   for (int r = 0; r < 3; ++r) { int n = quantity(f.flight, r); require(n >= 0, "invalid-count"); count += n; }
   for (const auto& e : s.equipment) if (e.location == "cargo" && e.ship == f.instanceId) ++count;
   require(count <= std::numeric_limits<int>::max(), "count-overflow"); return static_cast<int>(count);
 }
 int stationUsed(const State& s, std::string_view id) {
-  long long count = 0; auto it = s.stations.find(std::string(id));
+  long long count = industry::stationUnits(s.industry, id); auto it = s.stations.find(std::string(id));
   if (it != s.stations.end()) for (int n : it->second) { require(n >= 0, "invalid-count"); count += n; }
   for (const auto& e : s.equipment) if (e.location == "station" && e.station == id) ++count;
   require(count <= std::numeric_limits<int>::max(), "count-overflow"); return static_cast<int>(count);
@@ -193,6 +195,7 @@ void validate(const State& s, std::string_view owner, const std::vector<ships::O
       }
     }
   }
+  industry::validate(s.industry, s, owner, fleet);
   capacity(s, fleet);
   require(s.receipts.size() <= kReceiptLimit, "receipt-limit");
   auto expected = s.nextOperation - std::min<std::uint64_t>(s.nextOperation - 1, kReceiptLimit);

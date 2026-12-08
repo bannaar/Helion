@@ -1,6 +1,110 @@
 # HELION current development handoff
 
-## Current checkpoint: G2 accepted on main / TEST upgrade proposed · 2026-12-07
+## Current checkpoint: G3 complete locally / publication review · 2026-12-08 UTC
+
+The owner approved all six [G3 decisions](../design/INDUSTRIAL_AGE.md#g3-approved-decisions)
+exactly, for one Pulse Laser route through implementation, validation and a local
+commit. Resume `g3/pulse-laser-industrial-route` from public main `86475d6`;
+[G3 execution](G3_EXECUTION.md) records current evidence and limits, and
+[G3 migration/recovery](G3_MIGRATION.md) describes the offline boundary.
+No other engineering milestone follows from this authorization.
+
+The final frozen-source actual timed SDL route passed on disposable local TLS
+state: eight extracted raw units using the unchanged extractor cooldown, eight
+refinery jobs, nine components, the full 720 productive seconds of final assembly,
+an exhausted purchased copy, exactly one identified laser claimed/fitted, 107 GSC
+spent and all eight surplus units retained. The final assembly was first observed
+ready after 736.217 elapsed seconds. The complete verification command, including
+its client build, took about 1,038 seconds. This clean run supersedes the earlier
+controller-interrupted run retained in private evidence. Accelerated original/copy
+and edge fixtures remain separate evidence.
+
+Local implementation and applicable verification passed, covering 57 distinct
+native checks and 38 distinct sanitizer checks across completed runs and focused
+corrected reruns. The eight-artifact Release matrix passed contents/privacy,
+identity/dependency, installed TLS/client, migration/backup and matching-old-
+binary rollback checks. Later UI polling fixes passed focused SDL/protocol/state
+checks. [G3 execution](G3_EXECUTION.md) distinguishes each evidence class, failures
+and reused unaffected results. The local commit is this engineering checkpoint;
+its exact revision, full diff, objects and final package hashes are in the
+owner-held publication manifest. Generated artifacts are not proposed Git files.
+
+**Next stop: owner review of the exact local G3 publication proposal.** No push, PR, merge or deployment is
+currently authorized. Preserve the commissioned **0.2.3 TEST** environment and
+all G2 acceptance/rollback references below. No operational host was used for G3.
+Commander, Production, research/rarity/product-market expansion and later work
+remain deferred. Codex primary; Gemini priority fallback; other provisioning
+remains deferred. Earlier checkpoint statements below are historical.
+
+## Accepted operational checkpoint: G2 TEST PASS · 2026-12-08 UTC
+
+The owner accepted the recorded G2 TEST upgrade as **PASS**. Commissioning and
+acceptance are complete; preserve the working 0.2.3 TEST environment and both
+recovery chains. This section supersedes older proposed-upgrade/publication gates
+below and dated status summaries elsewhere. No new operational checks were run
+to record this acceptance.
+
+Core main is `86475d67421e22c3037326474ff82595b22bbac9` after normal merge of
+[PR #11](https://github.com/bannaar/Helion/pull/11); its seven-document tree matches
+the approved checkpoint. Previously inspected main
+[run 107](https://github.com/bannaar/Helion/actions/runs/47942012382) passed
+50 native checks, 34 sanitizer checks and TGZ/DEB packaging. Those results are
+reused, not newly executed. The installed binaries identify the G2 implementation
+source below, not this later documentation revision.
+
+### Accepted installed TEST identities
+
+Both portable packages are **0.2.3 / TEST / Release / GNU 13.3 / Linux x86-64**,
+clean source `73181326d68800d27cd944dd2e5f38e9f37a3a9a`, source digest
+`6f944b9604565e175fc5e221fc8c542951ed9669ff02259676ecfaeede338d46`.
+
+| Installed component | Approved tarball SHA-256 | Installed executable SHA-256 |
+| --- | --- | --- |
+| `helion-server-0.2.3-TEST-Linux-x86_64.tar.gz` | `136d0c0fc2875c40470f85b24b5a6a72fc4b3f16212cb3158f6bc4d770974af2` | `8e6871001d80f6e2533714447918bcddd412a009760c62587c40ad4509da68e4` |
+| `helion-client-0.2.3-TEST-Linux-x86_64.tar.gz` | `8eef07d3c9720a4806fa99b26900dc6e104d81e30e881300146ef3d92bf4dd64` | `aa8f6b1b51cc613ed1cb4cce176d571c551de43b0456da1063ffde0e2c2c3f27` |
+
+The dedicated `helion-test.service` is accepted active, ready, durable and
+boot-enabled, with explicit TEST/production-like policy. Server/client are staged
+side by side at the prefixes in the [upgrade plan](G2_TEST_UPGRADE.md), using
+independent G2 state. Existing TLS identities, restricted ingress, USB/Tailscale
+management, startup gates, service identity and memory limits were preserved.
+No new reboot or load test was performed; prior First Light boot evidence is reused.
+
+Migration on disposable state and the staged copy conserved two existing
+commanders, two ships and six equipment assets. All six were fitted; there were
+**no spare relocations**. Existing ship names, identities, quantities, balances
+and progression survived. Exact preimage preservation, repeated-apply identity
+stability and live inventory equivalence to rehearsal passed. Actual graphical
+login, storage, fitting, retained ore, explicit sale, fresh First Ore, reconnect
+and graceful restart passed. Both transports rejected duplicate sale/mission
+benefits across restart. Receipt-window eviction evidence was reused from G2 CI.
+
+### Recovery and compatibility boundary
+
+The owner-held `UPGRADE_ACCEPTANCE_RECEIPT.json` records installed identities,
+results and timing; `G2_TEST_OPERATIONS.md` records current launch, administration,
+scoped privileges, rollback and custody. Its associated `before-transfer.json`,
+`before-RESTORATION_RECEIPT.json`, `after-transfer.json` and
+`after-RESTORATION_RECEIPT.json` reference the separate encrypted pre-upgrade and
+G2 checkpoints. Off-host retrieval, authentication and disposable restoration
+passed with matching binaries. The G2 native SNAPSHOT/RESTORE rehearsal restored
+disposable holdings exactly and rejected replay; active TEST was never restored.
+Private locations, player data, credentials and keys remain outside tracked docs.
+
+Use the **matching 0.2.3 G2 client** for storage, individual assets and explicit
+ore sales. Save compatibility is `persistence-inventory2-admin1`, inventory schema 2;
+older loaders reject it. Keep the commissioned 0.2.2 binaries, pre-upgrade state,
+configuration and encrypted backup chain. Rollback requires stopped writes and
+the matching old binary/client and old snapshot; never load G2 state with 0.2.2,
+strip records or silently discard subsequent progress. See
+[matching-binary rollback](G2_TEST_UPGRADE.md#matching-binary-rollback).
+Historical accepted Batch 14 release `0.2.2` at `3a517042` retains its identity.
+
+The former G3 decision-review stop is superseded by the explicit G3 authorization
+above. Preserve these accepted installed identities and private receipt references;
+no future development build is automatically deployed over working TEST.
+
+## Historical checkpoint: G2 accepted on main / TEST upgrade proposed · 2026-12-07
 
 The owner accepted G2 implementation and authorized normal merge of [PR #10](https://github.com/bannaar/Helion/pull/10).
 Main is **`73181326d68800d27cd944dd2e5f38e9f37a3a9a`**, parents `e1cdf1e` and approved

@@ -14,7 +14,7 @@ void rejects(const std::function<void()>& work) {
 }
 }
 int main() {
-  assert(inventory::definitions().size() == 10);
+  assert(inventory::definitions().size() == 24);
   for (const auto& item : inventory::definitions()) assert(item.cargoUnits == 1);
   for (const auto& hull : ships::registry()) {
     for (const auto& module : loadout::kCatalogue) {

@@ -193,6 +193,7 @@ bool GameStateController::allowsCommand(const protocol::Request& request) const 
       return request.first == "LIST" ||
         (flightMode_ == AuthoritativeFlightMode::docked && stationOnly(state_));
     case C::inventory:
+      if (request.second == "EXTRACT") return flightInputAllowed();
       return request.first == "LIST" ||
         (flightMode_ == AuthoritativeFlightMode::docked && stationOnly(state_));
     case C::mine: case C::dock: case C::fire: return flightInputAllowed();

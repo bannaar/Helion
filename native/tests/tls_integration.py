@@ -96,6 +96,9 @@ def start_server(binary, root, cert, key, database='tls.db', extra=None):
         # never to ordinary server startup or operational data.
         fixture.chmod(0o600)
         run(command + ['--inventory-migration', 'apply'])
+    if fixture.is_file() and not fixture.is_symlink() and b'V\tINDUSTRY\t1\n' not in fixture.read_bytes():
+        fixture.chmod(0o600)
+        run(command + ['--industry-migration', 'apply'])
     process = subprocess.Popen(command,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):

@@ -54,6 +54,12 @@ Request parseRequest(std::string_view line) {
   if (command == "TESTADMIN") {
     request.command = Command::test_admin;
     std::getline(input, request.payload);
+  } else if (command == "INDUSTRY") {
+    std::string extra;
+    if (!(input >> request.first >> request.second) || request.first != "LIST" || request.second.size() > 4 || (input >> extra)) {
+      request.error = "usage=INDUSTRY LIST offset"; return request;
+    }
+    request.command = Command::industry;
   } else if (command == "INVENTORY") {
     if (!(input >> request.first >> request.second) || request.first.size() > 20 || request.second.size() > 32) {
       request.error = "usage=INVENTORY LIST offset|sequence action arguments"; return request;

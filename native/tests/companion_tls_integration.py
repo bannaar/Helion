@@ -74,6 +74,8 @@ def exercise(server, root, cert, key, binary):
                 'LAUNCH', 'INPUT 1 0 0', 'FLIGHT', 'MINE', 'DOCK', 'CONTACTS', 'MISSION',
                 'ACCEPT', 'TURNIN', 'UPGRADE hull', 'REPAIR', 'REFUEL', 'OUTFIT LIST',
                 'INVENTORY LIST 0', 'INVENTORY 1 BUY pulse-laser',
+                'INDUSTRY LIST 0', 'INVENTORY 1 BLUEPRINT COPY',
+                'INVENTORY 1 START refine-alloy', 'INVENTORY 1 EXTRACT ferrous-ore',
                 'SHIPYARD LIST', 'FIRE RAIDER-1', 'RECOVER', 'CAREER', 'GALAXY', 'ECONOMY', 'GALNET',
             )
             for request in denied:

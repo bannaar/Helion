@@ -1,6 +1,7 @@
 #include "client/ui.h"
 
 #include <iostream>
+#include <algorithm>
 
 namespace {
 int failures = 0;
@@ -82,6 +83,25 @@ int main() {
         state.inventorySequence == 7, "malformed metadata cannot replace the durable operation sequence");
   check(!readInventoryLine(state, "INVENTORY RESOURCE location=station resource=ore quantity=1 station=CINDER"),
         "foreign station rows are not merged into displayed local storage");
+  check(readIndustryLine(state,"INDUSTRY META station=KEPLER offset=0 next-page=end total=3"),"G3 page begins a bounded read model");
+  check(readIndustryLine(state,"INDUSTRY BLUEPRINT id=bp-fixture-1 original=0 runs=1 revision=1 origin=supplier"),"G3 copy runs are explicit");
+  check(readIndustryLine(state,"INDUSTRY JOB id=job-fixture-1 recipe=pulse-laser revision=1 phase=active remaining-ms=720000 blueprint=bp-fixture-1 output=eq-fixture-2"),"G3 job phase and remaining work parsed");
+  check(readIndustryLine(state,"INDUSTRY MATERIAL id=ferrous-ore cargo=2 stored=3") && readIndustryLine(state,"INDUSTRY END"),"G3 typed holdings complete before controls enable");
+  check(state.industryKnown && !state.industryLoading && state.industryView.blueprints.size()==1,"complete G3 page is usable");
+  check(!readIndustryLine(state,"INDUSTRY END") && state.industryView.blueprints.size()==1,"duplicate END cannot erase the completed industrial model");
+  check(!readIndustryLine(state,"INDUSTRY META station=KEPLER offset=0 next-page=0 total=3"),"G3 page cannot loop");
+  state.industryAvailable=true;state.industryPanel=true;state.industryTab=0;state.selected=11;state.industryBlueprint="bp-fixture-1";
+  check(uiCommandFor(UiControlId::industryStart,0,state)=="INVENTORY 7 START pulse-laser bp-fixture-1","assembly carries selected blueprint and durable operation ID");
+  state.industryLoading=true;state.industryStation="KEPLER";
+  auto waiting=buildUiControls(state);
+  check(std::none_of(waiting.begin(),waiting.end(),[](const auto& c){return c.id==UiControlId::industryStart && c.enabled;}),"incomplete industry refresh cannot start work");
+  state.industryTab=2;state.industryView.jobs.resize(18);state.scrollOffset=12;
+  check(readIndustryLine(state,"INDUSTRY META station=KEPLER offset=0 next-page=8 total=18"),"next snapshot starts in staging buffer");
+  populateUiDerived(state,ship);
+  check(state.scrollOffset==12 && state.industryView.jobs.size()==18,"paged refresh retains visible jobs and scroll until complete");
+  const auto industryControls=buildUiControls(state);
+  check(std::none_of(industryControls.begin(),industryControls.end(),[](const auto& c){return c.id==UiControlId::help || c.id==UiControlId::dismiss;}),"industrial footer has no overlapping global controls; keyboard navigation remains");
+  state.industryPanel=false;state.industryLoading=false;
   state.inventoryPanel = false;
   state.screen = UiScreen::galnet;
   state.galnet.resize(20);

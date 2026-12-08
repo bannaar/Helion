@@ -76,7 +76,7 @@ bool saveFrame(const std::string& path,int width,int height) {
   SDL_FreeSurface(surface); return saved;
 }
 int terminalClient(int fd, helion::tls::Connection& connection) {
-  std::cout<<"Commands: /create, /login, /companion issue|auth|list|revoke, /chat, /profile, /mission, /accept, /turnin, /galnet, /upgrade engine|hull, /repair, /refuel, /outfit LIST|BUY|FIT|REMOVE, /fire target-id, /recover, /contacts, /buy, /sell, /launch, /input, /flight, /mine, /dock, /quit\n";
+  std::cout<<"Commands: /create, /login, /companion issue|auth|list|revoke, /chat, /profile, /mission, /accept, /turnin, /galnet, /upgrade engine|hull, /repair, /refuel, /outfit LIST|BUY|FIT|REMOVE, /inventory, /industry LIST offset, /fire target-id, /recover, /contacts, /buy, /sell, /launch, /input, /flight, /mine, /dock, /quit\n";
   helion::protocol::LineDecoder decoder;
   bool greeted=false, running=true, stdinClosed=false, quitQueued=false;
   std::string outgoing, typed;
@@ -253,6 +253,10 @@ void parseLoadout(helion::client::View& view, std::string_view line) {
 
 void updateUiFromLine(helion::client::View& view, std::string_view line) {
   auto& ui = view.ui;
+  if (line.rfind("INDUSTRY ", 0) == 0) {
+    if (!helion::client::readIndustryLine(ui,line)) ui.statusMessage = "INVALID INDUSTRY RESPONSE";
+    return;
+  }
   if (line.rfind("INVENTORY ", 0) == 0) {
     if (!helion::client::readInventoryLine(ui, line)) ui.statusMessage = "INVALID INVENTORY RESPONSE";
     return;
@@ -465,7 +469,7 @@ int main(int argc,char** argv) {
       else if(arg=="--acceptance-run" && i+1<argc) { acceptanceRun=true; acceptanceDirectory=argv[++i]; }
       else if(arg=="--acceptance-phase" && i+1<argc) {
         acceptancePhase=argv[++i];
-        if(acceptancePhase!="journey" && acceptancePhase!="reconnect" && acceptancePhase!="soak" && acceptancePhase!="lifecycle" && acceptancePhase!="inventory-legacy")
+        if(acceptancePhase!="journey" && acceptancePhase!="reconnect" && acceptancePhase!="soak" && acceptancePhase!="lifecycle" && acceptancePhase!="inventory-legacy" && acceptancePhase!="industry" && acceptancePhase!="industry-legacy" && acceptancePhase!="industry-original" && acceptancePhase!="industry-mining")
           throw std::runtime_error("unknown acceptance phase");
       }
       else if(arg=="--acceptance-seconds" && i+1<argc) {
@@ -493,11 +497,14 @@ int main(int argc,char** argv) {
   } catch(const std::exception& error) {
     std::cerr<<error.what()<<"\nUsage: helion_client [host] [port] [--ca certificate.pem] [--terminal|--graphics-info] [--legacy-protocol] [--renderer auto|legacy|core] [--render-check path --render-state state --render-size width height]\n"; return 2;
   }
+  if (acceptancePhase == "industry-original" && (acceptanceSeconds < 1 || acceptanceSeconds > 4 || std::floor(acceptanceSeconds) != acceptanceSeconds)) {
+    std::cerr << "industry-original acceptance step must be 1..4\n"; return 2;
+  }
   if (acceptanceRun) {
     const char* enabled = std::getenv("HELION_ACCEPTANCE");
     if (!enabled || std::string_view(enabled) != "1" ||
         (host != "127.0.0.1" && host != "localhost" && host != "::1") ||
-        (acceptancePhase == "inventory-legacy" ? rendererMode != helion::graphics::RendererMode::legacy : rendererMode != helion::graphics::RendererMode::core) || terminal || renderCheck || graphicsInfo) {
+        ((acceptancePhase == "inventory-legacy" || acceptancePhase == "industry-legacy") ? rendererMode != helion::graphics::RendererMode::legacy : rendererMode != helion::graphics::RendererMode::core) || terminal || renderCheck || graphicsInfo) {
       std::cerr << "--acceptance-run requires HELION_ACCEPTANCE=1, loopback TLS, and the phase's explicit renderer\n";
       return 2;
     }
@@ -647,7 +654,8 @@ int main(int argc,char** argv) {
     helion::client::destroyGraphicsContext(graphics); SDL_Quit(); return saved?0:1;
   }
   bool running=true,greetingSeen=false,protocolReady=false,binaryMode=false,focused=true;
-  bool inventoryAdvertised = false;
+  bool inventoryAdvertised = false, industryAdvertised = false, industryFetchQueued = false, industryRefreshAfterFetch = false;
+  double lastIndustryRefresh = -10;
   bool transportClosed = false;
   bool negotiationSent = false;
   helion::protocol::LineDecoder decoder;
@@ -666,6 +674,7 @@ int main(int argc,char** argv) {
     if(!helion::protocol::validWireLine(request)) {
       view.log.push_back("Command queue full or invalid request"); return false;
     }
+    if (parsedRequest.command == helion::protocol::Command::industry && parsedRequest.second == "0" && industryFetchQueued) return false;
     std::string encoded;
     if (binaryMode) {
       const auto parsed = helion::protocol::parseRequest(request);
@@ -687,6 +696,11 @@ int main(int argc,char** argv) {
     } else encoded = request + "\n";
     if (outgoing.size() + encoded.size() > 65536) {
       view.log.push_back("Command queue full or invalid request"); return false;
+    }
+    // One bounded industry snapshot stream at a time. A manual toggle and
+    // background poll must never interleave two paginated read models.
+    if (parsedRequest.command == helion::protocol::Command::industry && parsedRequest.second == "0") {
+      industryFetchQueued = true; view.ui.industryLoading = true;
     }
     outgoing += encoded;
     if (parsedRequest.command == helion::protocol::Command::login ||
@@ -715,6 +729,10 @@ int main(int argc,char** argv) {
   };
   helion::client::UiInput uiInput;
   helion::client::AcceptanceDriver acceptance(
+    acceptancePhase == "industry-mining" ? helion::client::AcceptanceDriver::Phase::industryMining :
+    acceptancePhase == "industry-original" ? helion::client::AcceptanceDriver::Phase::industryOriginal :
+    acceptancePhase == "industry-legacy" ? helion::client::AcceptanceDriver::Phase::industryLegacy :
+    acceptancePhase == "industry" ? helion::client::AcceptanceDriver::Phase::industry :
     acceptancePhase == "inventory-legacy" ? helion::client::AcceptanceDriver::Phase::inventoryLegacy :
     acceptancePhase == "lifecycle" ? helion::client::AcceptanceDriver::Phase::lifecycle :
     acceptancePhase == "reconnect" ? helion::client::AcceptanceDriver::Phase::reconnect :
@@ -771,7 +789,8 @@ int main(int argc,char** argv) {
     decoder = {}; binaryDecoder = {};
     outgoing.clear(); pendingUiAction.clear();
     greetingSeen = protocolReady = binaryMode = negotiationSent = false;
-    inventoryAdvertised = false;
+    inventoryAdvertised = false; industryAdvertised = false; industryFetchQueued = false; industryRefreshAfterFetch = false;
+    view.ui.industryAvailable = false; view.ui.industryKnown = false; view.ui.industryLoading = false;
     nextRequestId = 1; lastResponseRequestId = 0;
     transportClosed = false;
     lastInput = 0; lastReply = SDL_GetTicks64() / 1000.0;
@@ -903,6 +922,10 @@ int main(int argc,char** argv) {
         if(key==SDLK_F3) { view.showTelemetry=!view.showTelemetry; }
       }
     }
+    // Dispatch queued user actions before a background read can gate controls.
+    if (industryAdvertised && view.authenticated && view.ui.industryPanel && !industryFetchQueued && !view.ui.commandPending && now-lastIndustryRefresh >= 1.0) {
+      queue("INDUSTRY LIST 0"); industryFetchQueued = true; lastIndustryRefresh = now;
+    }
     if (!focused || view.console || !engine.flightInputAllowed()) engine.clearFlightInput();
     const bool controls=focused && !view.console && engine.flightInputAllowed();
     const auto input=helion::flight::controls(heldForward, heldLeft, heldRight, heldBrake, controls);
@@ -1012,6 +1035,7 @@ int main(int argc,char** argv) {
             loseConnection(frame.line, true); break;
           }
           if (!incomingResponse.binaryFlight && frame.line.rfind("ERR ", 0) == 0) {
+            if (acceptanceRun) std::cerr << "ACCEPTANCE SERVER " << frame.line << std::endl;
             if (engine.session() == helion::client::SessionState::companionReadOnly &&
                 (frame.line == "ERR invalid-companion-token" || frame.line == "ERR companion-token-expired"))
               engine.fatal(frame.line);
@@ -1031,9 +1055,14 @@ int main(int argc,char** argv) {
             syncPresentation();
           }
           const auto& response = frame.line;
-          if (response.rfind("INFO ", 0) == 0) inventoryAdvertised = response.find(" inventory=g2") != std::string::npos;
+          if (response.rfind("INFO ", 0) == 0) {
+            inventoryAdvertised = response.find(" inventory=g2") != std::string::npos;
+            industryAdvertised = response.find(" industry=g3") != std::string::npos;
+            view.ui.industryAvailable = industryAdvertised;
+          }
           const bool genericResult = response.rfind("OK ", 0) == 0 || response.rfind("ERR ", 0) == 0;
-          const bool uiComplete = pendingUiAction == "INVENTORY" ? response == "INVENTORY END" : genericResult ||
+          const bool uiComplete = pendingUiAction == "INVENTORY" ? response == "INVENTORY END" :
+            pendingUiAction == "INDUSTRY" ? response == "INDUSTRY END" || response.rfind("ERR ",0) == 0 : genericResult ||
             (pendingUiAction == "PROFILE" && response.rfind("PROFILE ", 0) == 0) ||
             (pendingUiAction == "FLIGHT" &&
               (incomingResponse.binaryFlight || response.rfind("FLIGHT ", 0) == 0)) ||
@@ -1047,6 +1076,17 @@ int main(int argc,char** argv) {
             view.ui.commandPending = false;
             pendingUiAction.clear();
           }
+          if (response == "ERR invalid-industry-page") { industryFetchQueued = false; view.ui.industryLoading = false; }
+          if (response == "INDUSTRY END") {
+            if (view.ui.industryNext >= 0) { queue("INDUSTRY LIST " + std::to_string(view.ui.industryNext)); industryFetchQueued = true; }
+            else {
+              industryFetchQueued = false;
+              if (industryRefreshAfterFetch) {
+                industryRefreshAfterFetch = false; queue("INDUSTRY LIST 0"); lastIndustryRefresh = now;
+              }
+            }
+          }
+          if (response.rfind("OK INVENTORY BLUEPRINT ",0) == 0) view.ui.industryBlueprint = fieldValue(response,"blueprint=");
           if (incomingResponse.binaryFlight) {
             view.ship = incomingResponse.flight;
             view.credits = incomingResponse.credits;
@@ -1112,6 +1152,7 @@ int main(int argc,char** argv) {
               syncPresentation();
               queue("FLIGHT"); queue("PROFILE"); queue("GALNET"); queue("OUTFIT LIST"); queue("CAREER");
               if (inventoryAdvertised) queue("INVENTORY LIST 0");
+              if (industryAdvertised && !industryFetchQueued) { queue("INDUSTRY LIST 0"); industryFetchQueued = true; lastIndustryRefresh = now; }
             }
             if (frame.line.rfind("OK COMPANION AUTH ", 0) == 0) {
               if (!engine.companionAuthenticationAccepted()) {
@@ -1127,6 +1168,10 @@ int main(int argc,char** argv) {
                 frame.line.rfind("OK COMPANION AUTH ",0) != 0) {
               queue("PROFILE"); queue("CAREER"); queue("GALNET"); queue("OUTFIT LIST");
               if (inventoryAdvertised && frame.line.rfind("OK INVENTORY ", 0) != 0) queue("INVENTORY LIST 0");
+              if (industryAdvertised) {
+                if (industryFetchQueued) industryRefreshAfterFetch = true;
+                else {queue("INDUSTRY LIST 0"); lastIndustryRefresh = now;}
+              }
             }
             if(frame.line.rfind("OK MINED",0)==0) view.beamUntil=now+0.45;
             if(frame.line.rfind("COMBAT HIT",0)==0 || frame.line.rfind("COMBAT DESTROYED target",0)==0)

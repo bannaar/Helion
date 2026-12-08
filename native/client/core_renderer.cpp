@@ -1,3 +1,4 @@
+#include "shared/industry.h"
 #include "client/core_renderer.h"
 #include "client/cockpit.h"
 #include "shared/ships.h"
@@ -505,6 +506,9 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
   Vertices dynamic;
   dynamic.reserve(4096);
   for (const auto& station : snapshot.stations) addStation(dynamic, station);
+  if (snapshot.ui.industryAvailable) for (const auto& vein : industry::veins()) {
+    addRing(dynamic,static_cast<float>(vein.x),static_cast<float>(vein.y),18.0f,2.0f,{0.9f,0.68f,0.25f},6);
+  }
   for (std::size_t i = 0; i < snapshot.asteroids.size(); ++i) addAsteroid(dynamic, snapshot.asteroids[i], static_cast<int>(i));
   for (const auto& contact : snapshot.contacts) {
     addContact(dynamic, contact);

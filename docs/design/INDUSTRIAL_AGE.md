@@ -1,16 +1,20 @@
 # Industrial Age design and decision register
 
-## Current G2 acceptance · 2026-12-07
+## Current G3 authorization / G2 TEST accepted · 2026-12-08 UTC
 
 The owner accepted dependencies 1–4 and all six defaults below. Normal PR #10 merge
 `73181326d68800d27cd944dd2e5f38e9f37a3a9a` contains the reviewed implementation;
 main CI passed 50 native/34 sanitizer checks and TGZ/DEB packaging. See
 [G2 execution](../development/G2_EXECUTION.md), [migration/recovery](../development/G2_MIGRATION.md)
-and the [proposed TEST upgrade](../development/G2_TEST_UPGRADE.md). Source acceptance
-is separate from operational commissioning: preserve First Light's 0.2.2 TEST
-installation/state/packages/backups. Upgrade execution and documentation publication
-await owner review. G3+, recipes/refining/blueprints, later batch scope and Commander
-remain deferred. All other candidate design decisions below remain pending.
+and the [TEST upgrade plan](../development/G2_TEST_UPGRADE.md). The owner subsequently
+accepted the completed 0.2.3 TEST upgrade as PASS; the
+[current handoff](../development/CURRENT_DEVELOPMENT_HANDOFF.md) records installed
+identities, migration and recovery evidence. Preserve working G2 TEST and the old
+0.2.2 rollback chain. The owner subsequently approved the six G3 defaults below and authorized one
+Pulse Laser route through implementation, tests and a local commit. See
+[G3 execution](../development/G3_EXECUTION.md). Publication and deployment remain
+separate approvals; later industrial expansion, Commander and Production are deferred.
+Other candidate design decisions remain pending; this local follow-up is unpublished.
 Earlier dated Nexus/G0 statements are retained provenance.
 
 ## Historical Nexus reconciliation · 2026-12-05
@@ -132,10 +136,39 @@ Acceptance for the owner-authorized G2 checkpoint:
   regressions. Deliver source/diff, migration/rollback evidence and local checkpoint
   for owner review, then stop before G3 or operational deployment.
 
-### G3 remains a separate proposal
+### G3 bounded owner authorization
 
-**G3 · First complete industrial slice.** After G2 acceptance, approve one ore supply route per input, yields, blueprint acquisition/permissions, facility, fees, copy limits, job transitions and rounding. Implement dependencies 5–8 for one Pulse Laser route only. Through the native client, mine and retain inputs, refine materials, fabricate components, use a reusable original and an exhaustible copy, reserve a job, collect exactly one distinct weapon and fit it. Reconnect/restart mid-job and after delivery. Exercise insufficient input, foreign blueprints, competing reservations, repeated claims, cancellation, clock changes and storage faults. Require conserved materials, runs, currency and output under both supported protocol paths. Full research, general product markets and expanded module content remain later gates.
+**G3 · First complete industrial slice.** After G2 implementation and TEST acceptance, the owner approved the six concrete rows below: supply routes, yields, blueprint acquisition/permissions, facility, fees, copy limits and job transitions. Authorization covers dependencies 5–8 for one Pulse Laser route only. Through the native client, mine and retain inputs, refine materials, fabricate components, use a reusable original and an exhaustible copy, reserve a job, collect exactly one distinct weapon and fit it. Reconnect/restart mid-job and after delivery. Exercise insufficient input, foreign blueprints, competing reservations, repeated claims, cancellation, clock changes and storage faults. Require conserved materials, runs, currency and output under both supported protocol paths. Full research, general product markets and expanded module content remain later gates.
 
-The catalogue example expands to 8 structural alloy, 11 conductive metal, 2 optical glass, 2 ceramic insulation and 1 silicon substrate. Illustrative costs are 405 GSC plus a 40 GSC fee against the existing 650 GSC retail reference. The proposed 15,000 GSC original exceeds the 1,500 GSC starting balance. A starter-accessible route, raw yields, 50-run copy proposal and 12-minute duration need economic review. Do not silently turn one generic ore into all five materials.
+Historical pack proposal, superseded for this G3 route by the approved table below: the catalogue example expands to 8 structural alloy, 11 conductive metal, 2 optical glass, 2 ceramic insulation and 1 silicon substrate. Illustrative costs are 405 GSC plus a 40 GSC fee against the existing 650 GSC retail reference. The proposed 15,000 GSC original exceeds the 1,500 GSC starting balance. A starter-accessible route, raw yields, 50-run copy proposal and 12-minute duration need economic review. Do not silently turn one generic ore into all five materials.
+
+#### G3 approved decisions
+
+These six concrete defaults were explicitly approved by the owner for the
+single-product G3 implementation. They do not approve unrelated pack proposals.
+They retain the catalogue's six-component bill, original price, final assembly
+fee and duration; they propose explicit upstream yields and a one-run G3 copy
+instead of the pack's unapproved 50-run cap. The illustrative 405 GSC component
+valuation is not a live input price or a guaranteed margin.
+
+| Approved decision | Concrete G3 choice |
+| --- | --- |
+| Resource sources and refining | Add three labelled, separately selectable ferrous, copper and silicate veins in the existing Kepler mining area, usable with the Basic Extractor. Preserve existing generic `ore`, deposits, saved quantities, mining rules and First Ore. One successful typed extraction produces one raw unit; each raw/refined unit occupies one cargo/storage unit. One ferrous unit refines to **4 structural alloy**; one copper unit to **4 conductive metal**; one silicate unit to **4 optical glass OR 4 ceramic insulation OR 4 silicon substrate**, selected before reservation, never all three. Fixed integer batches, no by-products, reverse recipes or optimization. |
+| Components and finished product | Public component recipes each yield one: casing = 3 alloy; optical assembly = 2 glass + 1 alloy; capacitor = 2 conductive + 1 ceramic; control circuitry = 1 silicon substrate + 1 conductive; thermal exchanger = 2 conductive + 1 alloy; conductive metal assembly = 2 conductive. Assemble **2 casings + 1 optical assembly + 2 capacitors + 1 control circuitry + 1 thermal exchanger + 2 conductive assemblies into exactly 1 existing `pulse-laser` asset**. Totals: 8 alloy, 11 conductive, 2 glass, 2 ceramic, 1 silicon. Preserve its statistics, technical ID and 650 GSC retail reference; claim into station storage, then fit to an existing compatible hardpoint. |
+| Blueprint acquisition, ownership and limits | Guaranteed Kepler civilian supplier: **15,000 GSC reusable original**, or **50 GSC single-run copy** without owning an original. An owned original can also issue one single-run copy for **50 GSC and 60 seconds**. Only final Pulse Laser assembly requires the blueprint; refining/component recipes are public. Blueprints are commander-owned, station-held and non-transferable in G3; lock against competing jobs. Originals have unlimited production runs; copies permit exactly one laser, cannot themselves be copied/researched and remain non-usable when exhausted. Pin recipe revision/provenance; no rarity, research, uniqueness or blueprint market expansion. |
+| Facility, fees, duration and capacity | Kepler public industrial service: refining **1 GSC / 10 seconds per raw-unit batch**; fabrication **1 GSC / 10 seconds per component**; final assembly **40 GSC / 720 seconds per laser**. Copy fee/time as above. One active job plus one queued job per commander across these operations; independent commanders do not share that personal slot. Reserve output storage and equipment capacity within existing G2 limits. No rank/certification gate or player-built facility. |
+| Completion, cancellation and restart | Atomically reserve inputs, fee, any copy run, blueprint lock and output capacity on acceptance; consume inputs/fee/run once at job start. Completion records fixed output identities as ready; explicit claim delivers once into the owner's station storage. Queued cancellation releases all reservations; active cancellation forfeits consumed inputs/fee/run and produces nothing; ready/delivered work cannot be cancelled for a refund. Release the blueprint lock on completion/cancellation. Jobs continue while the player is offline, **pause while the server is down**, and resume persisted remaining productive time using a monotonic clock; graceful shutdown checkpoints progress. A crash may repeat work since the last checkpoint, never output or payment; wall-clock changes cannot accelerate work. |
+| Starter access and economic conservation | The minimum one-laser route mines **2 ferrous + 3 copper + 3 silicate units**: eight raw units fit the unchanged Driftjack hold. Eight refinery batches and nine component jobs leave **1 conductive, 2 glass, 2 ceramic and 3 silicon substrate** in storage after assembly; never round away that surplus. With a vendor copy, cash debit is **50 + 8 + 9 + 40 = 107 GSC**, plus the mined inputs; the original is optional. Keep starter equipment/subsidies, current markets, First Ore rewards and mining capability unchanged. No new buyback, salvage/disassembly, free input grant, manufacturing XP/reputation award or NPC production; existing vendor supply remains the existing bootstrap source. Record extraction sources, material sinks, fees and once-only output, not a guaranteed resale profit. |
+
+The owner approved these six rows exactly, bounding G3 to dependencies 5–8 for this route.
+Implementation retains native authority/TLS, ownership/capacity checks,
+versioned native persistence and G2's expired-operation-no-replay boundary.
+Acceptance must demonstrate both original and exhaustible-copy production through
+the native client, one distinct fitted weapon, conservation through interrupted
+jobs/restart/claim, competing reservations, cancellation, full storage and failed
+saves on both transports. Existing generic ore and accounts must not be reinterpreted
+by migration. The accepted 0.2.3 TEST installation is not a development target or
+an automatic deployment destination. Full research, catalogue/product markets,
+career ranks, Commander, Production and later industrial milestones remain outside G3.
 
 Implementation anchors: [owned ships](../../native/shared/owned_ship.h), [loadouts](../../native/shared/loadout.cpp), [economy](../../native/shared/economy.cpp), [careers](../../native/shared/career.h), [server transactions and snapshot](../../native/server/main.cpp), [companion authentication](../companion-auth.md), [release and recovery](../release-deployment.md).

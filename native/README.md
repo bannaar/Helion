@@ -15,9 +15,38 @@ playable top-down mining sector with server-authoritative flight and saved payou
 Networking and the command parser remain
 usable from a terminal with `--terminal`.
 
+## G3 Pulse Laser industry candidate
+
+The 0.2.4 candidate adds one approved Kepler route. In the core client, use flight
+keys **1/2/3** for the labelled ferrous/copper/silicate veins, then dock and open
+**F6, G** for recipes, blueprints, jobs and materials. Store raw materials, refine,
+fabricate components, select an owned blueprint, assemble, explicitly claim and
+fit the identified `pulse-laser` through storage/assets. Generic ore and First Ore
+remain separate. Processing uses real server-running time; downtime adds none.
+
+A starter can mine 2 ferrous, 3 copper and 3 silicate and use a 50 GSC single-run
+copy. The complete route costs 107 GSC and retains eight surplus material units.
+An original costs 15,000 GSC and can produce reusable laser runs or single-run
+copies. Read [approved recipes](../docs/design/INDUSTRIAL_AGE.md#g3-approved-decisions),
+[execution evidence](../docs/development/G3_EXECUTION.md) and
+[offline migration/recovery](../docs/development/G3_MIGRATION.md).
+
+Legacy graphical console equivalents use `INDUSTRY LIST offset` for paged reads
+and `INVENTORY sequence EXTRACT resource`, `STORE_MATERIAL resource ALL`,
+`WITHDRAW_MATERIAL resource quantity`, `BLUEPRINT ORIGINAL|COPY`,
+`START recipe [blueprint-id]`, `CANCEL job-id`, `CLAIM job-id`. Use the next sequence
+from `INVENTORY LIST 0`; retry the same sequence/payload, never invent a fresh ID
+for an uncertain outcome. Server ownership, physical location, capacity and TLS
+checks apply on both transports. The core panel is not available in the legacy
+renderer; its existing console remains functional.
+
+This candidate is not installed on Compaq TEST. Publication and operational
+migration need separate approval; preserve the working matching 0.2.3 client and
+server. New saves require explicit G3 conversion and cannot be loaded by 0.2.3.
+
 ## G2 inventory and compatibility
 
-The local 0.2.3 candidate adds counted ore/food/parts, individual equipment,
+The accepted 0.2.3 foundation adds counted ore/food/parts, individual equipment,
 private station storage, physical fitting and explicit ore sales. Docking retains
 ore; First Ore requires an accepted contract, mining, a qualifying Kepler sale,
 then turn-in. Core UI: F4 market selects ore/quantity/sell-all; F6 and I open

@@ -126,8 +126,11 @@ std::string uniqueBackupId(std::string_view prefix) {
 std::string createBackup(const std::string& data, const EnvironmentPolicy& policy, const std::string& id) {
   const auto payload = readPrivateFile(data, kMaxPersistenceBytes);
   const auto path = backupPath(data, id);
+  const bool industry = payload.find("V\tINDUSTRY\t1\n") != std::string::npos;
+  const auto compatibility = industry ? " persistence-industry1-inventory2-admin1 native-0.2.4 " :
+                                        " persistence-inventory2-admin1 native-0.2.0 ";
   const auto header = "HELION_BACKUP_V1 " + identity(policy) + " " + id + " " +
-    std::to_string(std::time(nullptr)) + " persistence-inventory2-admin1 native-0.2.0 " + digest(payload) + "\n";
+    std::to_string(std::time(nullptr)) + compatibility + digest(payload) + "\n";
   std::string temp = path + ".tmp.XXXXXX";
   const int fd = mkstemp(temp.data());
   if (fd < 0) throw std::runtime_error("cannot stage backup");
@@ -150,10 +153,14 @@ std::string readBackup(const std::string& data, const EnvironmentPolicy& policy,
   if (end == std::string::npos) throw std::runtime_error("invalid backup envelope");
   std::istringstream header(bytes.substr(0, end));
   std::string version, env, instance, economy, backupId, timestamp, format, build, checksum, extra;
+  const auto payload = std::string_view(bytes).substr(end + 1);
+  const bool industry = payload.find("V\tINDUSTRY\t1\n") != std::string_view::npos;
+  const auto expectedFormat = industry ? "persistence-industry1-inventory2-admin1" : "persistence-inventory2-admin1";
+  const auto expectedBuild = industry ? "native-0.2.4" : "native-0.2.0";
   if (!(header >> version >> env >> instance >> economy >> backupId >> timestamp >> format >> build >> checksum) ||
       (header >> extra) || version != "HELION_BACKUP_V1" || env + " " + instance + " " + economy != identity(policy) ||
       backupId != id || timestamp.empty() || timestamp.find_first_not_of("0123456789") != std::string::npos ||
-      format != "persistence-inventory2-admin1" || build != "native-0.2.0" || checksum != digest(std::string_view(bytes).substr(end + 1)))
+      format != expectedFormat || build != expectedBuild || checksum != digest(payload))
     throw std::runtime_error("backup integrity/identity mismatch");
   return bytes.substr(end + 1);
 }

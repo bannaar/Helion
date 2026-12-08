@@ -1,14 +1,43 @@
-# G3 Pulse Laser route — local engineering checkpoint
+# G3 Pulse Laser route — accepted main implementation
 
-Status: implementation and local validation passed. The local checkpoint, exact
-publication manifest and final package identities are recorded in owner-held
-receipts. Not authorized for publication or deployment.
+The owner authorized publication and normal merge of [PR #12](https://github.com/bannaar/Helion/pull/12).
+Main `19dda03c239fba810304de28822e7c3f56b237d2` has parents
+`86475d67421e22c3037326474ff82595b22bbac9` and exact approved
+`b4ba6cbf32dd770088bd6296dc2529799ae3bee6`; tree
+`1ddeeeebfc7d31a4214e8313ea093d1686cc0cf9` equals the reviewed candidate.
+Publication verified one commit, 45 paths and 56 additional objects against the
+sealed manifest, plus the complete 484-file public tree and privacy evidence.
+The synchronized core checkout preserves all original work and historical refs.
 
-The owner approved the six concrete decisions in the
-[industrial register](../design/INDUSTRIAL_AGE.md) and authorized implementation,
-testing and a local commit on `g3/pulse-laser-industrial-route` from synchronized
-main `86475d67421e22c3037326474ff82595b22bbac9`. The accepted Compaq 0.2.3 TEST
-installation and its old rollback chain are unchanged. No remote host was used.
+The six approved [industrial decisions](../design/INDUSTRIAL_AGE.md#g3-approved-decisions)
+cover one Kepler Pulse Laser route only. Implementation acceptance is distinct
+from the [proposed 0.2.4 TEST upgrade](G3_TEST_UPGRADE.md). The accepted Compaq
+0.2.3 TEST installation, state and recovery chain remain unchanged; no operational
+host was accessed for publication or merge closure.
+
+## Hosted integration evidence
+
+| Run | Tested revision | Result |
+| --- | --- | --- |
+| [108 — push](https://github.com/bannaar/Helion/actions/runs/48010190591) | Exact `b4ba6cbf32dd770088bd6296dc2529799ae3bee6` | 57/57 native, 38/38 ASan/UBSan and TGZ/DEB packaging PASS. |
+| [109 — PR](https://github.com/bannaar/Helion/actions/runs/48010451008) | Synthetic merge `f7842cda893737791e32ae362cfa1778c71ac541`; same approved tree and expected parents | 57/57 native, 38/38 ASan/UBSan and TGZ/DEB packaging PASS. |
+| [110 — main](https://github.com/bannaar/Helion/actions/runs/48034146803) | Exact `19dda03c239fba810304de28822e7c3f56b237d2` | 57/57 native, 38/38 ASan/UBSan and TGZ/DEB packaging PASS. |
+
+Completed push/PR/main job logs and every job/step were inspected, with no sanitizer
+finding or unresolved review blocker. Native graphical routes used their normal
+productive durations under CI software GL: 1,010.87 seconds in run 108,
+1,012.20 seconds in run 109 and 1,011.32 seconds in main run 110. These are hosted
+graphical checks, distinct from the local hardware capture below.
+No unaffected local tests or operational commissioning were repeated.
+
+The earlier SDL dependency-validator failure was a private sealing-helper error:
+it checked a combined package's client dependencies against the headless server
+ELF. The correction selects the client ELF for client/combined validation and
+the server ELF for headless validation. Actual client SDL/OpenGL linkage and
+clean-commit installed Release graphical original/copy, legacy-console and
+normal-mining checks passed. The server correctly has no SDL/GL/X11 dependency.
+No dependency requirement or TLS verification was weakened; no source correction
+commit was needed for this private helper.
 
 ## Implemented contract
 
@@ -49,8 +78,9 @@ See [migration/recovery](G3_MIGRATION.md) for crash, rollback and client boundar
 
 Local evidence covers **57 distinct registered native checks** and **38 distinct
 server-only ASan/UBSan checks** across completed runs and focused corrected reruns.
-These are coverage counts, not a claim that one uninterrupted CTest invocation
-passed 57/57. No hosted G3 CI or operational TEST validation is claimed.
+These are local coverage counts, not a claim that one uninterrupted local CTest
+invocation passed 57/57. Hosted results above are separately observed complete
+runs. No G3 operational TEST validation is claimed.
 
 | Evidence | Result and limits |
 | --- | --- |
@@ -85,9 +115,21 @@ build identities and exact publication objects belong in the private checkpoint,
 not in an operational upgrade authorization. Generated packages and all runtime
 fixtures, credentials and recovery material are excluded from publication.
 
+## Merged-main TEST candidates
+
+Two local 0.2.4 TEST Release split tarballs identify clean merge `19dda03` and the
+same approved application source digest. Archive permissions/privacy, manifest
+and executable binding, installed-prefix release inspection and resolved ELF
+linkage passed for both. The server has no SDL/GL/X11 dependency and the client
+has actual SDL2/OpenGL linkage. Exact hashes are in the [upgrade proposal](G3_TEST_UPGRADE.md).
+These are uninstalled candidates; existing Release runtime/functional evidence
+is reused. No Compaq operation or new physical acceptance is claimed.
+
 ## Next boundary
 
-Local implementation/validation only. Publication needs an exact reviewed commit
-and manifest; hosted CI has not run for G3. An operational TEST upgrade needs its
-own package, backup, migration and acceptance approval. Commander, Production and
-later industrial expansion remain deferred.
+G3 implementation is accepted on main. The local documentation follow-up and
+[exact-package TEST upgrade proposal](G3_TEST_UPGRADE.md) await owner review.
+Operational installation/migration requires its own approval; no G4, Commander,
+Production or later industrial work is authorized. Preserve working 0.2.3 TEST
+and its complete recovery chain. Generated candidate packages and owner-only
+receipts remain outside Git and are not a new accepted operational release.

@@ -6,23 +6,29 @@ reference. Do not create a competing runtime, database or game authority.
 The [original App Builder instructions](docs/history/AGENTS_GROK_APP_BUILDER_2026.md)
 are preserved for historical browser work and do not control native engineering.
 
-## Current checkpoint: G3 local publication review / G2 TEST accepted · 2026-12-08 UTC
+## Current checkpoint: G3 accepted on main / TEST upgrade proposed · 2026-12-08 UTC
 
-The owner accepted First Light and the operational 0.2.3 G2 TEST upgrade as PASS.
-The six [G3 defaults](docs/design/INDUSTRIAL_AGE.md#g3-approved-decisions) are approved
-for one Pulse Laser route through implementation, testing and a local commit.
-Implementation and local verification are complete on
-`g3/pulse-laser-industrial-route` from synchronized main `86475d6`.
-Stop at owner review of the exact local commit and publication manifest.
+The owner authorized publication and normal merge of [PR #12](https://github.com/bannaar/Helion/pull/12).
+Synchronized main is `19dda03c239fba810304de28822e7c3f56b237d2`, preserving the
+exact approved `b4ba6cbf32dd770088bd6296dc2529799ae3bee6` tree and both parents.
+G3 dependencies 5–8 implement only the approved Kepler Pulse Laser route.
+Push/PR runs 108/109 each passed 57 native checks, 38 sanitizer checks and TGZ/DEB
+packaging. Main [run 110](https://github.com/bannaar/Helion/actions/runs/48034146803) passed
+57/57 native checks, 38/38 sanitizer checks and TGZ/DEB packaging on the exact merge.
+
+The active local follow-up is `docs/g3-acceptance-test-upgrade`: acceptance,
+roadmap/handoff and the [0.2.4 TEST upgrade proposal](docs/development/G3_TEST_UPGRADE.md).
 Read [G3 execution](docs/development/G3_EXECUTION.md),
 [migration/recovery](docs/development/G3_MIGRATION.md) and the
 [current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md).
+No follow-up publication, operational upgrade or G4 implementation is authorized.
 
-Publication and operational upgrade are separate owner gates. Preserve working
-Compaq 0.2.3 TEST, credentials, state, automatic startup and all rollback backups;
-do not deploy development builds automatically. Commander, Production and later
-industrial expansion remain deferred. Historical accepted release evidence is
-unchanged. The dated authorization records below retain historical meaning.
+Preserve working Compaq **0.2.3 TEST**, matching client, credentials, state,
+automatic startup and all rollback backups. The local 0.2.4 TEST tarballs are
+uninstalled candidates, not accepted operational packages. Commander, Production
+and later industry remain deferred. Codex primary; Gemini priority fallback;
+Antigravity/OpenCode provisioning deferred. Historical release evidence and dated
+authorization records below retain their original meaning.
 
 ## Historical checkpoint: G2 accepted on main / TEST upgrade proposed · 2026-12-07
 

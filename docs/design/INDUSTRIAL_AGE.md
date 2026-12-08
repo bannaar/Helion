@@ -1,21 +1,25 @@
 # Industrial Age design and decision register
 
-## Current G3 authorization / G2 TEST accepted · 2026-12-08 UTC
+## Current G3 acceptance / G2 TEST preserved · 2026-12-08 UTC
 
-The owner accepted dependencies 1–4 and all six defaults below. Normal PR #10 merge
-`73181326d68800d27cd944dd2e5f38e9f37a3a9a` contains the reviewed implementation;
-main CI passed 50 native/34 sanitizer checks and TGZ/DEB packaging. See
-[G2 execution](../development/G2_EXECUTION.md), [migration/recovery](../development/G2_MIGRATION.md)
-and the [TEST upgrade plan](../development/G2_TEST_UPGRADE.md). The owner subsequently
-accepted the completed 0.2.3 TEST upgrade as PASS; the
-[current handoff](../development/CURRENT_DEVELOPMENT_HANDOFF.md) records installed
-identities, migration and recovery evidence. Preserve working G2 TEST and the old
-0.2.2 rollback chain. The owner subsequently approved the six G3 defaults below and authorized one
-Pulse Laser route through implementation, tests and a local commit. See
-[G3 execution](../development/G3_EXECUTION.md). Publication and deployment remain
-separate approvals; later industrial expansion, Commander and Production are deferred.
-Other candidate design decisions remain pending; this local follow-up is unpublished.
-Earlier dated Nexus/G0 statements are retained provenance.
+G2 dependencies 1–4 and the completed 0.2.3 TEST upgrade are owner-accepted PASS.
+The [current handoff](../development/CURRENT_DEVELOPMENT_HANDOFF.md) retains installed
+identities, migration/recovery references and the old 0.2.2 rollback chain.
+
+The owner approved all six G3 defaults below, then authorized publication and normal
+[PR #12](https://github.com/bannaar/Helion/pull/12) merge. Main
+`19dda03c239fba810304de28822e7c3f56b237d2` contains exactly the approved `b4ba6cb`
+Pulse Laser route. Push/PR runs 108/109 each passed 57 native/38 sanitizer checks
+and TGZ/DEB packaging. Main [run 110](https://github.com/bannaar/Helion/actions/runs/48034146803) passed
+57/57 native checks, 38/38 sanitizer checks and TGZ/DEB packaging on the exact merge.
+[G3 execution](../development/G3_EXECUTION.md) records implementation and evidence.
+
+The [0.2.4 TEST upgrade proposal](../development/G3_TEST_UPGRADE.md) is a separate
+operational gate, not installation permission. Preserve working G2 TEST state,
+TLS/startup, matching client and complete rollback chain. This local acceptance
+follow-up is unpublished. G4 implementation, Commander and Production remain
+unauthorized/deferred; all unrelated candidate decisions below still need approval.
+Earlier dated Nexus/G0 statements remain historical provenance.
 
 ## Historical Nexus reconciliation · 2026-12-05
 

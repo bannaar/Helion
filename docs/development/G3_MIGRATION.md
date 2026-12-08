@@ -1,12 +1,14 @@
 # G3 offline migration and recovery
 
-G3 is a local engineering candidate, **not authorized for deployment**. Keep the
-accepted Compaq 0.2.3 TEST service, state, credentials, packages and recovery chain
-unchanged. [Current handoff](CURRENT_DEVELOPMENT_HANDOFF.md) controls execution.
+G3 implementation is accepted on main after normal [PR #12](https://github.com/bannaar/Helion/pull/12)
+merge `19dda03c239fba810304de28822e7c3f56b237d2`, but **deployment is not authorized**.
+Keep the accepted Compaq 0.2.3 TEST service, state, credentials, packages and recovery
+chain unchanged. The [exact-package upgrade proposal](G3_TEST_UPGRADE.md) and
+[current handoff](CURRENT_DEVELOPMENT_HANDOFF.md) control the next owner gate.
 
 ## Format and client boundary
 
-The candidate is native **0.2.4**, compatibility
+G3 is native **0.2.4**, compatibility
 `persistence-industry1-inventory2-admin1`, with inventory schema 2 and new
 `V INDUSTRY 1` / counted `W` industrial records. Recipe revision 1 fixes each
 accepted bill of materials, fee and productive duration. Future balance changes

@@ -1,23 +1,27 @@
 # HELION roadmap
 
-## Current checkpoint: G2 TEST accepted / G3 local review · 2026-12-08 UTC
+## Current checkpoint: G3 accepted on main / TEST upgrade decision · 2026-12-08 UTC
 
-First Light and the recorded 0.2.3 G2 TEST upgrade are owner-accepted PASS.
-Synchronized main is `86475d6`; installed G2 binaries still identify implementation
-source `7318132`. Earlier proposed-upgrade statements are historical.
+G3 was normally merged through [PR #12](https://github.com/bannaar/Helion/pull/12)
+at `19dda03c239fba810304de28822e7c3f56b237d2`, with the approved `b4ba6cb` tree.
+Push/PR runs 108/109 each passed 57 native checks, 38 sanitizer checks and TGZ/DEB
+packaging. Main [run 110](https://github.com/bannaar/Helion/actions/runs/48034146803) passed
+57/57 native checks, 38/38 sanitizer checks and TGZ/DEB packaging on the exact merge.
+See [G3 execution](G3_EXECUTION.md) and [current handoff](CURRENT_DEVELOPMENT_HANDOFF.md).
 
 | Gate | Current disposition |
 | --- | --- |
-| G2 implementation and TEST | Complete and owner-accepted. Preserve working installation and both recovery chains. |
-| G3 dependencies 5–8 | Six defaults implemented and verified locally for one Pulse Laser route; publication review pending. See [execution](G3_EXECUTION.md). |
-| G3 publication | Exact local commit and manifest need owner review; no publication authorized. |
-| G3 operational upgrade | Separate package/backup/offline migration/acceptance authorization required. See [migration boundary](G3_MIGRATION.md). |
-| Further industry / Batch 15–16 | No additional batch or gameplay authorization. Research, rarities, other products and markets remain proposals. |
+| First Light and G2 TEST | Owner-accepted PASS. Preserve working 0.2.3 server/client and both earlier recovery chains. |
+| G3 dependencies 5–8 | Complete and accepted on main for the six approved defaults and one Kepler Pulse Laser route. |
+| G3 publication/integration | Exact candidate published; PR #12 normally merged with history/branches preserved. No follow-up publication authorized. |
+| G3 operational upgrade | [Exact-package proposal](G3_TEST_UPGRADE.md) only: separate approval before installation, credential access, downtime, offline migration, service changes and physical acceptance. |
+| G4 and further industry / Batch 15–16 | No new implementation or batch authorization. Research, rarities, other products, ranks and markets remain proposals. |
 | Commander / Production | Deferred / outside scope. Native companion protocol preserved. |
 
-Codex is primary and Gemini the priority fallback. Antigravity/OpenCode provision
-remains deferred and does not block core work. The
-[current handoff](CURRENT_DEVELOPMENT_HANDOFF.md) controls resumption and the stop.
+The core checkout is synchronized on a local documentation branch; no development
+build is automatically deployed. Codex is primary and Gemini the priority fallback.
+Antigravity/OpenCode provisioning remains deferred and does not block core work.
+Earlier dated gates below preserve historical meaning.
 
 ## Historical checkpoint: G2 accepted / TEST-upgrade decision · 2026-12-07
 

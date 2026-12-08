@@ -1,24 +1,35 @@
 # Helion project state
 
-## Current checkpoint: G3 complete locally / review · 2026-12-08 UTC
+## Current checkpoint: G3 accepted on main / TEST upgrade proposed · 2026-12-08 UTC
 
-The owner accepted the operational G2 TEST upgrade as PASS, then approved the six
-[G3 decisions](design/INDUSTRIAL_AGE.md#g3-approved-decisions) for one complete
-Pulse Laser route through implementation, tests and a local commit. Work is on
-`g3/pulse-laser-industrial-route` from synchronized main `86475d6`.
-[G3 execution](development/G3_EXECUTION.md) records the candidate and evidence;
-[migration/recovery](development/G3_MIGRATION.md) describes the new save boundary.
-Implementation and local verification are complete; publication is pending owner
-review. G3 is a 0.2.4 candidate; it does not replace the commissioned 0.2.3 TEST installation.
-The [current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md) retains the exact
-installed G2 identities and private recovery-reference names.
+The owner-authorized normal merge of [PR #12](https://github.com/bannaar/Helion/pull/12)
+produced main `19dda03c239fba810304de28822e7c3f56b237d2` from previous main
+`86475d67421e22c3037326474ff82595b22bbac9` and approved G3 head
+`b4ba6cbf32dd770088bd6296dc2529799ae3bee6`. The complete tree equals the reviewed
+candidate; the core checkout synchronized without overwriting work or branches.
+G3 dependencies 5–8 implement one Kepler-only Pulse Laser route under the six
+[approved decisions](design/INDUSTRIAL_AGE.md#g3-approved-decisions).
 
-Publication and operational upgrade require separate approval. Preserve working
-TEST state, packages, automatic startup, TLS and the complete old rollback chain.
-No G3 build is automatically deployed. Commander, Production, general research,
-product markets and later industrial expansion remain deferred. Historical
-accepted Batch 14 release 0.2.2 at `3a517042` retains its identity. Earlier dated
-records below are historical, not current deployment or implementation gates.
+Push/PR runs 108/109 each passed 57 native checks, 38 ASan/UBSan checks and TGZ/DEB
+packaging; full logs were inspected. Main [run 110](https://github.com/bannaar/Helion/actions/runs/48034146803) passed
+57/57 native checks, 38/38 sanitizer checks and TGZ/DEB packaging on the exact merge.
+[G3 execution](development/G3_EXECUTION.md) separates real full-duration graphical
+acceptance, accelerated fixtures, interrupted attempts and hosted results.
+No unaffected local tests or operational acceptance were repeated.
+
+The local documentation follow-up records acceptance and proposes an
+[exact-package 0.2.4 TEST upgrade](development/G3_TEST_UPGRADE.md), with explicit
+[offline migration/recovery](development/G3_MIGRATION.md), matching client and
+matching 0.2.3/pre-G3 snapshot rollback. It does not authorize installation.
+The accepted **0.2.3 TEST** environment, state, TLS, startup and complete rollback
+chain remain unchanged; [current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md)
+retains installed identities and private recovery-reference names.
+
+No follow-up publication, G3 operational upgrade or G4 implementation is authorized.
+Commander, Production, general research, product markets and later industry remain
+deferred. Historical accepted Batch 14 release 0.2.2 at `3a517042` keeps its identity;
+main and documentation commits do not relabel existing packages. Earlier dated
+records below retain their historical authorization and validation meaning.
 
 ## Historical checkpoint: G2 implementation accepted on main · 2026-12-07
 

@@ -1,40 +1,46 @@
 # HELION current development handoff
 
-## Current checkpoint: G3 complete locally / publication review · 2026-12-08 UTC
+## Current checkpoint: G3 accepted on main / TEST upgrade decision · 2026-12-08 UTC
 
-The owner approved all six [G3 decisions](../design/INDUSTRIAL_AGE.md#g3-approved-decisions)
-exactly, for one Pulse Laser route through implementation, validation and a local
-commit. Resume `g3/pulse-laser-industrial-route` from public main `86475d6`;
-[G3 execution](G3_EXECUTION.md) records current evidence and limits, and
-[G3 migration/recovery](G3_MIGRATION.md) describes the offline boundary.
-No other engineering milestone follows from this authorization.
+The owner authorized normal merge of [PR #12](https://github.com/bannaar/Helion/pull/12).
+Main is **`19dda03c239fba810304de28822e7c3f56b237d2`**, parents `86475d6` and exact
+approved `b4ba6cbf32dd770088bd6296dc2529799ae3bee6`; tree
+`1ddeeeebfc7d31a4214e8313ea093d1686cc0cf9` equals the reviewed G3 candidate.
+The core checkout synchronized safely on `docs/g3-acceptance-test-upgrade`, with
+original private checkout, G3 branch, other refs/stashes and recovery preserved.
 
-The final frozen-source actual timed SDL route passed on disposable local TLS
-state: eight extracted raw units using the unchanged extractor cooldown, eight
-refinery jobs, nine components, the full 720 productive seconds of final assembly,
-an exhausted purchased copy, exactly one identified laser claimed/fitted, 107 GSC
-spent and all eight surplus units retained. The final assembly was first observed
-ready after 736.217 elapsed seconds. The complete verification command, including
-its client build, took about 1,038 seconds. This clean run supersedes the earlier
-controller-interrupted run retained in private evidence. Accelerated original/copy
-and edge fixtures remain separate evidence.
+Push [run 108](https://github.com/bannaar/Helion/actions/runs/48010190591) and PR
+[run 109](https://github.com/bannaar/Helion/actions/runs/48010451008) each passed
+**57/57 native**, **38/38 sanitizer** checks and TGZ/DEB packaging. Full logs were
+inspected. Main [run 110](https://github.com/bannaar/Helion/actions/runs/48034146803) passed
+57/57 native checks, 38/38 sanitizer checks and TGZ/DEB packaging on the exact merge.
+No unaffected local tests or commissioning runs were repeated.
 
-Local implementation and applicable verification passed, covering 57 distinct
-native checks and 38 distinct sanitizer checks across completed runs and focused
-corrected reruns. The eight-artifact Release matrix passed contents/privacy,
-identity/dependency, installed TLS/client, migration/backup and matching-old-
-binary rollback checks. Later UI polling fixes passed focused SDL/protocol/state
-checks. [G3 execution](G3_EXECUTION.md) distinguishes each evidence class, failures
-and reused unaffected results. The local commit is this engineering checkpoint;
-its exact revision, full diff, objects and final package hashes are in the
-owner-held publication manifest. Generated artifacts are not proposed Git files.
+The final frozen-source hardware SDL route used normal extraction/refining/component
+and all 720 productive assembly seconds, claimed/fitted one identified laser,
+exhausted a purchased copy, debited 107 GSC and retained eight surplus units.
+Its first ready observation was after 736.217 elapsed seconds; the full command
+including client build took about 1,038 seconds. Hosted graphical runs also used
+normal durations under software GL. Original/copy near-completion fixtures remain
+accelerated, and the earlier interrupted wrapper remains an interruption, not a
+pass. [G3 execution](G3_EXECUTION.md) preserves the evidence classes, corrected
+SDL dependency-validator assumption, conservation, timing and recovery limits.
 
-**Next stop: owner review of the exact local G3 publication proposal.** No push, PR, merge or deployment is
-currently authorized. Preserve the commissioned **0.2.3 TEST** environment and
-all G2 acceptance/rollback references below. No operational host was used for G3.
-Commander, Production, research/rarity/product-market expansion and later work
-remain deferred. Codex primary; Gemini priority fallback; other provisioning
-remains deferred. Earlier checkpoint statements below are historical.
+**Next stop: owner review of the local documentation checkpoint and exact-package
+[G3 TEST upgrade proposal](G3_TEST_UPGRADE.md).** Local 0.2.4 TEST server/client
+candidates identify merged main above; hashes and compatibility are in that plan.
+They are not installed or accepted for operation. Explicit offline G3 migration,
+matching 0.2.4 client, encrypted pre/post backups and isolated recovery precede
+operational acceptance. Rollback requires the **0.2.3 binary/client and pre-G3
+snapshot/configuration together**, with new progress preserved and reconciled.
+See [migration/recovery](G3_MIGRATION.md).
+
+Preserve the commissioned **0.2.3 TEST** service/state/TLS/startup and all G2
+acceptance/rollback references below. No operational host was accessed for this
+integration follow-up. No follow-up push/PR, G3 TEST upgrade, G4, Commander or
+Production work is authorized. Codex primary; Gemini priority fallback;
+Antigravity/OpenCode provisioning remains deferred. Earlier dated records retain
+historical meaning.
 
 ## Accepted operational checkpoint: G2 TEST PASS · 2026-12-08 UTC
 

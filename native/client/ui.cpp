@@ -1,4 +1,5 @@
 #include "client/ui.h"
+#include "shared/industry.h"
 
 #include "shared/loadout.h"
 #include "shared/inventory.h"
@@ -84,6 +85,23 @@ std::string uiControlName(UiControlId control) {
     case UiControlId::marketOre: return "market-ore";
     case UiControlId::marketSellAll: return "market-sell-all";
     case UiControlId::inventoryToggle: return "inventory-toggle";
+    case UiControlId::industryToggle: return "industry-toggle";
+    case UiControlId::industryTab: return "industry-tab";
+    case UiControlId::industryRow: return "industry-row";
+    case UiControlId::industryStart: return "industry-start";
+    case UiControlId::industryClaim: return "industry-claim";
+    case UiControlId::industryCancel: return "industry-cancel";
+    case UiControlId::industryBuyOriginal: return "industry-buy-original";
+    case UiControlId::industryBuyCopy: return "industry-buy-copy";
+    case UiControlId::industryCopy: return "industry-copy";
+    case UiControlId::industryStore: return "industry-store";
+    case UiControlId::industryWithdraw: return "industry-withdraw";
+    case UiControlId::industryPrevious: return "industry-previous";
+    case UiControlId::industryNext: return "industry-next";
+    case UiControlId::industryRefresh: return "industry-refresh";
+    case UiControlId::extractFerrous: return "extract-ferrous";
+    case UiControlId::extractCopper: return "extract-copper";
+    case UiControlId::extractSilicate: return "extract-silicate";
     case UiControlId::inventoryRow: return "inventory-row";
     case UiControlId::inventoryStore: return "inventory-store";
     case UiControlId::inventoryWithdraw: return "inventory-withdraw";
@@ -106,6 +124,23 @@ std::string uiButtonLabel(UiControlId control) {
     case UiControlId::marketOre: return {}; // The commodity row already draws its label.
     case UiControlId::marketSellAll: return "SELL ALL";
     case UiControlId::inventoryToggle: return "STORAGE / ASSETS / CATALOGUE";
+    case UiControlId::industryToggle: return "INDUSTRY / PULSE LASER";
+    case UiControlId::industryTab: return "";
+    case UiControlId::industryRow: return "";
+    case UiControlId::industryStart: return "START SELECTED RECIPE";
+    case UiControlId::industryClaim: return "CLAIM ONCE";
+    case UiControlId::industryCancel: return "CANCEL JOB";
+    case UiControlId::industryBuyOriginal: return "ORIGINAL / 15000 GSC";
+    case UiControlId::industryBuyCopy: return "ONE-RUN COPY / 50 GSC";
+    case UiControlId::industryCopy: return "COPY SELECTED ORIGINAL";
+    case UiControlId::industryStore: return "STORE ALL";
+    case UiControlId::industryWithdraw: return "WITHDRAW ONE";
+    case UiControlId::industryPrevious: return "PREV ROWS";
+    case UiControlId::industryNext: return "NEXT ROWS";
+    case UiControlId::industryRefresh: return "REFRESH";
+    case UiControlId::extractFerrous: return "1 / FERROUS";
+    case UiControlId::extractCopper: return "2 / COPPER";
+    case UiControlId::extractSilicate: return "3 / SILICATE";
     case UiControlId::inventoryStore: return "TO STORAGE";
     case UiControlId::inventoryWithdraw: return "TO CARGO";
     case UiControlId::inventoryFit: return "FIT ASSET";
@@ -188,6 +223,7 @@ bool actionEnabled(const UiState& state) {
 }
 
 int uiMaxScroll(const UiState& state) {
+  if (state.screen == UiScreen::outfitting && state.industryPanel) return std::max(0, industryRowCount(state) - kIndustryVisibleRows);
   if (state.screen == UiScreen::galnet) {
     constexpr int visible = 9;
     return std::max(0, static_cast<int>(state.galnet.size()) - visible);
@@ -244,6 +280,32 @@ std::vector<UiControl> buildUiControls(const UiState& state) {
       }
       break;
     case UiScreen::outfitting: {
+      addControl(controls, UiControlId::industryToggle, 615, 480, 325, 28, 0, state.industryAvailable && !state.commandPending && !state.industryLoading);
+      if (state.industryPanel) {
+        for (int tab = 0; tab < 4; ++tab) addControl(controls, UiControlId::industryTab, 20 + tab * 230, 114, 220, 30, tab, state.authenticated);
+        const int last = std::min(industryRowCount(state), state.scrollOffset + kIndustryVisibleRows);
+        for (int row = state.scrollOffset; row < last; ++row)
+          addControl(controls, UiControlId::industryRow, 20, 170 + (row - state.scrollOffset) * 27, 920, 26, row, state.authenticated);
+        const bool ready = active && state.industryKnown && !state.industryLoading && state.industryStation == "KEPLER";
+        if (state.industryTab == 0) addControl(controls, UiControlId::industryStart, 20, 418, 300, 30, 0, ready);
+        if (state.industryTab == 1) {
+          addControl(controls, UiControlId::industryBuyOriginal, 20, 418, 290, 30, 0, ready);
+          addControl(controls, UiControlId::industryBuyCopy, 325, 418, 290, 30, 0, ready);
+          addControl(controls, UiControlId::industryCopy, 630, 418, 310, 30, 0, ready && !state.industryBlueprint.empty());
+        }
+        if (state.industryTab == 2) {
+          addControl(controls, UiControlId::industryClaim, 20, 418, 250, 30, 0, ready && !state.industryJob.empty());
+          addControl(controls, UiControlId::industryCancel, 290, 418, 250, 30, 0, ready && !state.industryJob.empty());
+        }
+        if (state.industryTab == 3) {
+          addControl(controls, UiControlId::industryStore, 20, 418, 250, 30, 0, active && state.industryKnown && !state.industryLoading);
+          addControl(controls, UiControlId::industryWithdraw, 290, 418, 250, 30, 0, active && state.industryKnown && !state.industryLoading);
+        }
+        addControl(controls, UiControlId::industryPrevious, 20, 480, 170, 28, 0, state.scrollOffset > 0);
+        addControl(controls, UiControlId::industryNext, 205, 480, 170, 28, 0, state.scrollOffset < uiMaxScroll(state));
+        addControl(controls, UiControlId::industryRefresh, 390, 480, 200, 28, 0, !state.commandPending && !state.industryLoading);
+        break;
+      }
       addControl(controls, UiControlId::inventoryToggle, 20, 480, 340, 28, 0, state.inventoryKnown && !state.commandPending);
       if (state.inventoryPanel) {
         for (int r = 0; r < 3; ++r) addControl(controls, UiControlId::inventoryRow, 20, 126 + r * 29, 920, 28, r, state.authenticated);
@@ -308,6 +370,11 @@ std::vector<UiControl> buildUiControls(const UiState& state) {
       break;
     case UiScreen::flight:
       if (state.authenticated) {
+        if (state.industryAvailable) {
+          addControl(controls, UiControlId::extractFerrous, 20, 575, 220, 23, 0, !state.docked && !state.destroyed && !state.commandPending);
+          addControl(controls, UiControlId::extractCopper, 250, 575, 220, 23, 0, !state.docked && !state.destroyed && !state.commandPending);
+          addControl(controls, UiControlId::extractSilicate, 480, 575, 220, 23, 0, !state.docked && !state.destroyed && !state.commandPending);
+        }
         addControl(controls, UiControlId::mine, 365, 346, 125, 26, 0, !state.docked && !state.destroyed && !state.commandPending);
         addControl(controls, UiControlId::dock, 505, 346, 125, 26, 0, !state.docked && !state.destroyed && !state.commandPending);
         addControl(controls, UiControlId::target, 645, 346, 125, 26, 0, !state.destroyed);
@@ -323,9 +390,10 @@ std::vector<UiControl> buildUiControls(const UiState& state) {
       addControl(controls, UiControlId::dismiss, 24, 440, 420, 34, 0, state.authenticated);
       break;
   }
-  if (state.authenticated && state.screen != UiScreen::account && state.screen != UiScreen::help && state.screen != UiScreen::flight)
+  const bool industryOpen = state.screen == UiScreen::outfitting && state.industryAvailable;
+  if (!industryOpen && state.authenticated && state.screen != UiScreen::account && state.screen != UiScreen::help && state.screen != UiScreen::flight)
     addControl(controls, UiControlId::help, 640, 480, 130, 28, -1, true);
-  if (state.authenticated && state.screen != UiScreen::account && state.screen != UiScreen::flight && state.screen != UiScreen::completion)
+  if (!industryOpen && state.authenticated && state.screen != UiScreen::account && state.screen != UiScreen::flight && state.screen != UiScreen::completion)
     addControl(controls, UiControlId::dismiss, 780, 480, 150, 28, -1, true);
   if (state.screen == UiScreen::options)
     addControl(controls, UiControlId::quit, 24, 400, 230, 34, 0, true);
@@ -423,10 +491,84 @@ bool readInventoryLine(UiState& state, std::string_view line) {
   return false;
 }
 
+int industryRowCount(const UiState& s) {
+  return s.industryTab == 0 ? static_cast<int>(industry::recipes().size()) : s.industryTab == 1 ? static_cast<int>(s.industryView.blueprints.size()) : s.industryTab == 2 ? static_cast<int>(s.industryView.jobs.size()) : static_cast<int>(industry::kItemCount);
+}
+std::string industryRowLabel(const UiState& s, int row) {
+  if (row < 0 || row >= industryRowCount(s)) return {};
+  const auto n = static_cast<std::size_t>(row);
+  if (s.industryTab == 0) { const auto& r = industry::recipes()[n]; return std::string(r.id) + " / " + std::to_string(r.fee) + " GSC / " + std::to_string(r.durationMs / 1000) + " S"; }
+  if (s.industryTab == 1) { const auto& b = s.industryView.blueprints[n]; return b.id.substr(b.id.size() > 18 ? b.id.size() - 18 : 0) + (b.original ? " / ORIGINAL / REUSABLE" : " / COPY / RUNS " + std::to_string(b.runs)); }
+  if (s.industryTab == 2) { const auto& j = s.industryView.jobs[n]; return j.id.substr(j.id.size() > 14 ? j.id.size() - 14 : 0) + " / " + j.recipe + " / " + j.phase + " / " + std::to_string((j.remainingMs + 999) / 1000) + " S"; }
+  auto c = s.industryView.cargo.find(s.activeShipInstance), st = s.industryView.stations.find(s.industryStation);
+  return std::string(industry::items()[n].name) + " / CARGO " + std::to_string(c == s.industryView.cargo.end() ? 0 : c->second[n]) + " / STORAGE " + std::to_string(st == s.industryView.stations.end() ? 0 : st->second[n]);
+}
+bool readIndustryLine(UiState& s, std::string_view line) {
+  std::istringstream input{std::string(line)}; std::string tag, kind, token; input >> tag >> kind;
+  if (tag != "INDUSTRY") return false;
+  std::map<std::string,std::string> f;
+  while (input >> token) { auto p = token.find('='); if (p == std::string::npos || !f.emplace(token.substr(0,p),token.substr(p+1)).second) return false; }
+  auto number = [&](const char* key, std::uint64_t max, std::uint64_t& value) {
+    auto i = f.find(key); if (i == f.end() || i->second.empty()) return false;
+    auto r = std::from_chars(i->second.data(),i->second.data()+i->second.size(),value);
+    return r.ec == std::errc{} && r.ptr == i->second.data()+i->second.size() && value <= max && std::to_string(value) == i->second;
+  };
+  if (kind == "META") {
+    std::uint64_t offset=0,total=0,next=0;
+    if (!number("offset",128,offset) || !number("total",128,total) || offset > total || !f.count("station") || !f.count("next-page")) return false;
+    if (f["next-page"] != "end" && (!number("next-page",128,next) || next <= offset || next > total)) return false;
+    if (f["station"] != "none" && f["station"] != "KEPLER" && f["station"] != "CINDER") return false;
+    if (offset == 0) { s.industryPendingView = {}; s.industryLoading = true; }
+    s.industryOffset=static_cast<int>(offset);s.industryNext=f["next-page"]=="end"?-1:static_cast<int>(next);s.industryStation=f["station"];return true;
+  }
+  if (kind == "END") { if (!f.empty() || !s.industryLoading) return false; if (s.industryNext < 0) { s.industryView=std::move(s.industryPendingView);s.industryLoading=false;s.industryKnown=true; } return true; }
+  if (!s.industryLoading) return false;
+  const auto bounded = [&](const char* key) { return f.count(key) && !f[key].empty() && f[key].size() < 128; };
+  if (kind == "MATERIAL") {
+    auto index=industry::itemIndex(f["id"]);std::uint64_t carried=0,stored=0;
+    if(index<0||!number("cargo",512,carried)||!number("stored",10000,stored))return false;
+    s.industryPendingView.cargo[s.activeShipInstance][static_cast<std::size_t>(index)]=static_cast<int>(carried);
+    s.industryPendingView.stations[s.industryStation][static_cast<std::size_t>(index)]=static_cast<int>(stored);return true;
+  }
+  if (kind == "BLUEPRINT") {
+    std::uint64_t original=0,runs=0,revision=0;
+    if (!bounded("id")||!bounded("origin")||!number("original",1,original)||!number("runs",1,runs)||!number("revision",1,revision)||revision!=1||s.industryPendingView.blueprints.size()>=industry::kBlueprintLimit)return false;
+    if(std::any_of(s.industryPendingView.blueprints.begin(),s.industryPendingView.blueprints.end(),[&](const auto& b){return b.id==f["id"];}))return false;
+    s.industryPendingView.blueprints.push_back({f["id"],original==1,static_cast<int>(runs),1,f["origin"]});return true;
+  }
+  if (kind == "JOB") {
+    std::uint64_t revision=0,remaining=0;
+    if(!bounded("id")||!bounded("recipe")||!bounded("phase")||!bounded("blueprint")||!bounded("output")||!number("revision",1,revision)||revision!=1||!number("remaining-ms",720000,remaining)||s.industryPendingView.jobs.size()>=industry::kJobLimit)return false;
+    if (f["phase"]!="queued"&&f["phase"]!="active"&&f["phase"]!="ready"&&f["phase"]!="claimed"&&f["phase"]!="cancelled")return false;
+    try { if (remaining > static_cast<std::uint64_t>(industry::recipe(f["recipe"]).durationMs)) return false; } catch (...) { return false; }
+    if(std::any_of(s.industryPendingView.jobs.begin(),s.industryPendingView.jobs.end(),[&](const auto& j){return j.id==f["id"];}))return false;
+    industry::Job j;j.id=f["id"];j.recipe=f["recipe"];j.phase=f["phase"];j.remainingMs=static_cast<std::int64_t>(remaining);j.blueprint=f["blueprint"]=="none"?"":f["blueprint"];j.output=f["output"]=="none"?"":f["output"];s.industryPendingView.jobs.push_back(j);return true;
+  }
+  return false;
+}
+
 std::string uiCommandFor(UiControlId control, int index, const UiState& state) {
   const auto operation = [&](std::string action) { return "INVENTORY " + std::to_string(state.inventorySequence) + " " + action; };
   const char* resources[] = {"ore", "food", "parts"};
   switch (control) {
+    case UiControlId::extractFerrous: return operation("EXTRACT ferrous-ore");
+    case UiControlId::extractCopper: return operation("EXTRACT copper-ore");
+    case UiControlId::extractSilicate: return operation("EXTRACT silicate-ore");
+    case UiControlId::industryBuyOriginal: return operation("BLUEPRINT ORIGINAL");
+    case UiControlId::industryBuyCopy: return operation("BLUEPRINT COPY");
+    case UiControlId::industryCopy: return state.industryBlueprint.empty() ? "" : operation("START copy-pulse-laser " + state.industryBlueprint);
+    case UiControlId::industryClaim: return state.industryJob.empty() ? "" : operation("CLAIM " + state.industryJob);
+    case UiControlId::industryCancel: return state.industryJob.empty() ? "" : operation("CANCEL " + state.industryJob);
+    case UiControlId::industryRefresh: return "INDUSTRY LIST 0";
+    case UiControlId::industryStart:
+      if (state.selected >= 0 && state.selected < static_cast<int>(industry::recipes().size())) {
+        const auto& r = industry::recipes()[static_cast<std::size_t>(state.selected)];
+        return operation("START " + std::string(r.id) + (r.product == industry::Recipe::Product::materials ? "" : " " + state.industryBlueprint));
+      } return {};
+    case UiControlId::industryStore: case UiControlId::industryWithdraw:
+      if (state.selected >= 0 && state.selected < static_cast<int>(industry::kItemCount))
+        return operation(std::string(control == UiControlId::industryStore ? "STORE_MATERIAL " : "WITHDRAW_MATERIAL ") + industry::items()[static_cast<std::size_t>(state.selected)].id + (control == UiControlId::industryStore ? " ALL" : " 1"));
+      return {};
     case UiControlId::inventoryPrevious: return "INVENTORY LIST " + std::to_string(std::max(0, state.inventoryOffset - 8));
     case UiControlId::inventoryNext: return state.inventoryNext < 0 ? "" : "INVENTORY LIST " + std::to_string(state.inventoryNext);
     case UiControlId::inventoryStore: case UiControlId::inventoryWithdraw:

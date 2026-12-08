@@ -14,7 +14,7 @@ namespace helion::client {
 // server over the production TLS/protocol path.
 class AcceptanceDriver {
  public:
-  enum class Phase { journey, reconnect, soak, lifecycle, inventoryLegacy };
+  enum class Phase { journey, reconnect, soak, lifecycle, inventoryLegacy, industry, industryMining, industryLegacy, industryOriginal };
 
   AcceptanceDriver(Phase phase, std::string captureDirectory, double soakSeconds = 600.0);
   void tick(const View& view, int windowWidth, int windowHeight, double now);
@@ -52,6 +52,9 @@ class AcceptanceDriver {
   double soakSeconds_ = 600.0;
   double soakStarted_ = 0;
   int cycles_ = 0;
+  int industryVein_ = 0, industryRecipe_ = 0;
+  std::string industryJob_;
+  double industryStarted_ = 0;
 };
 
 } // namespace helion::client

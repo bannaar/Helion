@@ -53,6 +53,7 @@
 #include "shared/galaxy.h"
 #include "shared/loadout.h"
 #include "shared/inventory.h"
+#include "shared/industry.h"
 #include "shared/organizations.h"
 #include "shared/owned_ship.h"
 #include "shared/ships.h"
@@ -142,6 +143,16 @@ bool economyMigrationPending = true;
 bool galaxyMigrationPending = true;
 bool knowledgeMigrationPending = true;
 bool inventoryMigrationPending = false;
+bool industryMigrationPending = false;
+std::chrono::steady_clock::time_point industryClockSample = std::chrono::steady_clock::now();
+std::chrono::steady_clock::duration industryProductive{};
+std::map<std::string, std::chrono::steady_clock::duration> industryAccounted;
+void sampleIndustryClock() {
+  const auto now = std::chrono::steady_clock::now();
+  industryProductive += std::min(now - industryClockSample,
+    std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::milliseconds(100)));
+  industryClockSample = now;
+}
 helion::economy::MarketState regionalMarkets{};
 helion::economy::Telemetry economicTelemetry{};
 helion::galaxy::GalaxyState galaxyState{};
@@ -459,6 +470,7 @@ void saveStateLocked() {
   snapshot << "E\t" << helion::server::runtimeEnvironmentName(runtimeEnvironment) << '\n';
   snapshot << "V\tGALAXY_KNOWLEDGE\t1\n";
   snapshot << "V\tINVENTORY\t2\n";
+  snapshot << "V\tINDUSTRY\t1\n";
   snapshot << "L\tTEST_ADMIN\t1\t" << adminReceipts.size() << '\n';
   for (const auto& [key, receipt] : adminReceipts)
     snapshot << "A\t" << key << '\t' << receipt.fingerprint << '\t' << encode(receipt.result) << '\n';
@@ -514,6 +526,7 @@ void saveStateLocked() {
         << '\t' << (owned.instanceId == profile.activeShipId) << '\t' << owned.visualVariantId << '\n';
     }
     writeInventory(snapshot, name, profile.inventory);
+    helion::industry::write(snapshot, encode(name), profile.inventory.industry);
     for (const auto& knowledge : profile.galaxyKnowledge)
       snapshot << "D\t" << encode(name) << '\t' << knowledge.systemId << '\t'
         << helion::galaxy::knowledgeLevelName(knowledge.level) << '\n';
@@ -602,6 +615,8 @@ void loadState() {
   bool telemetryRecord = false;
   bool knowledgeVersionRecord = false;
   bool inventoryVersionRecord = false;
+  bool industryVersionRecord = false;
+  std::map<std::string, helion::industry::LoadCounts> industryCounts;
   std::map<std::string, std::array<std::size_t, 3>> inventoryCounts;
   std::string galaxyEndRecord;
   std::size_t persistenceRecords = 0;
@@ -658,6 +673,9 @@ void loadState() {
       } else if (kind == "V" && first == "INVENTORY") {
         if (inventoryVersionRecord || line != "V\tINVENTORY\t2") throw std::runtime_error("invalid or duplicate inventory schema version");
         inventoryVersionRecord = true;
+      } else if (kind == "V" && first == "INDUSTRY") {
+        if (industryVersionRecord || line != "V\tINDUSTRY\t1") throw std::runtime_error("invalid or duplicate industry schema version");
+        industryVersionRecord = true;
       } else if (kind == "V") {
         if (knowledgeVersionRecord || line != "V\tGALAXY_KNOWLEDGE\t1")
           throw std::runtime_error("invalid or duplicate knowledge schema version");
@@ -942,6 +960,12 @@ void loadState() {
         }
         profile.ownedShips.push_back(std::move(owned));
         profile.nextShipSequence = static_cast<unsigned>(profile.ownedShips.size() + 1);
+      } else if (kind == "W") {
+        const auto owner = decode(first); auto found = profiles.find(owner);
+        if (!industryVersionRecord || found == profiles.end()) throw std::runtime_error("industry references missing schema or owner");
+        std::vector<std::string> fields; std::istringstream row(line); std::string field;
+        while (std::getline(row, field, '\t')) fields.push_back(field);
+        helion::industry::read(found->second.inventory.industry, industryCounts[owner], fields);
       } else if (kind == "I" || kind == "J" || kind == "Q" || kind == "O") {
         std::vector<std::string> fields; std::istringstream row(line); std::string field;
         while (std::getline(row, field, '\t')) fields.push_back(field);
@@ -1081,6 +1105,11 @@ void loadState() {
         if (owned.instanceId == profile.activeShipId) ++activeCount;
       }
       if (activeCount != 1) throw std::runtime_error("profile active ship is ambiguous");
+      if (industryVersionRecord) {
+        const auto found = industryCounts.find(name);
+        if (found == industryCounts.end()) throw std::runtime_error("missing industry metadata owner=" + name);
+        helion::industry::finishRead(profile.inventory.industry, found->second);
+      }
       if (inventoryVersionRecord) {
         auto counts = inventoryCounts.find(name);
         if (counts == inventoryCounts.end() || counts->second != std::array<std::size_t, 3>{profile.inventory.equipment.size(), profile.inventory.stations.size(), profile.inventory.receipts.size()})
@@ -1096,6 +1125,7 @@ void loadState() {
       resetCombatTarget(profile);
     }
     inventoryMigrationPending = !inventoryVersionRecord;
+    industryMigrationPending = !industryVersionRecord;
     const auto now = static_cast<std::int64_t>(std::time(nullptr));
     for (auto it = companionTokens.begin(); it != companionTokens.end();) {
       if (profiles.count(it->second.user) == 0)
@@ -1113,12 +1143,13 @@ void loadState() {
 }
 
 bool migrationRequired() {
-  return inventoryMigrationPending || ownershipMigrationPending || environmentMigrationPending || economyMigrationPending ||
+  return industryMigrationPending || inventoryMigrationPending || ownershipMigrationPending || environmentMigrationPending || economyMigrationPending ||
     galaxyMigrationPending || knowledgeMigrationPending || std::any_of(profiles.begin(), profiles.end(),
       [](const auto& entry) { return entry.second.legacyCredential; });
 }
 
 void migrateLegacyProfiles() {
+  if (industryMigrationPending && !inventoryMigrationPending) throw std::runtime_error("offline G3 migration required: --industry-migration plan|apply");
   if (inventoryMigrationPending) throw std::runtime_error("offline G2 migration required: --inventory-migration plan|apply");
   auto migrated = profiles;
   bool changed = ownershipMigrationPending || environmentMigrationPending || economyMigrationPending ||
@@ -1187,6 +1218,7 @@ int offlineInventoryMigration(const std::string& action) {
     } else helion::server::writePrivateFile(backup, original);
     helion::server::syncDirectory(backup);
     profiles.swap(converted); inventoryMigrationPending = false;
+    industryMigrationPending = false;
     // Other legacy transitions share the existing atomic writer and stable lock.
     try {
       for (auto& [name, p] : profiles) {
@@ -1200,6 +1232,72 @@ int offlineInventoryMigration(const std::string& action) {
   std::cout << "{\"valid\":true,\"inventory_schema\":2,\"action\":" << std::quoted(action)
     << ",\"migration_required\":" << (inventoryMigrationPending ? "true" : "false") << "}\n";
   return 0;
+}
+
+int offlineIndustryMigration(const std::string& action) {
+  if (inventoryMigrationPending) throw std::runtime_error("perform offline G2 inventory migration first");
+  for (const auto& [name, p] : profiles) helion::inventory::validate(p.inventory, name, p.ownedShips);
+  const bool required = industryMigrationPending;
+  if (action == "apply" && required) {
+    const auto original = helion::server::readPrivateFile(dataPath, helion::server::kMaxPersistenceBytes);
+    const auto preimage = dataPath + ".pre-g3";
+    if (std::filesystem::exists(preimage)) {
+      if (helion::server::readPrivateFile(preimage, helion::server::kMaxPersistenceBytes) != original)
+        throw std::runtime_error("pre-G3 backup conflict; original unchanged");
+    } else helion::server::writePrivateFile(preimage, original);
+    helion::server::syncDirectory(preimage);
+    industryMigrationPending = false;
+    try {
+      saveStateLocked();
+      if (serviceMetrics.storageFatal) throw std::runtime_error("uncertain G3 durability; freeze writes and recover");
+    } catch (...) { industryMigrationPending = true; throw; }
+  }
+  std::cout << "{\"valid\":true,\"industry_schema\":1,\"conversion_required\":"
+            << (required ? "true" : "false") << ",\"action\":" << std::quoted(action) << "}\n";
+  return 0;
+}
+
+void recordIndustryCurrency(std::uint64_t before, const helion::industry::State& after) {
+  if (after.currencySunk < before || after.currencySunk - before > static_cast<std::uint64_t>(std::numeric_limits<int>::max()))
+    throw std::runtime_error("invalid industrial currency transition");
+  const auto amount = static_cast<int>(after.currencySunk - before);
+  if (economicTelemetry.feesPaid > std::numeric_limits<std::int64_t>::max() - amount ||
+      economicTelemetry.creditsDestroyed > std::numeric_limits<std::int64_t>::max() - amount)
+    throw std::runtime_error("industrial telemetry overflow");
+  helion::economy::recordCurrency(economicTelemetry, helion::economy::CurrencyFlow::sink, amount);
+  economicTelemetry.feesPaid += amount;
+}
+
+// Five-second commit cadence, not frame-by-frame snapshot writes. Elapsed time
+// comes only from the current process's bounded steady-clock samples.
+void progressIndustry() {
+  sampleIndustryClock();
+  std::map<std::string, helion::inventory::State> before;
+  const auto telemetryBefore = economicTelemetry;
+  const bool dirtyBefore = flightStateDirty;
+  try {
+    for (auto& [name, p] : profiles) {
+      if (std::none_of(p.inventory.industry.jobs.begin(), p.inventory.industry.jobs.end(),
+          [](const auto& j) { return j.phase == "active" || j.phase == "queued"; })) continue;
+      before.emplace(name, p.inventory);
+      const auto currency = p.inventory.industry.currencySunk;
+      const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(industryProductive - industryAccounted[name]).count();
+      helion::industry::advance(p.inventory, elapsedMs);
+      recordIndustryCurrency(currency, p.inventory.industry);
+    }
+    if (!before.empty()) {
+      persistStateLocked();
+      for (const auto& [name, ignored] : before) {
+        (void)ignored;
+        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(industryProductive - industryAccounted[name]);
+        industryAccounted[name] += ms;
+      }
+    }
+  } catch (const std::exception& e) {
+    for (auto& [name, inventory] : before) profiles.at(name).inventory = std::move(inventory);
+    economicTelemetry = telemetryBefore; flightStateDirty = dirtyBefore;
+    std::cerr << "industrial checkpoint failed: " << e.what() << '\n';
+  }
 }
 
 std::vector<std::string> inventoryView(const Profile& p, std::size_t offset) {
@@ -1238,8 +1336,11 @@ std::string inventoryMutation(Profile& p, const std::string& owner, const helion
     const auto sequence = inventoryNumber(request.first);
     const auto command = request.second + (request.payload.empty() ? "" : " " + request.payload);
     if (const auto* receipt = helion::inventory::replay(p.inventory, sequence, command)) return receipt->result;
+    sampleIndustryClock();
+    const auto industryTime = std::chrono::duration_cast<std::chrono::milliseconds>(industryProductive - industryAccounted[owner]);
+    helion::industry::advance(p.inventory, industryTime.count());
     auto& f = activeShip(p);
-    if (!f.flight.docked || f.flight.destroyed) throw std::runtime_error("dock-required");
+    if (request.second != "EXTRACT" && (!f.flight.docked || f.flight.destroyed)) throw std::runtime_error("dock-required");
     std::vector<std::string> args; std::istringstream input(request.payload); std::string arg;
     while (input >> arg) args.push_back(arg);
     auto count = [&](std::size_t n) { if (args.size() != n) throw std::runtime_error("invalid-arguments"); };
@@ -1250,7 +1351,35 @@ std::string inventoryMutation(Profile& p, const std::string& owner, const helion
       return static_cast<int>(n);
     };
     std::string result = "OK INVENTORY " + request.second;
-    if (request.second == "BUY") {
+    const auto industryCurrency = before.inventory.industry.currencySunk;
+    if (request.second == "EXTRACT") {
+      count(1); const auto* mining = fittedModule(p, helion::loadout::Slot::mining);
+      if (!mining) throw std::runtime_error("mining-module-required");
+      helion::industry::extract(p.inventory, p.ownedShips, p.activeShipId, args[0], mining->miningCooldownMultiplier);
+      result += " resource=" + args[0] + " quantity=1";
+    } else if (request.second == "STORE_MATERIAL" || request.second == "WITHDRAW_MATERIAL") {
+      count(2); const int index = helion::industry::itemIndex(args[0]);
+      if (index < 0) throw std::runtime_error("unknown-material");
+      const auto& places = request.second == "STORE_MATERIAL" ? p.inventory.industry.cargo : p.inventory.industry.stations;
+      const std::string place = request.second == "STORE_MATERIAL" ? p.activeShipId : helion::inventory::stationId(f.flight.station);
+      auto found = places.find(place); const int maximum = found == places.end() ? 0 : found->second[static_cast<std::size_t>(index)];
+      const int n = amount(args[1], maximum);
+      helion::industry::transfer(p.inventory, p.ownedShips, p.activeShipId, args[0], n, request.second == "STORE_MATERIAL");
+      result += " resource=" + args[0] + " quantity=" + std::to_string(n);
+    } else if (request.second == "BLUEPRINT" || request.second == "START" || request.second == "CANCEL" || request.second == "CLAIM") {
+      if (f.flight.station != 0) throw std::runtime_error("kepler-facility-required");
+      if (request.second == "BLUEPRINT") {
+        count(1); if (args[0] != "ORIGINAL" && args[0] != "COPY") throw std::runtime_error("unknown-blueprint-type");
+        result += " blueprint=" + helion::industry::buyBlueprint(p.inventory, p.credits, owner, args[0] == "ORIGINAL");
+      } else if (request.second == "START") {
+        if (args.size() != 1 && args.size() != 2) throw std::runtime_error("invalid-arguments");
+        result += " job=" + helion::industry::enqueue(p.inventory, p.credits, owner, args[0], args.size() == 2 ? args[1] : "");
+      } else if (request.second == "CANCEL") {
+        count(1); helion::industry::cancel(p.inventory, p.credits, args[0]); result += " job=" + args[0];
+      } else {
+        count(1); helion::industry::claim(p.inventory, owner, args[0]); result += " job=" + args[0];
+      }
+    } else if (request.second == "BUY") {
       count(1); const auto* m = helion::loadout::find(args[0]); if (!m) throw std::runtime_error("unknown-module");
       const int price = configuredPurchasePrice(m->purchasePrice, m->testAvailable);
       if (p.credits < price) throw std::runtime_error("insufficient-credits");
@@ -1298,10 +1427,13 @@ std::string inventoryMutation(Profile& p, const std::string& owner, const helion
         result += " resource=" + args[0] + " quantity=" + std::to_string(n) + " credits=" + std::to_string(trade.total);
       }
     } else throw std::runtime_error("unknown-inventory-action");
+    recordIndustryCurrency(industryCurrency, p.inventory.industry);
     helion::inventory::project(p.inventory, p.ownedShips);
     helion::inventory::remember(p.inventory, sequence, command, result);
     helion::inventory::validate(p.inventory, owner, p.ownedShips);
     saving = true; persistStateLocked();
+    industryAccounted[owner] += industryTime;
+    if (serviceMetrics.storageFatal) return "ERR durability-uncertain-recovery-required";
     return result;
   } catch (const std::exception& e) {
     p = std::move(before); regionalMarkets = marketsBefore; economicTelemetry = telemetryBefore; flightStateDirty = dirtyBefore;
@@ -1569,6 +1701,7 @@ void applyNpcDamage(Profile& profile) {
   flight.input = {};
   flight.inputAge = 1;
   flight.cargo = 0;
+  profile.inventory.industry.cargo.erase(activeShip(profile).instanceId);
   profile.combatEvents.push_back("COMBAT DESTROYED player=1 cargo-lost=1 recovery=RECOVER");
 }
 
@@ -1652,6 +1785,8 @@ std::string executeTestAdmin(std::string_view payload, const std::string& user, 
         ",ships:" + std::to_string(next.ownedShips.size());
       const auto password = next.passwordHash, display = next.display;
       auto ledger = next.inventory; ledger.equipment.clear(); ledger.stations.clear(); ledger.oreDelivered = false;
+        const auto bpHighWater = ledger.industry.nextBlueprint, jobHighWater = ledger.industry.nextJob;
+        ledger.industry = {}; ledger.industry.nextBlueprint = bpHighWater; ledger.industry.nextJob = jobHighWater;
       next = Profile{}; next.passwordHash = password; next.display = display; next.inventory = std::move(ledger);
       initializeReputation(next); next.galaxyKnowledge = helion::galaxy::seedKnowledge(galaxyState);
       addStarterShip(next, op->target);
@@ -1836,7 +1971,7 @@ int performTestRecovery(const std::string& action, const std::string& id, const 
       const auto content = readPrivateFile(dataPath, 64 * 1024 * 1024);
       const auto header = "HELION_TEST_SNAPSHOT_V1 test " + environmentPolicy.instance + " " +
         (environmentPolicy.cheapEconomy() ? "convenience" : "production-like") + " " + id + " " +
-        std::to_string(std::time(nullptr)) + " native-inventory2-admin1 " + digest(content) + "\n";
+        std::to_string(std::time(nullptr)) + " native-industry1-admin1 " + digest(content) + "\n";
       audit.before = digest(content); audit.after = audit.before; audit.requested = id;
       log("intent", "snapshot");
       writePrivateFile(snapshot, header + content);
@@ -1859,7 +1994,7 @@ int performTestRecovery(const std::string& action, const std::string& id, const 
       std::string version, env, instance, policy, snapshotId, timestamp, build, checksum, extra;
       if (!(header >> version >> env >> instance >> policy >> snapshotId >> timestamp >> build >> checksum) ||
           (header >> extra) || version != "HELION_TEST_SNAPSHOT_V1" || env != "test" ||
-          instance != environmentPolicy.instance || snapshotId != id || build != "native-inventory2-admin1" ||
+          instance != environmentPolicy.instance || snapshotId != id || build != "native-industry1-admin1" ||
           timestamp.empty() || timestamp.find_first_not_of("0123456789") != std::string::npos ||
           policy != (environmentPolicy.cheapEconomy() ? "convenience" : "production-like") ||
           checksum != digest(std::string_view(content).substr(end + 1))) throw std::runtime_error("snapshot-compatibility-failed");
@@ -1882,10 +2017,25 @@ int performTestRecovery(const std::string& action, const std::string& id, const 
         dataPath = original;
         unlink(candidate.c_str());
       } catch (...) { dataPath = original; unlink(candidate.c_str()); throw; }
+      // A snapshot must not erase a later commander and make that commander's
+      // allocated industrial identities fresh again on account recreation.
+      for (const auto& [name, current] : existingInventory) {
+        if (profiles.count(name)) continue;
+        std::ostringstream currentIndustry, emptyIndustry;
+        helion::industry::write(currentIndustry, encode(name), current.industry);
+        helion::industry::write(emptyIndustry, encode(name), helion::industry::State{});
+        if (currentIndustry.str() != emptyIndustry.str())
+          throw std::runtime_error("industry-recovery-progress-conflict owner=" + name);
+      }
       for (auto& [name, p] : profiles) {
         const auto previous = existingInventory.find(name);
         if (previous == existingInventory.end()) continue;
         const auto& current = previous->second;
+        std::ostringstream restoredIndustry, currentIndustry;
+        helion::industry::write(restoredIndustry, encode(name), p.inventory.industry);
+        helion::industry::write(currentIndustry, encode(name), current.industry);
+        if (restoredIndustry.str() != currentIndustry.str())
+          throw std::runtime_error("industry-recovery-progress-conflict owner=" + name);
         // Restore holdings without reissuing identities or making consumed
         // operation sequences fresh. Retained receipts must share one history.
         p.inventory.nextEquipment = std::max(p.inventory.nextEquipment, current.nextEquipment);
@@ -1913,6 +2063,8 @@ int performTestRecovery(const std::string& action, const std::string& id, const 
       for (auto& [name, profile] : profiles) {
         const auto passwordHash = profile.passwordHash, display = profile.display;
         auto ledger = profile.inventory; ledger.equipment.clear(); ledger.stations.clear(); ledger.oreDelivered = false;
+        const auto bpHighWater = ledger.industry.nextBlueprint, jobHighWater = ledger.industry.nextJob;
+        ledger.industry = {}; ledger.industry.nextBlueprint = bpHighWater; ledger.industry.nextJob = jobHighWater;
         profile = Profile{}; profile.passwordHash = passwordHash; profile.display = display; profile.inventory = std::move(ledger);
         initializeReputation(profile); addStarterShip(profile, name); initializeInventory(profile, name); resetCombatTarget(profile);
         profile.galaxyKnowledge = helion::galaxy::seedKnowledge(helion::galaxy::seedState());
@@ -2024,7 +2176,7 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
     clients.push_back(fd);
   }
   sendLine(fd, helion::protocol::welcomeLine());
-  sendLine(fd, "INFO commands=PROTOCOL CREATE LOGIN COMPANION CHAT PROFILE STATE GALNET ECONOMY GALAXY CONTACTS BUY SELL MISSION ACCEPT TURNIN CAREER UPGRADE REPAIR REFUEL OUTFIT SHIPYARD FIRE RECOVER LAUNCH INPUT FLIGHT MINE DOCK QUIT INVENTORY legacy-version=2 binary-version=1 inventory=g2");
+  sendLine(fd, "INFO commands=PROTOCOL CREATE LOGIN COMPANION CHAT PROFILE STATE GALNET ECONOMY GALAXY CONTACTS BUY SELL MISSION ACCEPT TURNIN CAREER UPGRADE REPAIR REFUEL OUTFIT SHIPYARD FIRE RECOVER LAUNCH INPUT FLIGHT MINE DOCK QUIT INVENTORY INDUSTRY legacy-version=2 binary-version=1 inventory=g2 industry=g3");
 
   std::string user;
   AuthKind authKind = AuthKind::none;
@@ -2859,6 +3011,20 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
           }
         }
         for (const auto& response : responses) sendResponse(fd, response);
+      } else if (request.command == helion::protocol::Command::industry) {
+        if (user.empty()) { sendLine(fd, "ERR login-required"); continue; }
+        std::vector<std::string> responses;
+        {
+          std::lock_guard<std::mutex> lock(stateMutex);
+          const auto& p = profiles.at(user); const auto& f = activeShip(p);
+          try {
+            auto offset = inventoryNumber(request.second);
+            if (offset > 128) throw std::runtime_error("invalid-page");
+            responses = helion::industry::view(p.inventory.industry, p.activeShipId, static_cast<std::size_t>(offset),
+              f.flight.docked ? helion::inventory::stationId(f.flight.station) : "none");
+          } catch (...) { responses = {"ERR invalid-industry-page"}; }
+        }
+        for (const auto& line : responses) sendLine(fd, line);
       } else if (request.command == helion::protocol::Command::inventory) {
         if (user.empty()) { sendLine(fd, "ERR login-required"); continue; }
         std::vector<OutboundResponse> responses;
@@ -3136,6 +3302,7 @@ int main(int argc, char** argv) {
   bool economySelected = false;
   std::string recoveryAction, recoveryId, recoveryOperator;
   std::string inventoryMigrationAction;
+  std::string industryMigrationAction;
   std::string operationAction, operationId, operationReason;
   unsigned drainSeconds = 1, warningSeconds = 60;
   bool drainSelected = false, warningSelected = false, validateOnly = false;
@@ -3177,6 +3344,10 @@ int main(int argc, char** argv) {
       else if (arg == "--reason" && i + 1 < argc && operationReason.empty()) {
         operationReason = argv[++i];
         if (!helion::server::safeIdentifier(operationReason, 96)) throw std::invalid_argument("invalid operational reason");
+      }
+      else if (arg == "--industry-migration" && i + 1 < argc && industryMigrationAction.empty()) {
+        industryMigrationAction = argv[++i];
+        if (industryMigrationAction != "plan" && industryMigrationAction != "apply") throw std::invalid_argument("invalid industry migration action");
       }
       else if (arg == "--inventory-migration" && i + 1 < argc && inventoryMigrationAction.empty()) {
         inventoryMigrationAction = argv[++i];
@@ -3222,7 +3393,8 @@ int main(int argc, char** argv) {
       (!operationReason.empty() && operationAction.empty())) {
     std::cerr << "explicit Production operation/environment/reason required\n"; return 2;
   }
-  if ((!inventoryMigrationAction.empty() && (validateOnly || !recoveryAction.empty() || !operationAction.empty())) ||
+  if ((!industryMigrationAction.empty() && (validateOnly || !inventoryMigrationAction.empty() || !recoveryAction.empty() || !operationAction.empty())) ||
+      (!inventoryMigrationAction.empty() && (validateOnly || !recoveryAction.empty() || !operationAction.empty())) ||
       (validateOnly && !recoveryAction.empty()) ||
       (runtimeEnvironment == helion::server::RuntimeEnvironment::production && helion::build::channel == "TEST")) {
     std::cerr << "incompatible release channel or offline operation\n"; return 2;
@@ -3266,13 +3438,17 @@ int main(int argc, char** argv) {
   try {
     dataLock = std::make_unique<helion::server::DataLock>(dataPath);
     std::lock_guard<std::mutex> lock(stateMutex);
-    if (inventoryMigrationAction.empty()) helion::server::publishStatus(dataPath, environmentPolicy, helion::server::ServicePhase::loading,
+    if (inventoryMigrationAction.empty() && industryMigrationAction.empty()) helion::server::publishStatus(dataPath, environmentPolicy, helion::server::ServicePhase::loading,
       serviceMetrics, 0, 0, 0, false);
     dummyPasswordHash = helion::security::hashPassword(std::string(12, 'x'));
     helion::server::operationLog(environmentPolicy, "persistence-load", "loading");
     // Verification can diagnose backups even when the live file is damaged.
     if (validateOnly && !std::filesystem::exists(dataPath)) throw std::runtime_error("validation requires existing state");
     if (operationAction.empty() || operationAction == "BACKUP" || operationAction == "PREPARE_UPGRADE") loadState();
+    if (!industryMigrationAction.empty()) {
+      if (!std::filesystem::exists(dataPath)) throw std::runtime_error("migration requires existing state");
+      return offlineIndustryMigration(industryMigrationAction);
+    }
     if (!inventoryMigrationAction.empty()) {
       if (!std::filesystem::exists(dataPath)) throw std::runtime_error("migration requires an existing offline save");
       return offlineInventoryMigration(inventoryMigrationAction);
@@ -3284,6 +3460,7 @@ int main(int argc, char** argv) {
       return 0;
     }
     if (inventoryMigrationPending) throw std::runtime_error("offline G2 migration required: --inventory-migration plan|apply");
+    if (industryMigrationPending) throw std::runtime_error("offline G3 migration required: --industry-migration plan|apply");
     if (operationAction.empty() || operationAction == "BACKUP" || operationAction == "PREPARE_UPGRADE")
       environmentPolicy.protectStorage(dataPath, accessFile, certificate, privateKey);
     if (!operationAction.empty()) return performProductionOperation(operationAction, operationId, operationReason);
@@ -3335,6 +3512,9 @@ int main(int argc, char** argv) {
     }
   };
   auto lastTick = std::chrono::steady_clock::now();
+  industryClockSample = std::chrono::steady_clock::now();
+  industryProductive = {}; industryAccounted.clear();
+  std::chrono::steady_clock::duration lastIndustryCommit{};
   auto nextCheckpoint = lastTick + std::chrono::duration<double>(kFlightCheckpointSeconds);
   auto nextMarketRestock = lastTick + std::chrono::duration<double>(kMarketRestockSeconds);
   double accumulator = 0;
@@ -3399,6 +3579,7 @@ int main(int argc, char** argv) {
             entry.second.hostile.fireCooldown = helion::combat::kNpcFireCooldown;
             applyNpcDamage(entry.second);
           }
+          if (owned.flight.destroyed) entry.second.inventory.industry.cargo.erase(owned.instanceId);
           if (!owned.flight.docked || before.docked != owned.flight.docked ||
               before.hull != owned.flight.hull || before.cargo != owned.flight.cargo ||
               before.fuel != owned.flight.fuel || before.destroyed != owned.flight.destroyed) {
@@ -3409,6 +3590,13 @@ int main(int argc, char** argv) {
       }
     }
     const auto checkpointNow = std::chrono::steady_clock::now();
+    {
+      std::lock_guard<std::mutex> lock(stateMutex);
+      sampleIndustryClock();
+      if (industryProductive - lastIndustryCommit >= std::chrono::seconds(5)) {
+        progressIndustry(); lastIndustryCommit = industryProductive;
+      }
+    }
     if (checkpointNow >= nextCheckpoint) {
       std::lock_guard<std::mutex> lock(stateMutex);
       if (flightStateDirty) {
@@ -3531,6 +3719,7 @@ int main(int argc, char** argv) {
   {
     std::lock_guard<std::mutex> lock(stateMutex);
     try {
+      progressIndustry();
       // Always take a final authoritative checkpoint, including zero-player service.
       persistStateLocked();
       if (serviceMetrics.storageFatal) throw std::runtime_error("uncertain persistence durability");

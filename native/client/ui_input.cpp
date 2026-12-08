@@ -1,6 +1,7 @@
 #include "client/ui_input.h"
 #include "shared/loadout.h"
 #include "shared/protocol.h"
+#include "shared/industry.h"
 #include <algorithm>
 #include <cctype>
 
@@ -39,6 +40,18 @@ std::string UiInput::activate(View& view, UiHitResult hit) {
       }
       clearCredentials(); publishDraft(ui); return command;
     }
+    case UiControlId::industryToggle:
+      ui.industryPanel = !ui.industryPanel; ui.inventoryPanel = false; ui.selected = 0; ui.scrollOffset = 0;
+      return ui.industryPanel ? "INDUSTRY LIST 0" : "OUTFIT LIST";
+    case UiControlId::industryTab:
+      ui.industryTab = std::clamp(hit.index,0,3); ui.selected = 0; ui.scrollOffset = 0; return {};
+    case UiControlId::industryRow:
+      ui.selected = hit.index;
+      if (ui.industryTab == 1 && hit.index >= 0 && hit.index < static_cast<int>(ui.industryView.blueprints.size())) ui.industryBlueprint = ui.industryView.blueprints[static_cast<std::size_t>(hit.index)].id;
+      if (ui.industryTab == 2 && hit.index >= 0 && hit.index < static_cast<int>(ui.industryView.jobs.size())) ui.industryJob = ui.industryView.jobs[static_cast<std::size_t>(hit.index)].id;
+      return {};
+    case UiControlId::industryPrevious: ui.scrollOffset = std::max(0,ui.scrollOffset-kIndustryVisibleRows); return {};
+    case UiControlId::industryNext: ui.scrollOffset = std::min(uiMaxScroll(ui),ui.scrollOffset+kIndustryVisibleRows); return {};
     case UiControlId::inventoryToggle:
       ui.inventoryPanel = !ui.inventoryPanel; ui.selected = 0; return "INVENTORY LIST 0";
     case UiControlId::inventorySlotPrevious: ui.inventorySlot = std::max(0, ui.inventorySlot - 1); return {};
@@ -148,6 +161,21 @@ std::string UiInput::handle(View& view, const SDL_Event& event, int width, int h
         std::min(static_cast<int>(ui.shipyardRows.size()) - 1, ui.scrollOffset + kVisibleShipyardRows - 1));
     return {};
   }
+  if (ui.screen == UiScreen::outfitting && key == SDLK_g) return invoke(UiControlId::industryToggle);
+  if (ui.screen == UiScreen::outfitting && ui.industryPanel) {
+    if (key >= SDLK_1 && key <= SDLK_4) return activate(view, {UiControlId::industryTab, key - SDLK_1, true});
+    if (key == SDLK_UP || key == SDLK_DOWN) {
+      const int row = std::clamp(ui.selected + (key == SDLK_DOWN ? 1 : -1),0,std::max(0,industryRowCount(ui)-1));
+      if (row < ui.scrollOffset) ui.scrollOffset = row;
+      if (row >= ui.scrollOffset+kIndustryVisibleRows) ui.scrollOffset = row-kIndustryVisibleRows+1;
+      return activate(view, {UiControlId::industryRow,row,true});
+    }
+    if (key == SDLK_RETURN) return invoke(ui.industryTab == 0 ? UiControlId::industryStart : ui.industryTab == 2 ? UiControlId::industryClaim : UiControlId::industryRefresh);
+    if (key == SDLK_s) return invoke(UiControlId::industryStore);
+    if (key == SDLK_w) return invoke(UiControlId::industryWithdraw);
+    if (key == SDLK_c) return invoke(UiControlId::industryCancel);
+    return {};
+  }
   if (key == SDLK_UP || key == SDLK_DOWN) {
     if (ui.screen == UiScreen::mission) ui.missionSelected = std::clamp(ui.missionSelected + (key == SDLK_DOWN ? 1 : -1), 0, 2);
     else {
@@ -215,6 +243,9 @@ std::string UiInput::handle(View& view, const SDL_Event& event, int width, int h
     if (key == SDLK_f) return invoke(UiControlId::shipyardSwitch);
   }
   if (ui.screen == UiScreen::flight) {
+    if (key == SDLK_1) return invoke(UiControlId::extractFerrous);
+    if (key == SDLK_2) return invoke(UiControlId::extractCopper);
+    if (key == SDLK_3) return invoke(UiControlId::extractSilicate);
     if (key == SDLK_e) return invoke(UiControlId::mine);
     if (key == SDLK_f) return invoke(UiControlId::dock);
     if (key == SDLK_r) return invoke(UiControlId::recover);

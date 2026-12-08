@@ -1,4 +1,5 @@
 #include "client/cockpit.h"
+#include "shared/industry.h"
 
 #include "shared/organizations.h"
 #include "shared/loadout.h"
@@ -133,6 +134,31 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
       choice == 1 ? "CINDER PURCHASES / " + std::to_string(ui.career.purchased) + "/2 / PARTS IN HOLD " + std::to_string(snapshot.player.parts) :
       "PULSE LASER / 650 CR / RANGE 240 / DAMAGE 25 / RECHARGE 1 SECOND");
     appendUiLine(batch, layout, 370, false, "UP/DOWN OR CLICK CONTRACT / ENTER ACCEPT OR TURN IN", muted);
+  } else if (ui.screen == UiScreen::outfitting && ui.industryPanel) {
+    const char* tabs[] = {"1 RECIPES","2 BLUEPRINTS","3 JOBS","4 MATERIALS"};
+    for (int n = 0; n < 4; ++n) appendLine(batch,layout,30+n*230,130,1.4f,n == ui.industryTab ? teal : muted,tabs[n],210);
+    appendUiLine(batch,layout,158,false,"KEPLER INDUSTRY / " + std::string(ui.industryLoading ? "LOADING" : "SERVER-VALIDATED") + " / ONE ACTIVE + ONE QUEUED",muted);
+    const int last = std::min(industryRowCount(ui),ui.scrollOffset+kIndustryVisibleRows);
+    for (int row = ui.scrollOffset; row < last; ++row) appendUiLine(batch,layout,182+(row-ui.scrollOffset)*27,ui.selected == row,industryRowLabel(ui,row));
+    const auto shortId = [](const std::string& id) { return id.empty() ? std::string("SELECT OWN BLUEPRINT") : id.substr(id.size() > 24 ? id.size()-24 : 0); };
+    if (ui.industryTab == 0 && ui.selected >= 0 && ui.selected < static_cast<int>(industry::recipes().size())) {
+      const auto& r = industry::recipes()[static_cast<std::size_t>(ui.selected)];
+      std::vector<std::string> inputs;
+      for (std::size_t n = 0; n < industry::kItemCount; ++n) if (r.inputs[n]) inputs.push_back(std::to_string(r.inputs[n]) + " " + industry::items()[n].id);
+      for (int row = 0; row < 2; ++row) {
+        std::string line = row == 0 ? "INPUT / " : "        ";
+        for (std::size_t n = static_cast<std::size_t>(row * 3); n < std::min(inputs.size(), static_cast<std::size_t>(row * 3 + 3)); ++n) line += inputs[n] + "  ";
+        appendLine(batch,layout,30,340+row*19,1.15f,muted,line,900);
+      }
+      std::string output = r.product == industry::Recipe::Product::laser ? "1 PULSE LASER" : r.product == industry::Recipe::Product::copy ? "1 SINGLE-RUN BLUEPRINT" : "";
+      for (std::size_t n = 0; n < industry::kItemCount; ++n) if (r.outputs[n]) output += std::to_string(r.outputs[n]) + " " + industry::items()[n].name;
+      appendLine(batch,layout,30,378,1.15f,teal,"OUTPUT / " + output,900);
+    }
+    if (ui.industryTab == 3) appendLine(batch,layout,30,355,1.2f,teal,"VEINS / FERROUS -240,-160 / COPPER -280,-80 / SILICATE -280,0",900);
+    if (ui.industryTab == 1) appendLine(batch,layout,30,355,1.2f,muted,"SELECT OWN BLUEPRINT / COPIES HAVE ONE RUN / COPYING REQUIRES ORIGINAL",900);
+    if (ui.industryTab == 2) appendLine(batch,layout,30,355,1.2f,muted,"QUEUED CANCEL REFUNDS / ACTIVE CANCEL CONSUMES INPUTS, FEE AND RUN",900);
+    appendUiLine(batch,layout,397,false,"BLUEPRINT / " + shortId(ui.industryBlueprint),muted);
+    appendUiLine(batch,layout,463,false,"SERVER DOWNTIME PAUSES WORK / FEES CONSUMED AT START / CLAIM ONCE",muted);
   } else if (ui.screen == UiScreen::outfitting && ui.inventoryPanel) {
     const char* resources[] = {"ORE", "FOOD", "PARTS"};
     for (int r = 0; r < 3; ++r)
@@ -200,7 +226,7 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
     appendUiLine(batch, layout, 154, false, std::to_string(snapshot.credits) + " CR / " + std::to_string(snapshot.experience) + " XP");
     appendUiLine(batch, layout, 184, false, "SALVAGE " + std::to_string(ui.salvage) + " / ENGINE LEVEL " + std::to_string(ui.engineLevel));
     appendUiLine(batch, layout, 214, false, "HULL LEVEL " + std::to_string(ui.hullLevel) + " / CARGO " +
-      std::to_string(flight::cargoUsed(snapshot.player)) + "/" + std::to_string(ui.cargoCapacity));
+      std::to_string(ui.inventoryKnown ? ui.cargoUsed : flight::cargoUsed(snapshot.player)) + "/" + std::to_string(ui.cargoCapacity));
     appendUiLine(batch, layout, 262, false, standingText(snapshot, "authority.kepler"));
     appendUiLine(batch, layout, 292, false, standingText(snapshot, "corp.orion"));
     appendUiLine(batch, layout, 322, false, standingText(snapshot, "criminal.red_wake"));
@@ -356,7 +382,7 @@ CockpitTextBatch buildCockpitText(const PresentationSnapshot& snapshot, int widt
     "FUEL " + std::to_string(static_cast<int>(std::ceil(std::max(0.0, snapshot.player.fuel)))) +
       " / " + std::to_string(static_cast<int>(std::ceil(std::max(1.0, snapshot.player.maxFuel)))), 300, 40);
   appendLine(batch, layout, 24, 176, 1.25f, amber,
-    "HOLD " + std::to_string(flight::cargoUsed(snapshot.player)) + " / " +
+    "HOLD " + std::to_string(snapshot.ui.inventoryKnown ? snapshot.ui.cargoUsed : flight::cargoUsed(snapshot.player)) + " / " +
       std::to_string(snapshot.ui.cargoCapacity), 300, 32);
   appendLine(batch, layout, 24, 198, 1.25f, snapshot.player.weaponCooldown > 0 ? amber : teal,
     std::string("LASER ") + (snapshot.player.weaponCooldown > 0 ? "RECHARGING" : "READY"), 300, 32);

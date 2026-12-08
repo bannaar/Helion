@@ -2,6 +2,7 @@
 
 #include "shared/flight.h"
 #include "shared/career.h"
+#include "shared/industry_types.h"
 
 #include <array>
 #include <cstddef>
@@ -63,7 +64,10 @@ enum class UiControlId {
   upgradeEngine, upgradeHull, quit, reconnect,
   marketOre, marketSellAll, inventoryToggle, inventoryRow, inventoryStore,
   inventoryWithdraw, inventoryFit, inventoryUnfit, inventoryPrevious,
-  inventoryNext, inventorySlotPrevious, inventorySlotNext
+  inventoryNext, inventorySlotPrevious, inventorySlotNext,
+  industryToggle, industryTab, industryRow, industryStart, industryClaim, industryCancel,
+  industryBuyOriginal, industryBuyCopy, industryCopy, industryStore, industryWithdraw,
+  industryPrevious, industryNext, industryRefresh, extractFerrous, extractCopper, extractSilicate
 };
 
 struct UiPoint {
@@ -140,6 +144,7 @@ struct UiShipyardRow {
   bool active = false;
 };
 
+inline constexpr int kIndustryVisibleRows = 6;
 struct UiInventoryAsset { std::string id, definition, location, ship, station, slot; bool effective = false; };
 struct UiState {
   // Renderer projection; live transitions are owned by GameStateController.
@@ -185,6 +190,10 @@ struct UiState {
   std::vector<std::string> ownedModules;
   std::array<std::string, 4> fittedModules{};
   bool inventoryKnown = false, inventoryPanel = false, oreDelivered = false;
+  bool industryAvailable = false, industryPanel = false, industryLoading = false, industryKnown = false;
+  int industryTab = 0, industryOffset = 0, industryNext = -1;
+  std::string industryBlueprint, industryJob, industryStation;
+  industry::State industryView, industryPendingView;
   std::uint64_t inventorySequence = 1;
   int inventoryOffset = 0, inventoryNext = -1, inventorySlot = 0, cargoUsed = 0;
   std::string activeShipInstance, inventoryStation;
@@ -206,6 +215,9 @@ int uiMaxScroll(const UiState& state);
 std::string uiCommandFor(UiControlId control, int index, const UiState& state);
 std::string uiInventoryAddress(const UiState& state);
 bool readInventoryLine(UiState& state, std::string_view line);
+int industryRowCount(const UiState&);
+std::string industryRowLabel(const UiState&, int row);
+bool readIndustryLine(UiState&, std::string_view);
 void populateUiDerived(UiState& state, const flight::State& ship);
 
 } // namespace helion::client

@@ -103,7 +103,7 @@ def main():
             if args.expected_revision:
                 assert re.fullmatch(r'[0-9a-f]{40}', args.expected_revision)
                 assert manifest['git_revision'] == args.expected_revision and manifest['dirty'] is False
-                assert manifest['version'] == '0.2.3'
+                assert manifest['version'] == '0.2.4'
             assert checker(prefix,kind,manifest['release_channel'])==manifest
             for component in manifest['components']:
                 # Runtime artifacts must also be independent of build-tree paths.
@@ -146,38 +146,31 @@ def main():
             assert prior.is_file()
             report['previous_package']={'file':str(args.previous_server_package),'sha256':sha}
         state=root/'rehearsal';state.mkdir()
-        report['rehearsal']=rehearse(str(server),state,str(client),str(prior) if prior else None)
+        report['rehearsal']=rehearse(str(server),state,str(client))
         if prior:
-            # Tested M7 -> M8 compatibility allows the known M7 binary to load
-            # current state unchanged. No reverse migration or file replacement.
-            from tls_integration import free_port
-            directory=state/'production';data=directory/'state.db'
-            before=data.read_bytes()
-            log=root/'prior-rollback.log'
-            with log.open('w') as output:
-                process=subprocess.Popen([str(prior),str(free_port()),str(data),'--environment','production',
-                    '--cert',str(directory/'server.crt'),'--key',str(directory/'server.key')],
-                    stdout=output,stderr=subprocess.STDOUT)
-            import signal,time
+            # G3 is an explicit save-version boundary. Prove the matching old
+            # snapshot/binary rollback instead of loading new state in an old binary.
+            from tls_integration import certificate, start_server, stop, free_port
+            from inventory_integration import Peer
+            directory=root/'prior-chain';directory.mkdir(mode=0o700)
+            cert,key=certificate(directory,'server','DNS:localhost,IP:127.0.0.1')
+            data=directory/'state.db'
+            process,port=start_server(str(prior),directory,cert,key,data.name)
             try:
-                deadline=time.monotonic()+8
-                while time.monotonic()<deadline:
-                    if process.poll() is not None:raise AssertionError('M7 binary rollback failed: '+log.read_text())
-                    status=json.loads(Path(str(data)+'.status.json').read_text())
-                    if status.get('pid')==process.pid and status.get('ready'):break
-                    time.sleep(.05)
-                else:raise AssertionError('M7 rollback readiness timeout: '+log.read_text())
-                process.send_signal(signal.SIGTERM)
-                assert process.wait(timeout=10)==0,log.read_text()
-            finally:
-                if process.poll() is None:process.kill();process.wait()
-            after=data.read_bytes()
-            assert compatibility_records(after)==compatibility_records(before),state_difference(before,after)
-            run([str(server),'4242',str(data),'--environment','production',
-                 '--cert',str(directory/'server.crt'),'--key',str(directory/'server.key'),'--validate-state'])
-            assert data.read_bytes()==after
-            report['known_M7_binary_rollback']='PASS'
-            report['rollback_state_check']='all ordered records and exact companion-record multiset preserved; current loader verified'
+                peer=Peer(port,cert);peer.request('CREATE rollback Fixture-Rollback-2026 Rollback','OK CREATED');peer.close()
+            finally:stop(process)
+            preimage=data.read_bytes()
+            command=[str(server),str(free_port()),str(data),'--cert',str(cert),'--key',str(key)]
+            run(command+['--industry-migration','plan']);assert data.read_bytes()==preimage
+            run(command+['--industry-migration','apply'])
+            assert Path(str(data)+'.pre-g3').read_bytes()==preimage
+            converted=data.read_bytes()
+            old=[str(prior),str(free_port()),str(data),'--cert',str(cert),'--key',str(key),'--validate-state']
+            run(old,False);assert data.read_bytes()==converted
+            # Revert only this disposable rehearsal, preserving both copies.
+            rollback=directory/'rollback.db';rollback.write_bytes(preimage);rollback.chmod(0o600);old[2]=str(rollback)
+            run(old);assert rollback.read_bytes()==preimage
+            report['prior_binary_boundary']='PASS old binary rejects G3; exact preimage validates with matching old binary'
         if args.previous_server_deb:
             audited=root/'prior-deb-audit';audited.mkdir()
             prior_hash=unpack(args.previous_server_deb,audited,prior_fixture=True)

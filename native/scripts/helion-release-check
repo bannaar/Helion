@@ -20,7 +20,7 @@ def inspect(prefix, kind, channel=None):
             manifest['package_kind'] != kind or manifest['components'] != required or
             manifest['release_channel'] not in ('STABLE', 'TEST') or
             manifest['binary_protocol'] != 1 or manifest['legacy_protocol'] != 2 or
-            manifest['persistence_compatibility'] != 'persistence-inventory2-admin1' or
+            manifest['persistence_compatibility'] != 'persistence-industry1-inventory2-admin1' or
             manifest['client_server_compatibility'] != 'helion-tls-legacy2-binary1' or
             (channel and manifest['release_channel'] != channel)):
         raise ValueError('incompatible manifest/channel')

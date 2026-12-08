@@ -1,6 +1,25 @@
 # HELION roadmap
 
-## Current checkpoint: G2 accepted / TEST-upgrade decision · 2026-12-07
+## Current checkpoint: G2 TEST accepted / G3 local review · 2026-12-08 UTC
+
+First Light and the recorded 0.2.3 G2 TEST upgrade are owner-accepted PASS.
+Synchronized main is `86475d6`; installed G2 binaries still identify implementation
+source `7318132`. Earlier proposed-upgrade statements are historical.
+
+| Gate | Current disposition |
+| --- | --- |
+| G2 implementation and TEST | Complete and owner-accepted. Preserve working installation and both recovery chains. |
+| G3 dependencies 5–8 | Six defaults implemented and verified locally for one Pulse Laser route; publication review pending. See [execution](G3_EXECUTION.md). |
+| G3 publication | Exact local commit and manifest need owner review; no publication authorized. |
+| G3 operational upgrade | Separate package/backup/offline migration/acceptance authorization required. See [migration boundary](G3_MIGRATION.md). |
+| Further industry / Batch 15–16 | No additional batch or gameplay authorization. Research, rarities, other products and markets remain proposals. |
+| Commander / Production | Deferred / outside scope. Native companion protocol preserved. |
+
+Codex is primary and Gemini the priority fallback. Antigravity/OpenCode provision
+remains deferred and does not block core work. The
+[current handoff](CURRENT_DEVELOPMENT_HANDOFF.md) controls resumption and the stop.
+
+## Historical checkpoint: G2 accepted / TEST-upgrade decision · 2026-12-07
 
 G2 dependencies 1–4 and all six defaults are implemented and owner-accepted on main
 `73181326d68800d27cd944dd2e5f38e9f37a3a9a` after normal PR #10 merge. Main run 104

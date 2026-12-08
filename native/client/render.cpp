@@ -1,3 +1,4 @@
+#include "shared/industry.h"
 #include "client/render.h"
 #include "client/presentation.h"
 #include "shared/organizations.h"
@@ -149,6 +150,7 @@ void render(int width, int height, const View& v) {
   glEnd();
   glTranslated(-v.ship.x,-v.ship.y,0);
   stationAsset(v.time);
+  if (v.ui.industryAvailable) for (const auto& vein : industry::veins()) ring(vein.x,vein.y,18,teal,6);
   for(std::size_t i=0;i<flight::kRocks.size();++i) rockAsset(flight::kRocks[i],static_cast<int>(i));
   const auto& target=flight::kRocks[flight::nearestRock(v.ship)];
   ring(target.x,target.y,target.radius+10,teal,6);
@@ -219,8 +221,9 @@ void render(int width, int height, const View& v) {
   rect(0,bottom,960,106,panel); rect(0,bottom,960,1,line);
   if (v.showTelemetry) text(24,bottom+16,"SPEED",muted,1.5f);
   if (v.showTelemetry) text(24,bottom+38,std::to_string(static_cast<int>(flight::speed(v.ship)))+" M/S",white,2);
-  text(185,bottom+16,"CARGO / "+std::to_string(v.ship.cargo)+" OF 8",muted,1.5f);
-  for(int i=0;i<8;++i) rect(185+i*19,bottom+38,14,14,i<v.ship.cargo ? teal : line);
+  const int cargo = v.ui.inventoryKnown ? v.ui.cargoUsed : flight::cargoUsed(v.ship);
+  text(185,bottom+16,"CARGO / "+std::to_string(cargo)+" OF "+std::to_string(v.ui.cargoCapacity),muted,1.5f);
+  for(int i=0;i<8;++i) rect(185+i*19,bottom+38,14,14,i*std::max(1,v.ui.cargoCapacity)<cargo*8 ? teal : line);
   text(24,bottom+58,"HULL",muted,1.5f);
   const int hullBars=std::clamp(v.ship.hull*8/std::max(v.ship.maxHull,1),0,8);
   for(int i=0;i<8;++i) rect(24+i*15,bottom+78,11,10,i<hullBars ? (hullBars<=2 ? amber : teal) : line);

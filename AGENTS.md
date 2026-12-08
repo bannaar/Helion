@@ -6,7 +6,25 @@ reference. Do not create a competing runtime, database or game authority.
 The [original App Builder instructions](docs/history/AGENTS_GROK_APP_BUILDER_2026.md)
 are preserved for historical browser work and do not control native engineering.
 
-## Current checkpoint: G2 accepted on main / TEST upgrade proposed · 2026-12-07
+## Current checkpoint: G3 local publication review / G2 TEST accepted · 2026-12-08 UTC
+
+The owner accepted First Light and the operational 0.2.3 G2 TEST upgrade as PASS.
+The six [G3 defaults](docs/design/INDUSTRIAL_AGE.md#g3-approved-decisions) are approved
+for one Pulse Laser route through implementation, testing and a local commit.
+Implementation and local verification are complete on
+`g3/pulse-laser-industrial-route` from synchronized main `86475d6`.
+Stop at owner review of the exact local commit and publication manifest.
+Read [G3 execution](docs/development/G3_EXECUTION.md),
+[migration/recovery](docs/development/G3_MIGRATION.md) and the
+[current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md).
+
+Publication and operational upgrade are separate owner gates. Preserve working
+Compaq 0.2.3 TEST, credentials, state, automatic startup and all rollback backups;
+do not deploy development builds automatically. Commander, Production and later
+industrial expansion remain deferred. Historical accepted release evidence is
+unchanged. The dated authorization records below retain historical meaning.
+
+## Historical checkpoint: G2 accepted on main / TEST upgrade proposed · 2026-12-07
 
 The owner accepted G2 dependencies 1–4 and authorized the normal merge of PR #10.
 Main is `73181326d68800d27cd944dd2e5f38e9f37a3a9a`, with the approved G2 tree.

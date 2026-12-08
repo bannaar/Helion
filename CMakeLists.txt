@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(helion_native VERSION 0.2.3 LANGUAGES CXX)
+project(helion_native VERSION 0.2.4 LANGUAGES CXX)
 
 option(HELION_BUILD_SERVER "Build the headless server" ON)
 option(HELION_BUILD_CLIENT "Build the SDL2/OpenGL client" ON)

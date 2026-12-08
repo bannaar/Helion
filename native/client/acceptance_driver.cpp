@@ -3,6 +3,7 @@
 #include "client/cockpit.h"
 #include "client/ui.h"
 #include "shared/career.h"
+#include "shared/industry.h"
 
 #include <SDL2/SDL.h>
 #include <algorithm>
@@ -156,7 +157,7 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
     std::cout << "ACCEPTANCE INPUT focus-cycle=1" << std::endl;
   }
   if (stageStarted_ == 0) stageStarted_ = now;
-  if (now - stageStarted_ > (phase_ == Phase::soak ? kSoakStageTimeout : kStageTimeout)) {
+  if (now - stageStarted_ > (phase_ == Phase::industry && stage_ == 11 ? 780.0 : phase_ == Phase::soak ? kSoakStageTimeout : kStageTimeout)) {
     fail("stage-timeout:x=" + std::to_string(static_cast<int>(view.ship.x)) +
          ":y=" + std::to_string(static_cast<int>(view.ship.y)) +
          ":speed=" + std::to_string(static_cast<int>(flight::speed(view.ship))) +
@@ -186,6 +187,246 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
   // next action; otherwise disabled controls drop a click while the driver
   // advances permanently. The existing stage deadline still bounds this wait.
   if (now < nextAction_ || view.ui.commandPending) return;
+
+  if (phase_ == Phase::industryOriginal) {
+    // Separate fixture acceptance: each invocation uses a fresh real SDL/TLS
+    // connection. The harness accelerates jobs OFFLINE between invocations.
+    const int step=static_cast<int>(soakSeconds_);
+    const auto finish=[&] {done_=true;std::cout<<"ACCEPTANCE PASS phase=industry-original step="<<step<<std::endl;};
+    const auto tab=[&](int n) {if(view.ui.industryTab==n)return true;click(view.ui,UiControlId::industryTab,n,width,height);nextAction_=now+.2;return false;};
+    const auto& s=view.ui.industryView;
+    if(view.ui.industryLoading)return;
+    switch(stage_) {
+      case 0:
+        if(view.ui.screen!=UiScreen::account || !view.commandReady)return;
+        click(view.ui,UiControlId::accountName,-1,width,height);type("g3original");
+        click(view.ui,UiControlId::accountPassword,-1,width,height);type(kPassword);
+        click(view.ui,UiControlId::accountLogin,-1,width,height);advance(1,now);return;
+      case 1:
+        if(!view.authenticated || !view.ui.careerKnown)return;
+        if(!view.ui.career.introDismissed) {
+          if(view.ui.screen==UiScreen::help)click(view.ui,UiControlId::introDismiss,-1,width,height);
+          nextAction_=now+.4;return;
+        }
+        tap(SDLK_F6);advance(2,now);return;
+      case 2:
+        if(view.ui.screen!=UiScreen::outfitting || !view.ui.industryKnown)return;
+        click(view.ui,UiControlId::industryToggle,-1,width,height);advance(step==1?3:10,now);return;
+      case 3:
+        if(!tab(1))return;
+        click(view.ui,UiControlId::industryBuyOriginal,-1,width,height);advance(4,now);return;
+      case 4:
+        if(s.blueprints.empty() || !s.blueprints[0].original || !tab(1))return;
+        click(view.ui,UiControlId::industryRow,0,width,height);
+        click(view.ui,UiControlId::industryCopy,-1,width,height);advance(5,now);return;
+      case 5:
+        if(s.jobs.empty() || s.jobs.back().phase!="active")return;
+        if(step==1 && s.jobs.back().recipe!="copy-pulse-laser"){fail("wrong-original-copy-job");return;}
+        finish();return;
+      case 10:
+        if(s.jobs.empty() || s.jobs.back().phase!="ready" || !tab(2))return;
+        click(view.ui,UiControlId::industryRow,static_cast<int>(s.jobs.size())-1,width,height);
+        click(view.ui,UiControlId::industryClaim,-1,width,height);advance(11,now);return;
+      case 11:
+        if(s.jobs.empty() || s.jobs.back().phase!="claimed")return;
+        if(step==4){advance(20,now);return;}
+        if(!tab(1))return;
+        if(s.blueprints.size()!=2){fail("original-copy-ownership");return;}
+        click(view.ui,UiControlId::industryRow,step==2?0:1,width,height);advance(12,now);return;
+      case 12:
+        if(!tab(0))return;
+        if(view.ui.scrollOffset<6){click(view.ui,UiControlId::industryNext,-1,width,height);nextAction_=now+.2;return;}
+        click(view.ui,UiControlId::industryRow,11,width,height);
+        click(view.ui,UiControlId::industryStart,-1,width,height);advance(5,now);return;
+      case 20:
+        if(s.blueprints.size()!=1 || !s.blueprints[0].original){fail("original-reuse-copy-exhaustion");return;}
+        if(!capture("industry-original-and-copy"))return;
+        click(view.ui,UiControlId::industryToggle,-1,width,height);advance(21,now);return;
+      case 21:
+        click(view.ui,UiControlId::inventoryToggle,-1,width,height);advance(22,now);return;
+      case 22: {
+        if(!view.ui.inventoryPanel)return;
+        int count=0,index=-1;
+        for(std::size_t n=0;n<view.ui.inventoryAssets.size();++n)if(view.ui.inventoryAssets[n].definition=="pulse-laser"){++count;index=static_cast<int>(n);}
+        if(count!=2){fail("original-copy-output-count");return;}
+        click(view.ui,UiControlId::inventoryRow,index+3,width,height);click(view.ui,UiControlId::inventoryFit,-1,width,height);advance(23,now);return;
+      }
+      case 23:
+        for(const auto& e:view.ui.inventoryAssets)if(e.definition=="pulse-laser" && e.slot=="hardpoint.1") {
+          if(!capture("industry-original-copy-fitted"))return;
+          finish();return;
+        }return;
+      default:return;
+    }
+  }
+
+  if (phase_ == Phase::industryLegacy) {
+    const auto emit = [&](const std::string& command) {if(!view.console)tap(SDLK_RETURN);type(command);tap(SDLK_RETURN);};
+    const auto operation = [&](const std::string& command) {emit("/inventory " + std::to_string(view.ui.inventorySequence) + " " + command);};
+    switch(stage_) {
+      case 0:
+        if(!view.commandReady)return;
+        emit("/login g3legacy Kepler-Accept-2026");advance(1,now);return;
+      case 1:
+        if(!view.authenticated || !view.ui.industryKnown || !view.ui.inventoryKnown)return;
+        tap(SDLK_F1);operation("START refine-alloy");advance(2,now);return;
+      case 2:
+        if(view.ui.industryView.jobs.empty())return;
+        industryJob_=view.ui.industryView.jobs.back().id;
+        operation("CANCEL " + industryJob_);advance(3,now);return;
+      case 3:
+        if(view.ui.industryView.jobs.empty() || view.ui.industryView.jobs.back().phase!="cancelled")return;
+        operation("BLUEPRINT COPY");advance(4,now);return;
+      case 4:
+        if(view.ui.industryView.blueprints.size()!=1 || view.credits!=1449)return;
+        if(!capture("industry-legacy-console"))return;
+        done_=true;std::cout<<"ACCEPTANCE PASS phase=industry-legacy"<<std::endl;return;
+    }
+    return;
+  }
+
+  if (phase_ == Phase::industry || phase_ == Phase::industryMining) {
+    // Real-time acceptance uses production SDL controls and the authoritative
+    // read model only. No save edits, duration overrides or local job completion.
+    static const char* route[] = {"refine-alloy","refine-alloy","refine-conductive",
+      "refine-conductive","refine-conductive","refine-glass","refine-ceramic","refine-silicon",
+      "casing","casing","optical-assembly","capacitor","capacitor","control-circuitry",
+      "thermal-exchanger","conductive-assembly","conductive-assembly","pulse-laser"};
+    const auto tab = [&](int index) {
+      if (view.ui.industryTab == index) return true;
+      click(view.ui, UiControlId::industryTab,index,width,height); nextAction_ = now + .2; return false;
+    };
+    const auto row = [&](int index) {
+      if (index < view.ui.scrollOffset || index >= view.ui.scrollOffset + kIndustryVisibleRows) {
+        click(view.ui, index < view.ui.scrollOffset ? UiControlId::industryPrevious : UiControlId::industryNext,-1,width,height);
+        nextAction_ = now + .2; return false;
+      }
+      click(view.ui,UiControlId::industryRow,index,width,height);return true;
+    };
+    if (view.ui.screen == UiScreen::error) {fail("industry-server-error:" + view.ui.statusMessage);return;}
+    if (stage_ >= 7 && stage_ <= 13 && view.ui.industryLoading) return;
+    const auto& state = view.ui.industryView;
+    const auto current = std::find_if(state.jobs.begin(),state.jobs.end(),[&](const auto& j){return j.id == industryJob_;});
+    switch(stage_) {
+      case 0:
+        if (view.ui.screen != UiScreen::account || !view.commandReady) return;
+        click(view.ui,UiControlId::accountName,-1,width,height);type("g3pilot");
+        click(view.ui,UiControlId::accountPassword,-1,width,height);type(kPassword);
+        click(view.ui,UiControlId::accountCreate,-1,width,height);advance(1,now);return;
+      case 1:
+        if (!view.authenticated || view.ui.screen != UiScreen::help) return;
+        click(view.ui,UiControlId::introDismiss,-1,width,height);advance(2,now);return;
+      case 2:
+        if (view.ui.screen != UiScreen::station) return;
+        click(view.ui,UiControlId::stationLaunch,-1,width,height);advance(3,now);return;
+      case 3: {
+        if (view.ship.docked) return;
+        if (view.ship.destroyed) {fail("industry-route-destroyed");return;}
+        const auto& vein = industry::veins()[static_cast<std::size_t>(industryVein_)];
+        navigate(view,vein.x,vein.y);
+        const auto cargo = state.cargo.find(view.ui.activeShipInstance);
+        const int have = cargo == state.cargo.end() ? 0 : cargo->second[static_cast<std::size_t>(industryVein_)];
+        if (have >= (industryVein_ == 0 ? 2 : 3)) {
+          if (++industryVein_ == 3) {if (!capture("industry-mined")) {--industryVein_;return;}advance(4,now);}
+          else stageStarted_ = now;
+          return;
+        }
+        if (std::hypot(view.ship.x-vein.x,view.ship.y-vein.y) < flight::kMineRange && flight::speed(view.ship) <= flight::kWorkSpeed && view.ship.cooldown <= 0) {
+          setFlightKeys(false,false,false,true);
+          const UiControlId controls[] = {UiControlId::extractFerrous,UiControlId::extractCopper,UiControlId::extractSilicate};
+          click(view.ui,controls[industryVein_],-1,width,height);nextAction_ = now + 1.1;
+        }
+        return;
+      }
+      case 4:
+        if (view.ship.docked) {setFlightKeys(false,false,false,false);tap(SDLK_F6);advance(5,now);return;}
+        navigate(view,0,40);
+        if (std::hypot(view.ship.x,view.ship.y) < 80 && flight::speed(view.ship) < 30) {
+          setFlightKeys(false,false,false,true);tap(SDLK_f);nextAction_ = now + .5;
+        }return;
+      case 5:
+        if (view.ui.screen != UiScreen::outfitting || !view.ui.industryAvailable || view.ui.industryLoading) return;
+        click(view.ui,UiControlId::industryToggle,-1,width,height);advance(7,now);return;
+      case 7: {
+        if (!view.ui.industryKnown || !tab(3)) return;
+        const auto cargo=state.cargo.find(view.ui.activeShipInstance);
+        for (int n=0;n<3;++n) if(cargo!=state.cargo.end() && cargo->second[static_cast<std::size_t>(n)]>0) {
+          if(row(n)) {click(view.ui,UiControlId::industryStore,-1,width,height);industryVein_=n;advance(71,now);}
+          return;
+        }
+        if (!capture("industry-stored"))return;
+        if(phase_==Phase::industryMining) {
+          const auto stored=state.stations.find("KEPLER");
+          if(stored==state.stations.end() || stored->second[0]!=2 || stored->second[1]!=3 || stored->second[2]!=3 || industry::units(stored->second)!=8 || view.credits!=1500){fail("mining-conservation");return;}
+          done_=true;std::cout<<"ACCEPTANCE PASS phase=industry-mining"<<std::endl;return;
+        }
+        advance(8,now);return;
+      }
+      case 71: {
+        if(view.ui.industryLoading)return;
+        const auto cargo=state.cargo.find(view.ui.activeShipInstance);
+        if(cargo==state.cargo.end() || cargo->second[static_cast<std::size_t>(industryVein_)]==0)advance(7,now);
+        return;
+      }
+      case 8:
+        if (!tab(1))return;
+        if (state.blueprints.empty()) {click(view.ui,UiControlId::industryBuyCopy,-1,width,height);advance(81,now);return;}
+        advance(9,now);return;
+      case 81:
+        if (state.blueprints.size()!=1 || view.ui.industryBlueprint.empty())return;
+        advance(9,now);return;
+      case 9: {
+        if (industryRecipe_==18) {advance(13,now);return;}
+        if (!tab(0))return;
+        const auto& recipes=industry::recipes();
+        const auto found=std::find_if(recipes.begin(),recipes.end(),[&](const auto& r){return std::string(r.id)==route[industryRecipe_];});
+        if(!row(static_cast<int>(found-recipes.begin())))return;
+        click(view.ui,UiControlId::industryStart,-1,width,height);industryStarted_=now;
+        std::cout<<"INDUSTRY TIMED start="<<route[industryRecipe_]<<" at="<<now<<std::endl;
+        advance(10,now);return;
+      }
+      case 10:
+        for(const auto& j:state.jobs)if(j.recipe==route[industryRecipe_] && (j.phase=="active" || j.phase=="ready")) {
+          industryJob_=j.id;advance(11,now);return;
+        }return;
+      case 11:
+        if (current==state.jobs.end() || current->phase!="ready")return;
+        {
+          const double elapsed=now-industryStarted_;
+          if(elapsed+.05 < industry::recipe(current->recipe).durationMs/1000.0) {fail("industry-early-completion");return;}
+          std::cout<<"INDUSTRY TIMED ready="<<current->recipe<<" elapsed="<<elapsed<<std::endl;
+        }
+        if(!tab(2))return;
+        if(!row(static_cast<int>(current-state.jobs.begin())))return;
+        click(view.ui,UiControlId::industryClaim,-1,width,height);advance(12,now);return;
+      case 12:
+        if(current==state.jobs.end() || current->phase!="claimed")return;
+        if ((industryRecipe_==7 || industryRecipe_==16 || industryRecipe_==17) &&
+            !capture(industryRecipe_==7 ? "industry-refined" : industryRecipe_==16 ? "industry-components" : "industry-laser-claimed"))return;
+        ++industryRecipe_;industryJob_.clear();advance(9,now);return;
+      case 13: {
+        auto stock=state.stations.find("KEPLER");
+        if(view.credits!=1393 || stock==state.stations.end() || industry::units(stock->second)!=8 || !state.blueprints.empty()) {fail("industry-conservation");return;}
+        click(view.ui,UiControlId::industryToggle,-1,width,height);advance(14,now);return;
+      }
+      case 14:
+        if(view.ui.industryPanel)return;
+        click(view.ui,UiControlId::inventoryToggle,-1,width,height);advance(15,now);return;
+      case 15: {
+        if(!view.ui.inventoryPanel)return;
+        auto laser=std::find_if(view.ui.inventoryAssets.begin(),view.ui.inventoryAssets.end(),[](const auto& a){return a.definition=="pulse-laser";});
+        if(laser==view.ui.inventoryAssets.end())return;
+        click(view.ui,UiControlId::inventoryRow,static_cast<int>(laser-view.ui.inventoryAssets.begin())+3,width,height);
+        click(view.ui,UiControlId::inventoryFit,-1,width,height);advance(16,now);return;
+      }
+      case 16:
+        for(const auto& a:view.ui.inventoryAssets)if(a.definition=="pulse-laser" && a.slot=="hardpoint.1" && a.effective) {
+          if(!capture("industry-laser-fitted"))return;
+          done_=true;std::cout<<"ACCEPTANCE PASS phase=industry credits="<<view.credits<<" asset="<<a.id<<std::endl;return;
+        }return;
+      default:return;
+    }
+  }
 
   if (phase_ == Phase::inventoryLegacy) {
     const auto emit = [&](const std::string& command) {

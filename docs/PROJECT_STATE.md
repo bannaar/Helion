@@ -1,6 +1,25 @@
 # Helion project state
 
-## Current checkpoint: G3-HOTFIX-001 / operational acceptance blocked
+## Current checkpoint: G3 operational acceptance PASS · 2026-12-09 UTC
+
+G3-HOTFIX-001 is integrated on main `2f4da5cf5d00f2811626952cc8ff9e67e004c3ee`.
+The owner-authorized recovery commissioned **0.2.5 TEST**, source `bd4e249`, on
+PROVING with its matching native client. The actual graphical mining/refining/
+component/laser route, claim and fitting passed: one identified laser, 1,243 GSC,
+eight surplus units, exhausted purchased copy and unchanged other commanders.
+The normal 720 productive seconds required 851.069 elapsed seconds including
+restart and bounded-clock stalls; no timer, recipe, NPC or economic change was made.
+
+Both transports passed replay/restart checks. Authenticated encrypted off-host
+native snapshot/RESTORE, tamper rejection, exact conservation and restore replay
+rejection passed. TEST remains ready and enabled; previous forensic and rollback
+chains are preserved. See the [current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md)
+and [incident closure](development/G3_HOTFIX_001.md). Earlier blocked dispositions
+below are historical. No new native release is identified by these documentation
+updates. G4 and graphics/art planning await owner review; their implementation,
+Commander and Production remain deferred.
+
+## Historical checkpoint: G3-HOTFIX-001 / operational acceptance blocked
 
 G3 source remains integrated; PR #13 normally merged the approved upgrade documents
 at synchronized main `df29fdcaa6a5888df74094f789e6edafe40e3e3c`.
@@ -107,7 +126,13 @@ alias. First Light installation/activation, Shakedown, G1–G12, Batch 15/16 and
 further publication require their applicable approvals. No physical readiness
 or new native release is claimed. Earlier G0-C status below is historical.
 
-## G0-C accepted planning checkpoint · 2026-12-04
+## Historical G0-C accepted planning checkpoint · 2026-12-04
+
+The following G0-C/Batch 14 snapshot preserves historical capabilities and gates,
+including automatic dock sale, proposed AR-01 and then-unverified physical TEST.
+G2 replaced automatic dock sale and implemented counted inventory/fitting;
+First Light and the G2/G3 TEST checkpoints subsequently verified physical operation.
+The accepted current status is recorded at the top of this document.
 
 The owner reviewed G0. The accepted native release and the historical validation below still identify Batch 14. The pack's October M9-pending snapshot is superseded. The server currently supports generic ore, automatic dock sale, three cargo counters, ship-owned equipment definitions, four fitting addresses, onboarding XP, faction standings and station markets. Galaxy industry flags describe sites. Counted station inventory, processing facilities, blueprint assets, durable industrial jobs, professional ranks and product markets remain future work. The owner designated the Compaq 610 for TEST. Physical compatibility and multiplayer acceptance remain open.
 

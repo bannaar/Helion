@@ -1,6 +1,33 @@
 # G3-HOTFIX-001 — finite numeric persistence round trips
 
-## Scope and operational boundary
+## Operational recovery and incident closure PASS · 2026-12-09 UTC
+
+Subsequent owner approvals published and normally merged the exact repair through
+PR #14; main is `2f4da5cf5d00f2811626952cc8ff9e67e004c3ee`. The separately
+identified **0.2.5 TEST** packages from `bd4e249` are installed and operational.
+Authenticated byte-exact frozen-state preservation, matching-binary validation
+and conservation were completed without normalizing or hand-editing the save.
+No repeated migration was required. The original forensic and rollback chains remain.
+
+Final actual graphical mining/refining/component production, purchased-copy
+exhaustion, queued cancellation/refund, full 720 productive laser seconds, single
+claim and fitting passed. Elapsed assembly was 851.069 seconds, with bounded-clock
+stalls and a graceful restart; no acceleration or source/economic changes.
+Final 1,243 GSC/eight surplus units and all other commanders are conserved.
+Captured ignored automation clicks during loading remain failed attempts, not
+native client passes; continuation required captured responses and exact unchanged
+ledger checks before retries. A native START defect was not reproduced.
+
+Actual reconnect/restart and both transports' retry/duplicate protections passed.
+Authenticated restart history preserves exactly 686,505 remaining ms across reload.
+Encrypted off-host native snapshot, disposable 0.2.5 RESTORE, tamper/replay rejection
+and exact restored holdings passed; temporary plaintext was removed. Operational
+G3 is closed and TEST remains ready/enabled. See the
+[current handoff](CURRENT_DEVELOPMENT_HANDOFF.md) for package identities, evidence
+classes and rollback constraints. Earlier local-only/stopped boundaries below
+are historical; G4, graphics implementation, Commander and Production remain deferred.
+
+## Historical authorized scope and operational boundary
 
 The owner authorized forensic preservation, a bounded local persistence repair,
 permanent regressions, validation, separately identified packages and a local
@@ -112,7 +139,7 @@ disposable installation and final packaged runtime checks. Owner-held
 `TEST_CANDIDATES.json` and `TEST_SHA256SUMS` seal their exact source and results;
 do not substitute a rebuilt artifact or describe these candidates as activated.
 
-## Publication and TEST recovery proposal
+## Historical publication and TEST recovery proposal
 
 After validation, review the exact local commit, object/file publication manifest
 and package identities. A future publication approval may publish only that

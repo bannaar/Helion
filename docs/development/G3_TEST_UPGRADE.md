@@ -1,6 +1,23 @@
 # G3 TEST upgrade — historical plan and current recovery gate
 
-## Current disposition: execution halted at G3-HOTFIX-001
+## Current disposition: accepted 0.2.5 TEST recovery · 2026-12-09 UTC
+
+The authorized 0.2.4 upgrade and preserved frozen state were recovered using the
+separately approved 0.2.5 TEST hotfix, source `bd4e249`, without another migration
+or hand-edit. G3 operational acceptance is **PASS**: actual full-duration graphical
+production and fitting, conservation, both transports' replay/restart checks and
+authenticated encrypted off-host native recovery completed. PROVING is ready and
+boot-enabled; preserve the matching 0.2.5 client and all earlier forensic/rollback
+artifacts. Exact installed hashes, timings, evidence and matching-0.2.3 snapshot
+rollback requirements are in the [current handoff](CURRENT_DEVELOPMENT_HANDOFF.md).
+
+The older 0.2.4 package/install procedure and interrupted recovery gates below
+are historical reference, not instructions to reinstall or downgrade. Do not
+restart old controllers, repeat purchases/mining or discard newer progress.
+This accepted checkpoint authorizes no further deployment or publication, G4,
+graphics implementation, Commander or Production.
+
+## Historical disposition: execution halted at G3-HOTFIX-001
 
 The owner subsequently authorized the exact 0.2.4 packages and coordinated upgrade.
 Installation, authenticated pre-upgrade restoration, offline G3 migration and
@@ -25,7 +42,7 @@ authorize installation, operational migration, service changes or credential acc
 Preserve the accepted **0.2.3 TEST** environment, automatic startup and both earlier
 recovery chains. Commander, Production and G4 implementation remain deferred.
 
-## Exact candidate identities
+## Historical 0.2.4 candidate identities
 
 Both candidates identify clean source **`19dda03c239fba810304de28822e7c3f56b237d2`**,
 source digest `b1e8d2e9aef6b5b70a1f605a3f6f44502d3bd2f0b2c885c5f5dddef798c2d108`,

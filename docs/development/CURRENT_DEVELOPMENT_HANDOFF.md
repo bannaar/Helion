@@ -1,6 +1,40 @@
 # HELION current development handoff
 
-## Current checkpoint: G3 closed PASS / operational 0.2.5 TEST · 2026-12-09 UTC
+## Current checkpoint: compact core HUD / local-only review · 2026-12-09 UTC
+
+G3 closure PR #15 merged normally at `ec9506b8c5b9607d24719524adb7cc29f58334ba`
+from approved base `2f4da5c` and head `b2b95be`. Its tree equals the reviewed seven
+files. Hosted main run 119 passed build, native tests, sanitizers and packaging.
+The active feature branch `visual/compact-core-flight-hud` starts at this merge.
+
+The owner authorized only the compact core flight HUD, relevant tests/docs and one
+local commit. [HUD execution](COMPACT_CORE_HUD.md) is the bounded scope/evidence
+record. H or DETAILS opens secondary information; H/CLOSE/Escape closes it. Primary
+commands/shortcuts, station/inventory/fitting/industry access and legacy behavior
+are retained. The new HUD is not deployed or an accepted operational release.
+
+Fresh validation: ten affected unit checks, four client/renderer regressions,
+60 corrected core fixtures and six identical legacy fixture pairs pass. Matching
+305-second native-resolution flights passed; selected-target coverage fell from
+69.39% to 23.34%, with final p95 18.64 ms and peak sampled RSS 92.14 MiB.
+Optional local ASan/UBSan compilation is inconclusive because GCC 13 crashed in
+unchanged shared files; no local sanitizer pass is claimed. Full method and
+remaining timing limitations are in the HUD execution record.
+
+**Next stop:** owner review of the final local HUD commit/diff and publication
+proposal. Do not push/open a HUD PR, deploy or restart operational TEST. Keep the
+accepted source `bd4e249` / 0.2.5 TEST, matching client, credentials, state, startup,
+forensic evidence and all earlier rollback chains unchanged. G4 research values
+remain proposed, with no G4, renderer replacement, artwork integration, Commander
+or Production scope. Codex remains primary, Gemini priority fallback.
+
+The original private checkout and sealed evidence were not modified. All fresh
+HUD graphical work uses new synthetic loopback TEST worlds. Owner-held receipts
+retain binary fingerprints, complete before/after captures, timings, interrupted
+attempts and continuation details; private locators/keys/verifiers/runtime state
+remain excluded from Git. Earlier G3 commissioning was reused, not repeated.
+
+## Historical checkpoint: G3 closed PASS / operational 0.2.5 TEST · 2026-12-09 UTC
 
 The owner-approved recovery and final physical acceptance passed at **15:38:15 UTC**,
 57.58 minutes into the renewed 60-minute window. Main is

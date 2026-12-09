@@ -142,6 +142,52 @@ int main() {
   state.selected = 1;
   check(uiCommandFor(UiControlId::shipyardSwitch, 1, state) == "SHIPYARD SWITCH ship-test-0001",
         "owned ship maps to authoritative switch command");
-  std::cout << "UI model tests passed\n";
+  UiState compact;
+  compact.screen = UiScreen::flight; compact.authenticated = true;
+  compact.connected = true; compact.industryAvailable = true;
+  const auto flightControls = buildUiControls(compact);
+  const auto mineControl = std::find_if(flightControls.begin(), flightControls.end(),
+    [](const auto& control) { return control.id == UiControlId::mine; });
+  check(mineControl != flightControls.end() && mineControl->rect.y >= 530,
+        "compact flight actions leave the central world viewport clear");
+  check(hitTestUi(compact, {410, 350}, 960, 600).id == UiControlId::none,
+        "removed central controls cannot receive hidden clicks");
+  for (const auto& size : {std::pair<int,int>{960,600}, {1366,768}, {1920,1080}}) {
+    const float scale = std::min(size.first / 960.f, size.second / 600.f);
+    const float ox = (size.first - 960 * scale) / 2, oy = (size.second - 600 * scale) / 2;
+    for (bool expanded : {false, true}) {
+      compact.flightDetails = expanded;
+      for (bool docked : {false, true}) for (bool disabled : {false, true}) {
+        compact.docked = docked; compact.destroyed = disabled;
+        const auto controls = buildUiControls(compact);
+        for (std::size_t i = 0; i < controls.size(); ++i) {
+          const auto& a = controls[i];
+          check(a.rect.x >= 0 && a.rect.y >= 0 && a.rect.x + a.rect.width <= 960 && a.rect.y + a.rect.height <= 600,
+                "every compact action stays inside the logical viewport");
+          const auto hit = hitTestUi(compact, {ox + (a.rect.x + a.rect.width/2)*scale,
+            oy + (a.rect.y + a.rect.height/2)*scale}, size.first, size.second);
+          check(hit.id == a.id && hit.enabled == a.enabled,
+                "scaled mouse hit regions match drawn actions at supported sizes");
+          for (std::size_t j = i + 1; j < controls.size(); ++j) {
+            const auto& b = controls[j].rect;
+            check(a.rect.x + a.rect.width <= b.x || b.x + b.width <= a.rect.x ||
+                  a.rect.y + a.rect.height <= b.y || b.y + b.height <= a.rect.y,
+                  "flight action hit regions never overlap");
+          }
+        }
+        if (!docked) check(hitTestUi(compact, {ox + 700*scale, oy + 540*scale}, size.first, size.second).id == UiControlId::none,
+                          "hidden docked navigation cannot be clicked in flight");
+      }
+    }
+  }
+  compact.docked = false; compact.destroyed = false; compact.commandPending = true;
+  check(!hitTestUi(compact, {60,540}, 960,600).enabled,
+        "new mine button retains the transactional pending gate");
+  check(hitTestUi(compact, {560,540}, 960,600).enabled,
+        "local details remain accessible while a command is pending");
+  compact.screen = UiScreen::station;
+  check(hitTestUi(compact, {30,190}, 960,600).id == UiControlId::stationMarket,
+        "station layout and hit regions are unchanged");
+  if (!failures) std::cout << "UI model tests passed\n";
   return failures == 0 ? 0 : 1;
 }

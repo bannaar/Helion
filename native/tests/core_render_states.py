@@ -33,6 +33,9 @@ def main():
                 if ("actual=3.3-core" not in result.stdout or
                         f"renderer-class={expected_renderer}" not in result.stdout):
                     raise AssertionError(f"{context} did not use the verified core context: {result.stdout}")
+                if state in ("normal", "mining", "target", "combat", "docked", "destroyed", "galnet"):
+                    if "ui=FLIGHT / KEPLER REACH" not in result.stdout:
+                        raise AssertionError(f"{context} rendered the wrong UI screen: {result.stdout}")
                 if "draw-calls=4" not in result.stdout or "text-draw-calls=1" not in result.stdout or "textures=1" not in result.stdout:
                     raise AssertionError(f"{context} missing text render stats: {result.stdout}")
                 if "text-components=" not in result.stdout or "text-bytes=" not in result.stdout or "cpu-build-ms=" not in result.stdout:

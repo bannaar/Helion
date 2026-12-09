@@ -348,6 +348,7 @@ void configureRenderFixture(helion::client::View& view, std::string_view state) 
   view.connected = true;
   view.authenticated = true;
   view.console = false;
+  view.ui.screen = helion::client::UiScreen::flight; // Flight fixtures must not retain the default login page.
   view.commanderName = "ALPHA PILOT";
   view.missionSummary = "ACTIVE / MINE ORE AND RETURN TO STATION";
   view.reputation = {{"authority.kepler", 25}, {"corp.orion", 35}, {"criminal.red_wake", -25}};
@@ -469,7 +470,7 @@ int main(int argc,char** argv) {
       else if(arg=="--acceptance-run" && i+1<argc) { acceptanceRun=true; acceptanceDirectory=argv[++i]; }
       else if(arg=="--acceptance-phase" && i+1<argc) {
         acceptancePhase=argv[++i];
-        if(acceptancePhase!="journey" && acceptancePhase!="reconnect" && acceptancePhase!="soak" && acceptancePhase!="lifecycle" && acceptancePhase!="inventory-legacy" && acceptancePhase!="industry" && acceptancePhase!="industry-legacy" && acceptancePhase!="industry-original" && acceptancePhase!="industry-mining")
+        if(acceptancePhase!="journey" && acceptancePhase!="reconnect" && acceptancePhase!="soak" && acceptancePhase!="lifecycle" && acceptancePhase!="inventory-legacy" && acceptancePhase!="industry" && acceptancePhase!="industry-legacy" && acceptancePhase!="industry-original" && acceptancePhase!="industry-mining" && acceptancePhase!="hud")
           throw std::runtime_error("unknown acceptance phase");
       }
       else if(arg=="--acceptance-seconds" && i+1<argc) {
@@ -627,7 +628,7 @@ int main(int argc,char** argv) {
       for (int frame = 0; frame < 3; ++frame)
         rendered = coreRenderer->render(renderWidth, renderHeight, snapshot, true, &stats, coreError) && rendered;
       saved = rendered && saveFrame(renderPath, renderWidth, renderHeight);
-      std::cout << "CORE-STATE state=" << renderState << '\n';
+      std::cout << "CORE-STATE state=" << renderState << " ui=" << helion::client::uiScreenName(snapshot.ui.screen) << '\n';
       std::cout << "CORE-PERF frames=3 frame-ms=" << stats.frameMilliseconds << " draw-calls=" << stats.drawCalls
                 << " static-vertices=" << stats.staticVertices << " world-vertices=" << stats.worldVertices
                 << " hud-vertices=" << stats.hudVertices << " text-vertices=" << stats.textVertices
@@ -729,6 +730,7 @@ int main(int argc,char** argv) {
   };
   helion::client::UiInput uiInput;
   helion::client::AcceptanceDriver acceptance(
+    acceptancePhase == "hud" ? helion::client::AcceptanceDriver::Phase::hud :
     acceptancePhase == "industry-mining" ? helion::client::AcceptanceDriver::Phase::industryMining :
     acceptancePhase == "industry-original" ? helion::client::AcceptanceDriver::Phase::industryOriginal :
     acceptancePhase == "industry-legacy" ? helion::client::AcceptanceDriver::Phase::industryLegacy :

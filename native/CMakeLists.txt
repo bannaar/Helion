@@ -223,6 +223,12 @@ if(HELION_BUILD_TESTS AND HELION_BUILD_SERVER AND HELION_BUILD_CLIENT)
   add_test(NAME helion_install_smoke COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/install_smoke.py --build ${PROJECT_BINARY_DIR})
   set_tests_properties(helion_install_smoke PROPERTIES TIMEOUT 90)
+  add_test(NAME helion_compact_hud_graphical COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/compact_hud_graphical.py
+    --server $<TARGET_FILE:helion_server> --client $<TARGET_FILE:helion_client>
+    --cert-helper ${CMAKE_CURRENT_SOURCE_DIR}/scripts/helion-dev-cert --seconds 5)
+  set_tests_properties(helion_compact_hud_graphical PROPERTIES TIMEOUT 185
+    RESOURCE_LOCK "helion_graphics_display;helion_gameplay_integration")
   add_test(NAME helion_core_gameplay COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/core_gameplay_integration.py
     --server $<TARGET_FILE:helion_server> --client $<TARGET_FILE:helion_client>)

@@ -1,6 +1,22 @@
 # HELION engineering instructions
 
-## Current checkpoint: G3 operational acceptance PASS · 2026-12-09 UTC
+## Current checkpoint: compact core flight HUD / local review · 2026-12-09 UTC
+
+G3 closure [PR #15](https://github.com/bannaar/Helion/pull/15) merged normally at
+`ec9506b8c5b9607d24719524adb7cc29f58334ba`, preserving the reviewed closure tree.
+Main run 119 passed build, tests, sanitizers and packaging. The owner separately
+authorized the compact **core** flight HUD on `visual/compact-core-flight-hud`.
+See [HUD execution](docs/development/COMPACT_CORE_HUD.md) and the
+[current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md) for local evidence
+and the stop boundary. Legacy rendering, gameplay, protocols and saves are unchanged.
+
+Stop after the scoped local commit/review. No HUD push/PR or operational upgrade
+is authorized. Preserve accepted PROVING 0.2.5 TEST (source `bd4e249`) and all state,
+credentials, startup and rollback evidence. G4 values remain proposals; no G4,
+production artwork integration, Commander or Production work. Earlier checkpoints
+below are historical and cannot override this owner-authorized scope.
+
+## Historical checkpoint: G3 operational acceptance PASS · 2026-12-09 UTC
 
 The owner-approved G3 recovery and physical acceptance are complete. PROVING is
 operational on **0.2.5 TEST**, source `bd4e249`, with the matching FORGE client.

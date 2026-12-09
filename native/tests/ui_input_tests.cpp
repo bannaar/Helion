@@ -125,4 +125,43 @@ int main() {
   check(input.consumeReconnectRequest());
   check(!input.consumeReconnectRequest());
   check(view.engine.state() == GameEngineState::DISCONNECTED);
+  View hud;
+  hud.ship.docked = false; hud.connected = hud.authenticated = true;
+  hud.engine.beginConnection(); hud.engine.tlsVerified(); hud.engine.protocolReady();
+  hud.engine.authenticationRequested(); hud.engine.authenticationAccepted();
+  hud.engine.observeFlight(hud.ship); hud.engine.project(hud.ui);
+  hud.ui.industryAvailable = true;
+  UiInput hudInput;
+  hud.engine.input().heldForward = true;
+  check(hudInput.handle(hud, key(SDLK_h), 960,600).empty() && hud.ui.flightDetails);
+  check(hud.engine.flightInputAllowed() && hud.engine.input().heldForward);
+  check(hudInput.handle(hud, key(SDLK_ESCAPE), 960,600).empty() && !hud.ui.flightDetails);
+  check(hud.engine.state() == GameEngineState::SPACE_FLIGHT);
+  check(hudInput.handle(hud, mouse(SDL_MOUSEBUTTONDOWN,575,543), 960,600).empty() && hud.ui.flightDetails);
+  hudInput.handle(hud, mouse(SDL_MOUSEBUTTONUP,575,543), 960,600);
+  hudInput.handle(hud, key(SDLK_h), 960,600);
+  check(!hud.ui.flightDetails);
+  check(hudInput.handle(hud, mouse(SDL_MOUSEBUTTONDOWN,410,350), 960,600).empty());
+  hudInput.handle(hud, mouse(SDL_MOUSEBUTTONUP,410,350), 960,600);
+  check(hudInput.handle(hud, mouse(SDL_MOUSEBUTTONDOWN,60,543), 960,600) == "MINE");
+  hudInput.handle(hud, mouse(SDL_MOUSEBUTTONUP,60,543), 960,600);
+  hud.ui.commandPending = true;
+  check(hudInput.handle(hud, mouse(SDL_MOUSEBUTTONDOWN,60,543), 960,600).empty());
+  hudInput.handle(hud, mouse(SDL_MOUSEBUTTONUP,60,543), 960,600);
+  check(hudInput.handle(hud, key(SDLK_h), 960,600).empty() && hud.ui.flightDetails);
+  hud.ui.commandPending = false;
+  check(hudInput.handle(hud, key(SDLK_f), 960,600) == "DOCK");
+  check(hudInput.handle(hud, key(SDLK_1), 960,600).find("EXTRACT ferrous-ore") != std::string::npos);
+  for (const auto shortcut : {SDLK_F1, SDLK_F4, SDLK_F5, SDLK_F6}) {
+    check(hudInput.handle(hud, key(shortcut),960,600).empty());
+    check(hud.engine.state() == GameEngineState::SPACE_FLIGHT);
+  }
+  hud.ship.docked = true;
+  hud.engine.observeFlight(hud.ship); hud.engine.project(hud.ui);
+  const bool detailsBeforeStationKey = hud.ui.flightDetails;
+  hudInput.handle(hud, key(SDLK_h),960,600);
+  check(hud.ui.screen == UiScreen::station && hud.ui.flightDetails == detailsBeforeStationKey);
+  check(hudInput.handle(hud, key(SDLK_F6),960,600) == "OUTFIT LIST");
+  check(hud.ui.screen == UiScreen::outfitting);
+
 }

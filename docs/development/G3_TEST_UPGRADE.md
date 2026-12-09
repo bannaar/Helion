@@ -1,4 +1,22 @@
-# G3 TEST upgrade proposal — execution not authorized
+# G3 TEST upgrade — historical plan and current recovery gate
+
+## Current disposition: execution halted at G3-HOTFIX-001
+
+The owner subsequently authorized the exact 0.2.4 packages and coordinated upgrade.
+Installation, authenticated pre-upgrade restoration, offline G3 migration and
+initial conservation/TLS checks passed. Final acceptance stopped at a native
+numeric persistence restart failure. PROVING is intentionally stopped with its
+original save and all newer progress intact; operational G3 closure is not claimed.
+
+Follow [G3-HOTFIX-001](G3_HOTFIX_001.md) and the
+[current handoff](CURRENT_DEVELOPMENT_HANDOFF.md) before further action. The local
+0.2.5 TEST repair requires separate publication/activation approval. It retains
+G3 save compatibility and needs no repeated migration. Do not reinstall 0.2.4,
+normalize the save or start a pending controller from old private resume notes.
+The exact-package installation procedure below is retained as the historical
+reviewed plan, not fresh execution permission. Matching 0.2.3 rollback still
+requires its snapshot/configuration and owner reconciliation before discarding
+any intervening progress.
 
 G3 is integrated on main through normal [PR #12](https://github.com/bannaar/Helion/pull/12)
 merge `19dda03c239fba810304de28822e7c3f56b237d2`, with exactly the approved

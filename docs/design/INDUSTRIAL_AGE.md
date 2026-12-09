@@ -1,6 +1,17 @@
 # Industrial Age design and decision register
 
-## Current G3 acceptance / G2 TEST preserved · 2026-12-08 UTC
+## Current operational boundary: G3-HOTFIX-001
+
+The approved six G3 design defaults and implemented Pulse Laser route are unchanged.
+G3 final TEST acceptance is blocked by a numeric save/reload defect; PROVING remains
+stopped with all progress and rollback artifacts preserved. The separately
+owner-authorized [local persistence repair](../development/G3_HOTFIX_001.md) prepares
+0.2.5 TEST candidates without changing recipes, durations, yields, NPCs, fitting,
+prices or inventory rules. Publication and activation require owner approval.
+G4 research/rarity/provenance proposals remain pending; this incident grants no
+later industrial, Commander or Production scope.
+
+## Historical G3 acceptance / G2 TEST preserved · 2026-12-08 UTC
 
 G2 dependencies 1–4 and the completed 0.2.3 TEST upgrade are owner-accepted PASS.
 The [current handoff](../development/CURRENT_DEVELOPMENT_HANDOFF.md) retains installed

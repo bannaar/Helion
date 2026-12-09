@@ -25,6 +25,6 @@ assert manifest['binary_protocol'] == 1 and manifest['legacy_protocol'] == 2
 assert manifest['persistence_compatibility'] == 'persistence-industry1-inventory2-admin1'
 assert manifest['client_server_compatibility'] == 'helion-tls-legacy2-binary1'
 assert manifest['reverse_migration'] is False
-assert manifest['version'] == '0.2.4'
+assert manifest['version'] == '0.2.5'
 assert 'timestamp' not in manifest
 print('headless machine-readable build/version/channel/compatibility identity passed')

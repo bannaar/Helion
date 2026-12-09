@@ -1,6 +1,48 @@
 # HELION current development handoff
 
-## Current checkpoint: G3 accepted on main / TEST upgrade decision · 2026-12-08 UTC
+## Current checkpoint: G3-HOTFIX-001 local hotfix / TEST intentionally stopped
+
+The owner authorized a bounded persistence repair after G3 operational restart
+failed on a saved finite subnormal velocity. The dedicated local branch
+`hotfix/g3-persistence-numeric-roundtrip` starts at verified synchronized main
+`df29fdcaa6a5888df74094f789e6edafe40e3e3c` (normal PR #13 documentation merge).
+G3 implementation source remains `19dda03`; no later gameplay is authorized.
+
+Read [G3-HOTFIX-001](G3_HOTFIX_001.md) for the incident, conservation, strict numeric
+contract, tests and proposed recovery sequence. Authenticated encrypted off-host
+forensic preservation passed before source edits; every restored file matches
+its captured identity. The original 0.2.4 failure is reproduced on that disposable
+restoration. Repaired validation and three TLS-verified native restart cycles
+preserve every original persistence record, including credentials and economy.
+
+Fresh verification covers 59 distinct native checks (54 TEST plus five corrected
+canonical-STABLE policy reruns), 40/40 canonical ASan/UBSan checks, both renderers
+and the full normal-duration industry regression in 1,050.23 seconds. The first
+channel-mismatched attempt is retained separately. No operational G3 route is
+claimed. Final clean-source package/installation/runtime receipts and exact hashes
+are owner-held in `TEST_CANDIDATES.json` and `TEST_SHA256SUMS`.
+
+The repair and matching client identify **0.2.5 TEST candidates**. The industrial
+save/protocol formats and native recovery envelope compatibility are unchanged;
+no offline migration or hand-edit of the frozen save is needed. Exact candidate
+commit/package identities and private recovery references are owner-held.
+
+**Stop boundary:** local validated commit and publication/TEST recovery proposals
+only. Do not publish, merge or activate corrected packages without owner approval.
+PROVING remains stopped on its preserved 0.2.4 installation/state; the last accepted
+operational chain is 0.2.3. Preserve all commanders and both earlier rollback chains.
+The actual G3 mining/manufacturing route, fitting, replay and post-G3 native recovery
+are still outstanding on PROVING; disposable automated results do not close it.
+A 0.2.4 binary cannot load the failing state. Any pre-G3 rollback requires matching
+0.2.3 binaries plus snapshot/configuration and owner reconciliation of newer progress.
+
+Private `FORENSIC_CAPTURE_RECEIPT.json`, `FORENSIC_RESTORATION_RECEIPT.json` and
+`ACTUAL_STATE_HOTFIX_RECEIPT.json` record custody/conservation without exposing private
+locators here. No credentials, runtime records, forensic material or generated
+packages belong in Git. Codex primary, Gemini priority fallback; other agent
+provisioning deferred. G4, Commander and Production remain deferred.
+
+## Historical checkpoint: G3 accepted on main / TEST upgrade decision · 2026-12-08 UTC
 
 The owner authorized normal merge of [PR #12](https://github.com/bannaar/Helion/pull/12).
 Main is **`19dda03c239fba810304de28822e7c3f56b237d2`**, parents `86475d6` and exact

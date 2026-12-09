@@ -1,6 +1,21 @@
 # HELION roadmap
 
-## Current checkpoint: G3 accepted on main / TEST upgrade decision · 2026-12-08 UTC
+## Current checkpoint: G3-HOTFIX-001 before operational closure
+
+| Gate | Disposition |
+| --- | --- |
+| G3 source and documentation integration | Complete: normal PR #12 implementation and PR #13 documentation merges; synchronized main `df29fdc`. |
+| G3 operational acceptance | Blocked by numeric persistence restart failure; TEST intentionally stopped with all progress preserved. |
+| [G3-HOTFIX-001](G3_HOTFIX_001.md) | Owner-authorized local numeric repair, forensic preservation, regressions and separately identified 0.2.5 TEST candidates. |
+| Hotfix publication / merge / activation | Separate owner approvals; no automatic deployment or save editing. |
+| G3 closure | Finish the existing physical route/restart/replay/encrypted recovery after approved recovery; do not substitute disposable tests. |
+| G4 / Commander / Production | Deferred; no implementation/publication/operational expansion. |
+
+Preserve the 0.2.3 accepted rollback chain and frozen 0.2.4 state. The hotfix adds
+no schema, recipe, timer, NPC or economic rule. See the
+[shared handoff](CURRENT_DEVELOPMENT_HANDOFF.md) for the current stop boundary.
+
+## Historical checkpoint: G3 accepted on main / TEST upgrade decision · 2026-12-08 UTC
 
 G3 was normally merged through [PR #12](https://github.com/bannaar/Helion/pull/12)
 at `19dda03c239fba810304de28822e7c3f56b237d2`, with the approved `b4ba6cb` tree.

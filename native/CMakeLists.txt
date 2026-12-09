@@ -132,6 +132,13 @@ if(HELION_BUILD_TESTS)
   set_tests_properties(helion_protocol_benchmark PROPERTIES TIMEOUT 60)
   if(HELION_BUILD_SERVER)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_executable(helion_persistence_numbers_tests tests/persistence_numbers_tests.cpp)
+    target_link_libraries(helion_persistence_numbers_tests PRIVATE helion_protocol)
+    target_compile_options(helion_persistence_numbers_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME helion_persistence_numbers_tests COMMAND helion_persistence_numbers_tests)
+    add_test(NAME helion_persistence_numbers_integration COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/persistence_numbers_integration.py --server $<TARGET_FILE:helion_server>)
+    set_tests_properties(helion_persistence_numbers_integration PROPERTIES TIMEOUT 90 RESOURCE_LOCK helion_gameplay_integration)
     foreach(industry_check boundaries clock_recovery)
       add_test(NAME helion_industry_${industry_check} COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/industry_${industry_check}.py --server $<TARGET_FILE:helion_server>)

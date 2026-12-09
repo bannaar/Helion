@@ -103,7 +103,7 @@ def main():
             if args.expected_revision:
                 assert re.fullmatch(r'[0-9a-f]{40}', args.expected_revision)
                 assert manifest['git_revision'] == args.expected_revision and manifest['dirty'] is False
-                assert manifest['version'] == '0.2.4'
+                assert manifest['version'] == '0.2.5'
             assert checker(prefix,kind,manifest['release_channel'])==manifest
             for component in manifest['components']:
                 # Runtime artifacts must also be independent of build-tree paths.

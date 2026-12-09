@@ -1,5 +1,20 @@
 # HELION engineering instructions
 
+## Current checkpoint: G3-HOTFIX-001 local repair / TEST stopped
+
+The owner authorized the bounded [persistence hotfix](docs/development/G3_HOTFIX_001.md)
+from verified main `df29fdc`. Frozen 0.2.4 TEST state was preserved with authenticated,
+byte-exact off-host forensic restoration before source changes. Both floating
+snapshot readers now accept legitimate finite subnormals without weakening strict
+rejection. Candidate version is **0.2.5 TEST**, with unchanged schema/protocol.
+
+Follow the [shared handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md).
+PROVING must remain stopped; do not edit its save, install/activate candidates,
+publish or merge without separate owner approval. G3 operational acceptance is
+incomplete. Preserve all commanders, original packages and the 0.2.3 rollback chain.
+G4, Commander and Production remain deferred. Codex is primary; Gemini priority
+fallback; Antigravity/OpenCode provisioning remains deferred.
+
 HELION is a native C++17 authoritative persistent server and SDL2/OpenGL client
 under `native/`. The browser `src/`, Grok scaffold and Vercel output are historical
 reference. Do not create a competing runtime, database or game authority.

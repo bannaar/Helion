@@ -1,6 +1,21 @@
 # HELION engineering instructions
 
-## Current checkpoint: G3-HOTFIX-001 local repair / TEST stopped
+## Current checkpoint: G3 operational acceptance PASS · 2026-12-09 UTC
+
+The owner-approved G3 recovery and physical acceptance are complete. PROVING is
+operational on **0.2.5 TEST**, source `bd4e249`, with the matching FORGE client.
+Main is `2f4da5cf5d00f2811626952cc8ff9e67e004c3ee`. Follow the
+[shared handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md) for acceptance,
+installed identities and recovery boundaries. Preserve active state, TLS/admission,
+automatic startup, encrypted forensic evidence and the matching 0.2.3 rollback chain.
+
+Earlier recovery/activation gates below are historical and superseded by this
+accepted checkpoint. No further deployment, publication or gameplay expansion is
+authorized. G4 and graphics/art improvements are next **planning** priorities;
+implementation, Commander and Production remain deferred. Codex remains primary;
+Gemini is the priority fallback. Antigravity/OpenCode provisioning remains deferred.
+
+## Historical checkpoint: G3-HOTFIX-001 local repair / TEST stopped
 
 The owner authorized the bounded [persistence hotfix](docs/development/G3_HOTFIX_001.md)
 from verified main `df29fdc`. Frozen 0.2.4 TEST state was preserved with authenticated,
@@ -21,7 +36,7 @@ reference. Do not create a competing runtime, database or game authority.
 The [original App Builder instructions](docs/history/AGENTS_GROK_APP_BUILDER_2026.md)
 are preserved for historical browser work and do not control native engineering.
 
-## Current checkpoint: G3 accepted on main / TEST upgrade proposed · 2026-12-08 UTC
+## Historical checkpoint: G3 accepted on main / TEST upgrade proposed · 2026-12-08 UTC
 
 The owner authorized publication and normal merge of [PR #12](https://github.com/bannaar/Helion/pull/12).
 Synchronized main is `19dda03c239fba810304de28822e7c3f56b237d2`, preserving the

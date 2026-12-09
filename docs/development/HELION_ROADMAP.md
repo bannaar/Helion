@@ -1,6 +1,21 @@
 # HELION roadmap
 
-## Current checkpoint: G3-HOTFIX-001 before operational closure
+## Current checkpoint: G3 operational closure PASS · 2026-12-09 UTC
+
+| Gate | Accepted disposition / next boundary |
+| --- | --- |
+| G3 / G3-HOTFIX-001 | Complete on main `2f4da5c`; actual 0.2.5 TEST physical route, claim/fitting, replay/restart, conservation and encrypted native recovery passed. |
+| Operational TEST | Preserve ready, boot-enabled 0.2.5 and its matching client; all forensic and matching-binary rollback chains retained. No automatic deployment. |
+| G4 | Existing research, optimization, rarity/provenance and extended copying/permission proposals remain pending owner scope/decision approval; no implementation. |
+| Graphics/art | Next planning priority alongside G4; no graphics implementation authorized. |
+| Commander / Production | Deferred. |
+
+See [current handoff](CURRENT_DEVELOPMENT_HANDOFF.md) for exact installed identities,
+real versus fixture evidence, timings and recovery references. Earlier stopped/
+pending-activation dispositions below are historical. This closure begins no
+new gameplay milestone, batch, deployment or publication.
+
+## Historical checkpoint: G3-HOTFIX-001 before operational closure
 
 | Gate | Disposition |
 | --- | --- |

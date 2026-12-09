@@ -1,6 +1,22 @@
 # Industrial Age design and decision register
 
-## Current operational boundary: G3-HOTFIX-001
+## Current operational boundary: G3 closed PASS · 2026-12-09 UTC
+
+The approved Pulse Laser route is accepted operationally on **0.2.5 TEST** after
+G3-HOTFIX-001 recovery. Actual extraction, refining, components, purchased-copy
+exhaustion, queued refund, all 720 productive assembly seconds, one claim/fitting,
+restart/replay and encrypted native recovery passed with conserved surplus/economy
+and unchanged other commanders. No recipe, timer, NPC, fitting or economic rule
+was changed for acceptance. See the
+[current handoff](../development/CURRENT_DEVELOPMENT_HANDOFF.md) for exact identities
+and distinct live/fixture evidence. Preserve the working TEST and old rollback chain.
+
+Earlier blocked/activation dispositions below are historical. G4 research,
+optimization, rarity/provenance and extended copying/permission proposals remain
+unapproved. Graphics/art planning is next alongside G4; neither implementation,
+Commander nor Production is authorized. This closure does not approve candidate specifications or new batches.
+
+## Historical operational boundary: G3-HOTFIX-001
 
 The approved six G3 design defaults and implemented Pulse Laser route are unchanged.
 G3 final TEST acceptance is blocked by a numeric save/reload defect; PROVING remains
@@ -63,14 +79,14 @@ G0-C · 2026-12-04 · Owner-accepted planning checkpoint after completed G0, acc
 
 ## Pending decisions
 
-All rows require owner disposition before the affected feature is enabled. The pack's candidate tables remain the reference for individual numbers. No catalogue expansion or balance changes are approved by G0-R.
+Except for the six explicitly approved and implemented G3 rows below, the remaining candidate decisions require owner disposition before enablement. The pack's tables supply candidate numbers, not implemented specifications. G0-R itself approved no catalogue expansion or balance change.
 
 | Decision | Candidate and evidence needed |
 | --- | --- |
 | Equipment | Seven existing definitions cover two extractors, two drives, two plating choices and the Pulse Laser. All 23 additions and every proposed ID, manufacturer, price, mass, power, integrity, size, restriction and effect remain pending. The additions comprise two barriers, two armor variants, two reactors, two jump drives, one performance drive, four weapons, two sensors, two utilities, one extractor, one salvage module, one cargo extension and three core modules. Approve stacking, ammo, power, capabilities and actual effects per family. |
 | Rarity and acquisition | Common, Uncommon, Rare, Exceptional, Legendary, Unique. The proposed 50/30/14/5/0.9/0.1 percent weights are conditional on blueprint recovery. Tier count, weights, sources, eligibility, scarcity assignments and recovery integrity bands remain open. |
 | Technology | Conventional, Enhanced, Experimental and Xenotechnological are candidate classifications. Keep grade, rarity and access independent. Preserve human, Khepri, Vael and ASA distinctions without a universal superiority ladder. |
-| Recipes and facilities | Approve raw sources, integer yields, waste, component quantities, costs, duration, rounding, facilities, queue capacity, fees, storage and cancellation/refund policy. The pack's Pulse Laser and Driftjack examples are incomplete upstream. Preserve live prices until separately balanced. |
+| Recipes and facilities | The bounded Pulse Laser route and Kepler facility are implemented and accepted under the six G3 rows below. Other products/facilities, revised yields, waste, prices, durations, optimization and capacity changes remain pending. The pack's broader spacecraft example is incomplete upstream. Preserve current recipes and live prices until separately approved. |
 | Research and ownership | Two optimization tracks, five levels, time multipliers, efficiency ceilings, blueprint type labels, copy caps, copy-of-copy rules, transfer/escrow, uniqueness scope and whether a unique original can issue copies are pending. Define lock conflicts and immutable inherited revisions. |
 | Careers | Ten candidate tracks span Combat, Commerce, Exploration, Extraction, Industry, Science, Salvage, Logistics, Military and Leadership. All titles, event metrics, thresholds, certification issuers, access rights and anti-farming rules need review. Preserve existing onboarding, XP and faction standing. |
 | Names | Interstellar drive naming, including suggested Slipstream Drive, remains open. Review further hull, manufacturer, module, institution and rank names before adoption. |
@@ -182,8 +198,9 @@ Acceptance must demonstrate both original and exhaustible-copy production throug
 the native client, one distinct fitted weapon, conservation through interrupted
 jobs/restart/claim, competing reservations, cancellation, full storage and failed
 saves on both transports. Existing generic ore and accounts must not be reinterpreted
-by migration. The accepted 0.2.3 TEST installation is not a development target or
-an automatic deployment destination. Full research, catalogue/product markets,
+by migration. The operational 0.2.5 TEST installation is not a development target or
+an automatic deployment destination; preserve its earlier rollback chain. Full
+research, catalogue/product markets,
 career ranks, Commander, Production and later industrial milestones remain outside G3.
 
 Implementation anchors: [owned ships](../../native/shared/owned_ship.h), [loadouts](../../native/shared/loadout.cpp), [economy](../../native/shared/economy.cpp), [careers](../../native/shared/career.h), [server transactions and snapshot](../../native/server/main.cpp), [companion authentication](../companion-auth.md), [release and recovery](../release-deployment.md).

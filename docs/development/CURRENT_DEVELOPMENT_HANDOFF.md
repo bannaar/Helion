@@ -1,6 +1,72 @@
 # HELION current development handoff
 
-## Current checkpoint: G3-HOTFIX-001 local hotfix / TEST intentionally stopped
+## Current checkpoint: G3 closed PASS / operational 0.2.5 TEST · 2026-12-09 UTC
+
+The owner-approved recovery and final physical acceptance passed at **15:38:15 UTC**,
+57.58 minutes into the renewed 60-minute window. Main is
+`2f4da5cf5d00f2811626952cc8ff9e67e004c3ee`; the installed binaries retain exact
+source `bd4e2495243a7b725c261f54acc709ce85e83027`, **0.2.5 / TEST**. The original
+0.2.4 migration, installed package/TLS checks, mining and single-copy purchase
+were reused rather than repeated. No save hand-edit, new migration, resource grant,
+recipe/timer/NPC change or further native code modification was made during recovery.
+
+Actual graphical acceptance claimed eight refining batches and nine components,
+then completed all **720 productive assembly seconds** and claimed exactly one
+identified Pulse Laser, fitted to the existing `hardpoint.1`. The purchased copy
+is exhausted. Final balance is **1,243 GSC**: 150 GSC normal repair plus 107 GSC
+industrial expenditure from the original 1,500 GSC. Queued cancellation refunded
+its exact fee/materials. Surplus remains **1 conductive metal, 2 glass, 2 ceramic,
+3 silicon**; hull 92 and XP/reputation unchanged. Other commanders, names, ships,
+equipment, holdings and progression match exactly. Assembly took **851.069 seconds
+elapsed**, including a graceful restart and conservative bounded-clock stalls;
+this is full-duration operational evidence, not an accelerated fixture.
+
+During that restart, authenticated backup history records **686,505 ms before and
+after reload**, proving no downtime credit. Actual graphical reconnect passed.
+Text 2 and binary 1 checks before/after another graceful restart passed retained
+claim/cancel retries, mismatched-ID rejection and fresh-ID duplicate-claim rejection,
+with every redacted authoritative row unchanged. Ignored automation clicks during
+UI refresh are preserved as failed attempts; bounded continuation captured the UI
+and reconciled an unchanged ledger before retrying. No native START defect was
+reproduced. Earlier disposable/hosted regressions remain separately identified
+historical evidence and were not rerun.
+
+Installed matching TEST tarballs (not the earlier 0.2.4 artifacts):
+
+| Package | SHA-256 |
+| --- | --- |
+| `helion-server-0.2.5-TEST-Linux-x86_64.tar.gz` | `29b7d83e7c9677cb843c342fb40fe1fe50d66f5776a48455fc58d74a29a24eab` |
+| `helion-client-0.2.5-TEST-Linux-x86_64.tar.gz` | `3e7aac3554609c01bee4936bde81ef8a8a5acb3f6348dc4e72d877c09df5f07a` |
+
+Persistence remains `persistence-industry1-inventory2-admin1`, legacy 2 / binary 1.
+Use the matching 0.2.5 client for typed holdings/industry; do not use an old client
+for this route. `helion-test.service` is ready and boot-enabled with unchanged
+TEST isolation, TLS identity verification, restricted ingress and 384/512 MiB
+memory limits. The final recorded service peak was about 34 MiB. Use the existing
+owner-held client launcher and verified Tailscale SSH route; no new connection,
+credential or service configuration is needed.
+
+The post-route encrypted off-host native snapshot and isolated matching-0.2.5
+RESTORE passed authenticated decryption, manifest/checksum matching, tamper
+rejection, exact restored holdings and restore replay rejection. Disposable
+plaintext was removed. Private receipts `G3_CLOSURE_RECEIPT.json`,
+`after-RESTORATION_RECEIPT.json`, `DOWNTIME_NO_CREDIT.json` and the owner-held
+continuity checkpoint retain exact custody/configuration references; no private
+locators, keys, verifiers or runtime records belong in tracked documentation.
+Preserve the original frozen forensic capture and complete earlier rollback chain.
+A pre-G3 rollback still needs **matching 0.2.3 binaries, snapshot and configuration**
+together, stopped writes and owner reconciliation of newer progress; never load
+G3 saves with an old binary or discard records to force compatibility.
+
+**Next stop:** owner review of the local closure checkpoint for publication and G4
+research/optimization/provenance proposals, alongside graphics/art planning.
+Neither implementation is authorized. Preserve operational TEST; no automatic
+upgrade/deployment or publication. Commander and Production remain deferred.
+Codex primary, Gemini priority fallback; other agent provisioning deferred.
+Earlier recovery-blocked and pre-publication sections below retain historical
+meaning and are superseded for current status by this accepted checkpoint.
+
+## Historical checkpoint: G3-HOTFIX-001 local hotfix / TEST intentionally stopped
 
 The owner authorized a bounded persistence repair after G3 operational restart
 failed on a saved finite subnormal velocity. The dedicated local branch
@@ -84,7 +150,7 @@ Production work is authorized. Codex primary; Gemini priority fallback;
 Antigravity/OpenCode provisioning remains deferred. Earlier dated records retain
 historical meaning.
 
-## Accepted operational checkpoint: G2 TEST PASS · 2026-12-08 UTC
+## Historical accepted operational checkpoint: G2 TEST PASS · 2026-12-08 UTC
 
 The owner accepted the recorded G2 TEST upgrade as **PASS**. Commissioning and
 acceptance are complete; preserve the working 0.2.3 TEST environment and both
@@ -314,7 +380,7 @@ Next gate is explicit **Operation First Light** approval, not G2 implementation.
 Commander remains deferred. Earlier G1/G2 planning sections below are provenance;
 this scope update controls the active priority. No new publication is authorized.
 
-## Active goal: G1 closure / G2 decision review · 2026-12-05
+## Historical goal: G1 closure / G2 decision review · 2026-12-05
 
 G1 is complete on main after the owner-authorized normal merge of
 [PR #9](https://github.com/bannaar/Helion/pull/9). Result:
@@ -406,7 +472,7 @@ authorization always controls scope. Canon remains
 [sync v0.21](../lore/HELION_CANON_CHANGELOG_AI_SYNC_v0.21.txt); source/tests and
 [execution evidence](BATCH14_EXECUTION.md) establish implementation truth.
 
-## Current status and release identity
+## Historical Batch 14 status and release identity · 2026-12-01
 
 **Batch 14 engineering acceptance complete; M9 PASSED.** The owner accepted the
 supplemental independent encrypted recovery checkpoint. Alpha Readiness is the

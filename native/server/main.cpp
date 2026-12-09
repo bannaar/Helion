@@ -45,6 +45,7 @@
 #include "server/operations.h"
 #include "server/session_delivery.h"
 #include "server/persistence_limits.h"
+#include "server/persistence_numbers.h"
 #include "shared/flight.h"
 #include "shared/combat.h"
 #include "shared/binary_protocol.h"
@@ -466,7 +467,7 @@ void saveStateLocked() {
   helion::server::SnapshotBuffer buffer;
   std::ostream snapshot(&buffer);
   snapshot.exceptions(std::ios::badbit | std::ios::failbit);
-  snapshot << std::setprecision(17);
+  helion::server::configurePersistenceNumbers(snapshot);
   snapshot << "E\t" << helion::server::runtimeEnvironmentName(runtimeEnvironment) << '\n';
   snapshot << "V\tGALAXY_KNOWLEDGE\t1\n";
   snapshot << "V\tINVENTORY\t2\n";
@@ -631,6 +632,7 @@ void loadState() {
       if (!galaxyEndRecord.empty()) throw std::runtime_error("records after persistence terminator");
       ++persistenceRecords;
       std::istringstream input(line);
+      input.imbue(std::locale::classic());
       std::string kind, first, second, third;
       std::getline(input, kind, '\t');
       std::getline(input, first, '\t');
@@ -765,11 +767,9 @@ void loadState() {
         };
         auto parseDouble = [](const std::string& value, double fallback) {
           if (value.empty()) return fallback;
-          std::size_t used = 0;
-          const double result = std::stod(value, &used);
-          if (used != value.size() || !std::isfinite(result))
-            throw std::runtime_error("malformed persistence number");
-          return result;
+          const auto result = helion::server::parsePersistenceDouble(value);
+          if (!result) throw std::runtime_error("malformed persistence number");
+          return *result;
         };
         profile.credits = parseNumber(creditsText, profile.credits);
         profile.experience = parseNumber(experienceText, profile.experience);
@@ -885,10 +885,9 @@ void loadState() {
           return result;
         };
         auto parseDouble = [](const std::string& value) {
-          std::size_t used = 0;
-          const double result = std::stod(value, &used);
-          if (used != value.size() || !std::isfinite(result)) throw std::runtime_error("malformed ship number");
-          return result;
+          const auto result = helion::server::parsePersistenceDouble(value);
+          if (!result) throw std::runtime_error("malformed ship number");
+          return *result;
         };
         std::vector<std::string> fields;
         std::string value;

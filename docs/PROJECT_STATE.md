@@ -1,6 +1,23 @@
 # Helion project state
 
-## Current checkpoint: G3 accepted on main / TEST upgrade proposed · 2026-12-08 UTC
+## Current checkpoint: G3-HOTFIX-001 / operational acceptance blocked
+
+G3 source remains integrated; PR #13 normally merged the approved upgrade documents
+at synchronized main `df29fdcaa6a5888df74094f789e6edafe40e3e3c`.
+Its push/PR/main runs 111/112/113 passed 57 native and 38 sanitizer checks plus
+TGZ/DEB packaging. Those completed hosted results are reused, not rerun here.
+
+The owner-authorized 0.2.4 TEST upgrade migrated and conserved existing holdings,
+but final operational acceptance stopped when restart rejected a finite subnormal
+velocity. TEST is intentionally stopped, not accepted or automatically rolled back.
+[Incident G3-HOTFIX-001](development/G3_HOTFIX_001.md) records forensic preservation,
+the narrow numeric repair and validation. The **0.2.5 TEST candidate** is local;
+publication, merge and activation remain separate gates. No save migration or
+normalization is part of this repair. Existing credentials, all commanders and
+matching 0.2.3 rollback artifacts remain preserved. G4, Commander and Production
+remain deferred. [Current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md).
+
+## Historical checkpoint: G3 accepted on main / TEST upgrade proposed · 2026-12-08 UTC
 
 The owner-authorized normal merge of [PR #12](https://github.com/bannaar/Helion/pull/12)
 produced main `19dda03c239fba810304de28822e7c3f56b237d2` from previous main

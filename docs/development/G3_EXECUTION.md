@@ -1,5 +1,19 @@
 # G3 Pulse Laser route — accepted main implementation
 
+## Operational follow-up: G3-HOTFIX-001
+
+PR #13 normally merged the reviewed upgrade documents at main `df29fdc`; completed
+runs 111/112/113 each passed 57 native/38 sanitizer checks and TGZ/DEB packaging.
+The subsequently authorized 0.2.4 TEST migration/cutover conserved existing records.
+Final operational acceptance remains incomplete: a restart exposed a pre-existing
+finite-subnormal numeric load defect and TEST is intentionally stopped.
+
+[G3-HOTFIX-001](G3_HOTFIX_001.md) records authenticated forensic preservation, the
+strict parser/writer repair, fresh regressions and proposed 0.2.5 TEST recovery.
+No game rule or schema changes, no hand-edited save and no automatic rollback.
+No corrected package is installed. Historical G3 implementation evidence below
+retains its original meaning; it is not a completed PROVING industrial route.
+
 The owner authorized publication and normal merge of [PR #12](https://github.com/bannaar/Helion/pull/12).
 Main `19dda03c239fba810304de28822e7c3f56b237d2` has parents
 `86475d67421e22c3037326474ff82595b22bbac9` and exact approved

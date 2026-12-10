@@ -339,6 +339,22 @@ HudLayout hudLayout(int width, int height) {
           (safeHeight - 600.0f * scale) * 0.5f, scale, safeWidth, safeHeight};
 }
 
+std::string flightWarning(const PresentationSnapshot& snapshot) {
+  if (snapshot.player.destroyed) return "SHIP DISABLED / R RECOVER";
+  if (snapshot.incomingDamage) return "INCOMING DAMAGE";
+  if (snapshot.player.hull <= snapshot.player.maxHull / 4) return "LOW HULL / DOCK FOR REPAIR";
+  if (snapshot.player.fuel <= snapshot.player.maxFuel * .2) return "LOW FUEL / RETURN TO STATION";
+  return {};
+}
+
+std::vector<UiRect> coreFlightPanels(const PresentationSnapshot& snapshot) {
+  std::vector<UiRect> panels{{8, 8, 944, 48}, {8, 514, 944, 78}};
+  if (selectedTarget(snapshot)) panels.push_back({600, 72, 352, 44});
+  if (!flightWarning(snapshot).empty()) panels.push_back({280, 68, 300, 30});
+  if (snapshot.ui.flightDetails) panels.push_back({8, 128, 944, 368});
+  return panels;
+}
+
 std::string standingText(const PresentationSnapshot& snapshot, std::string_view id) {
   const auto* definition = helion::organizations::find(id);
   const auto found = snapshot.reputation.find(std::string(id));
@@ -364,70 +380,68 @@ CockpitTextBatch buildCockpitText(const PresentationSnapshot& snapshot, int widt
     buildUiScreenText(batch, layout, snapshot);
     return batch;
   }
-  appendLine(batch, layout, 24, 18, 2.0f, white,
-    "HELION / COMMANDER " + (snapshot.commanderName.empty() ? std::string("UNREGISTERED") : snapshot.commanderName), 540, 64);
-  appendLine(batch, layout, 24, 42, 1.35f, muted,
-    snapshot.stationContext + " / " + (snapshot.player.docked ? "DOCKED" : "FLIGHT"), 500, 64);
-  appendLine(batch, layout, 650, 18, 1.6f, amber,
-    std::to_string(snapshot.credits) + " CR", 270, 24);
-  appendLine(batch, layout, 650, 42, 1.35f, muted,
-    std::to_string(snapshot.experience) + " XP", 270, 24);
-
-  appendLine(batch, layout, 24, 108, 1.35f, teal, "SHIP STATUS", 300, 32);
-  appendLine(batch, layout, 116, 108, 1.15f, muted, snapshot.ui.activeHullName, 210, 32);
-  appendLine(batch, layout, 24, 132, 1.25f, white,
-    "HULL " + std::to_string(std::max(0, snapshot.player.hull)) + " / " +
-      std::to_string(std::max(1, snapshot.player.maxHull)), 300, 40);
-  appendLine(batch, layout, 24, 154, 1.25f, white,
-    "FUEL " + std::to_string(static_cast<int>(std::ceil(std::max(0.0, snapshot.player.fuel)))) +
-      " / " + std::to_string(static_cast<int>(std::ceil(std::max(1.0, snapshot.player.maxFuel)))), 300, 40);
-  appendLine(batch, layout, 24, 176, 1.25f, amber,
-    "HOLD " + std::to_string(snapshot.ui.inventoryKnown ? snapshot.ui.cargoUsed : flight::cargoUsed(snapshot.player)) + " / " +
-      std::to_string(snapshot.ui.cargoCapacity), 300, 32);
-  appendLine(batch, layout, 24, 198, 1.25f, snapshot.player.weaponCooldown > 0 ? amber : teal,
-    std::string("LASER ") + (snapshot.player.weaponCooldown > 0 ? "RECHARGING" : "READY"), 300, 32);
-
-  appendLine(batch, layout, 368, 108, 1.35f, teal, "MISSION / KEPLER CAREER", 568, 54);
-  appendLine(batch, layout, 368, 132, 1.15f, white,
-    snapshot.ui.career.complete ? "ESTABLISHED PILOT / FREE PLAY" :
-    snapshot.ui.missionStage < 2 ? "FIRST ORE / MINE AT (0,280), RETURN TO KEPLER" :
-    snapshot.ui.career.supply < 2 ? "SUPPLY / BUY 2 PARTS AT CINDER, RETURN TO KEPLER" :
-    "RED WAKE / FIT LASER, ACCEPT CONTRACT, DEFEAT RAIDER", 568, 86);
-  appendLine(batch, layout, 368, 158, 1.15f, muted,
-    "POSITION / " + std::to_string(int(snapshot.player.x)) + ", " + std::to_string(int(snapshot.player.y)), 568, 50);
-  appendLine(batch, layout, 368, 180, 1.15f, muted,
-    "JURISDICTION / KEPLER AUTHORITY", 568, 50);
-  appendLine(batch, layout, 368, 202, 1.15f, teal, stateText(snapshot), 568, 86);
-
-  appendLine(batch, layout, 24, 252, 1.25f, teal, "ORGANIZATION STANDINGS", 330, 40);
-  appendLine(batch, layout, 24, 276, 1.05f, white, standingText(snapshot, "authority.kepler"), 330, 54);
-  appendLine(batch, layout, 24, 296, 1.05f, white, standingText(snapshot, "corp.orion"), 330, 54);
-  appendLine(batch, layout, 24, 316, 1.05f, red, standingText(snapshot, "criminal.red_wake"), 330, 54);
-
-  appendLine(batch, layout, 368, 252, 1.25f, teal, "CONTACT / COMBAT", 568, 32);
-  appendLine(batch, layout, 368, 276, 1.05f, selectedTarget(snapshot) ? red : muted,
-    targetText(snapshot), 568, 86);
-  appendLine(batch, layout, 368, 300, 1.05f, muted,
-    snapshot.miningActive ? "MINING / ACTIVE" : "MINING / INACTIVE", 568, 30);
-  appendLine(batch, layout, 368, 324, 1.05f, snapshot.player.destroyed ? red : amber,
-    snapshot.player.destroyed ? "RECOVERY / PRESS R AT SAFE STATION" :
-      (snapshot.player.docked ? "DOCKED / L LAUNCH  R REPAIR  T REFUEL" :
-       "W THRUST  A/D TURN  E MINE  SPACE FIRE  F DOCK"), 568, 86);
-
-  appendLine(batch, layout, 24, 392, 1.25f, teal, "UNINET / RECENT ACTIVITY", 912, 42);
-  const std::size_t messageCount = std::min<std::size_t>(4, snapshot.recentMessages.size());
-  if (messageCount == 0) {
-    appendLine(batch, layout, 24, 418, 1.05f, muted, "NO RECENT TRANSMISSIONS", 912, 32);
-  } else {
-    for (std::size_t i = snapshot.recentMessages.size() - messageCount;
-         i < snapshot.recentMessages.size(); ++i)
-      appendLine(batch, layout, 24, 418 + static_cast<float>(i - (snapshot.recentMessages.size() - messageCount)) * 22,
-        1.05f, i + 1 == snapshot.recentMessages.size() ? amber : muted,
-        snapshot.recentMessages[i], 912, 128);
+  appendLine(batch, layout, 24, 16, 1.5f, white,
+    "HELION / " + snapshot.ui.activeHullName, 590, 80);
+  appendLine(batch, layout, 660, 16, 1.4f, amber,
+    std::to_string(snapshot.credits) + " GSC", 276, 32);
+  appendLine(batch, layout, 24, 39, 1.15f, white,
+    "HULL " + std::to_string(snapshot.player.hull) + "/" + std::to_string(snapshot.player.maxHull) +
+    "  FUEL " + std::to_string(static_cast<int>(std::ceil(snapshot.player.fuel))) + "/" +
+    std::to_string(static_cast<int>(std::ceil(snapshot.player.maxFuel))) + "  HOLD " +
+    std::to_string(snapshot.ui.inventoryKnown ? snapshot.ui.cargoUsed : flight::cargoUsed(snapshot.player)) +
+    "/" + std::to_string(snapshot.ui.cargoCapacity) + "  SPEED " +
+    std::to_string(static_cast<int>(flight::speed(snapshot.player))), 620, 100);
+  appendLine(batch, layout, 660, 39, 1.1f, teal,
+    std::string(snapshot.player.docked ? "DOCKED" : "FLIGHT") +
+    (snapshot.player.weaponCooldown > 0 ? " / LASER RECHARGING" : " / LASER READY"), 276, 48);
+  if (const auto* target = selectedTarget(snapshot)) {
+    appendLine(batch, layout, 612, 80, 1.1f, target->hostile ? red : teal,
+      "TARGET / " + target->id, 328, 64);
+    appendLine(batch, layout, 612, 99, 1.1f, white,
+      "RANGE " + std::to_string(static_cast<int>(std::hypot(target->x - snapshot.player.x, target->y - snapshot.player.y))) +
+      " M / HULL " + std::to_string(target->hull) + "/" + std::to_string(target->maxHull), 328, 64);
+  }
+  const auto warning = flightWarning(snapshot);
+  if (!warning.empty()) appendLine(batch, layout, 292, 78, 1.2f, red, warning, 276, 48);
+  appendLine(batch, layout, 24, 518, 1.0f, teal,
+    snapshot.ui.commandPending ? "WAIT / COMMAND IN PROGRESS" : stateText(snapshot), 460, 80);
+  appendLine(batch, layout, 500, 518, 1.0f, muted,
+    snapshot.stationContext + " / POS " + std::to_string(static_cast<int>(snapshot.player.x)) + "," +
+    std::to_string(static_cast<int>(snapshot.player.y)), 440, 80);
+  if (snapshot.ui.flightDetails) {
+    appendLine(batch, layout, 24, 144, 1.25f, teal,
+      "COMMANDER / " + snapshot.commanderName, 316, 64);
+    appendLine(batch, layout, 24, 172, 1.15f, white,
+      std::to_string(snapshot.experience) + " XP / " + snapshot.ui.activeHullName, 316, 64);
+    appendLine(batch, layout, 24, 204, 1.25f, teal, "ORGANIZATION STANDINGS", 316, 40);
+    appendLine(batch, layout, 24, 232, 1.05f, white, standingText(snapshot, "authority.kepler"), 316, 64);
+    appendLine(batch, layout, 24, 256, 1.05f, white, standingText(snapshot, "corp.orion"), 316, 64);
+    appendLine(batch, layout, 24, 280, 1.05f, red, standingText(snapshot, "criminal.red_wake"), 316, 64);
+    appendLine(batch, layout, 24, 326, 1.15f, teal, "NAVIGATION / " + snapshot.stationContext, 316, 64);
+    appendLine(batch, layout, 24, 350, 1.05f, muted, "JURISDICTION / KEPLER AUTHORITY", 316, 64);
+    appendLine(batch, layout, 24, 376, 1.05f, white,
+      snapshot.miningActive ? "MINING / ACTIVE" : "MINING / INACTIVE", 316, 40);
+    appendLine(batch, layout, 24, 408, 1.05f, muted, "W THRUST / A-D TURN / S BRAKE", 316, 64);
+    appendLine(batch, layout, 24, 434, 1.05f, muted, "F2 PROFILE / F7 UNINET / F9 HELP", 316, 64);
+    appendLine(batch, layout, 368, 144, 1.25f, teal, "MISSION / KEPLER CAREER", 568, 48);
+    appendLine(batch, layout, 368, 172, 1.1f, white,
+      snapshot.ui.career.complete ? "ESTABLISHED PILOT / FREE PLAY" :
+      snapshot.ui.missionStage < 2 ? "FIRST ORE / MINE AT (0,280), RETURN TO KEPLER" :
+      snapshot.ui.career.supply < 2 ? "SUPPLY / BUY 2 PARTS AT CINDER, RETURN TO KEPLER" :
+      "RED WAKE / FIT LASER, ACCEPT CONTRACT, DEFEAT RAIDER", 568, 86);
+    appendLine(batch, layout, 368, 202, 1.05f, muted, targetText(snapshot), 568, 110);
+    appendLine(batch, layout, 368, 240, 1.25f, teal, "UNINET / RECENT ACTIVITY", 568, 48);
+    const auto count = std::min<std::size_t>(4, snapshot.recentMessages.size());
+    if (!count) appendLine(batch, layout, 368, 268, 1.05f, muted, "NO RECENT TRANSMISSIONS", 568, 48);
+    for (std::size_t n = 0; n < count; ++n)
+      appendLine(batch, layout, 368, 268 + n * 25, 1.05f, muted,
+        snapshot.recentMessages[snapshot.recentMessages.size() - count + n], 568, 128);
+    appendLine(batch, layout, 368, 420, 1.05f, muted, "H / ESC CLOSE DETAILS / CONTROLS STAY BELOW", 568, 80);
   }
   for (const auto& control : buildUiControls(snapshot.ui)) {
-    const auto label = uiButtonLabel(control.id);
-    if (!label.empty()) appendLine(batch, layout, control.rect.x + 4, control.rect.y + 10,
+    const auto label = control.id == UiControlId::flightDetails && snapshot.ui.flightDetails ?
+      std::string("CLOSE / H") : control.id == UiControlId::stationOutfitting ? std::string("OUTFIT / F6") : uiButtonLabel(control.id);
+    if (!label.empty()) appendLine(batch, layout, control.rect.x + 4, control.rect.y + 9,
       1.05f, control.enabled ? white : muted, label, control.rect.width - 8);
   }
   return batch;

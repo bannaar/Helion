@@ -2,6 +2,7 @@
 #include "client/font.h"
 #include "client/text_renderer.h"
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 
@@ -63,6 +64,48 @@ int main() {
   const auto cockpit = buildCockpitText(snapshot, 960, 600);
   check(!cockpit.vertices.empty() && cockpit.glyphs > 0,
         "snapshot produces readable cockpit text");
-  std::cout << "text and cockpit layout tests passed\n";
+  snapshot.ui.screen = UiScreen::flight;
+  snapshot.player = helion::flight::State{};
+  snapshot.ui.authenticated = true;
+  const auto area = [](const auto& panels) {
+    double result = 0;
+    for (const auto& p : panels) result += p.width * p.height;
+    return result;
+  };
+  check(area(coreFlightPanels(snapshot)) == 118944,
+        "normal opaque panels use exactly 20.65 percent of the logical viewport");
+  snapshot.contacts.push_back({}); snapshot.contacts.back().id = "target";
+  snapshot.contacts.back().selected = snapshot.contacts.back().hostile = true;
+  snapshot.selectedTarget = "target";
+  check(area(coreFlightPanels(snapshot)) == 134432,
+        "target card keeps collapsed coverage below 24 percent");
+  snapshot.incomingDamage = true;
+  check(area(coreFlightPanels(snapshot)) == 143432 &&
+        area(coreFlightPanels(snapshot)) < 960.0 * 600 * .25,
+        "target and critical warning together remain below 25 percent opaque coverage");
+  for (const auto& p : coreFlightPanels(snapshot))
+    check(p.x + p.width <= 240 || p.x >= 720 || p.y + p.height <= 150 || p.y >= 450,
+          "collapsed panels leave the central 480x300 region clear");
+  check(flightWarning(snapshot) == "INCOMING DAMAGE", "damage has an explicit text warning");
+  snapshot.player.destroyed = true;
+  check(flightWarning(snapshot).find("SHIP DISABLED") == 0, "disabled warning takes priority");
+  snapshot.player.destroyed = false; snapshot.incomingDamage = false; snapshot.player.hull = 24;
+  check(flightWarning(snapshot).find("LOW HULL") == 0, "low hull warning is not colour-only");
+  snapshot.player.hull = 100; snapshot.player.fuel = 15;
+  check(flightWarning(snapshot).find("LOW FUEL") == 0, "low fuel warning remains visible");
+  snapshot.ui.flightDetails = true;
+  check(coreFlightPanels(snapshot).size() == 5,
+        "expanded secondary information has an explicit separate panel");
+  snapshot.commanderName.assign(64, 'M'); snapshot.credits = 2147483647;
+  for (const auto& size : {std::pair<int,int>{960,600}, {1366,768}, {1920,1080}}) {
+    const auto text = buildCockpitText(snapshot, size.first, size.second);
+    check(!text.vertices.empty() && text.vertices.size() <= kMaxTextVertices,
+          "expanded text remains bounded with long names and large balances");
+    for (const auto& v : text.vertices)
+      check(std::isfinite(v.x) && std::isfinite(v.y) && v.x >= 0 && v.y >= 0 &&
+            v.x <= size.first && v.y <= size.second,
+            "text geometry is not clipped at supported window sizes");
+  }
+  if (!failures) std::cout << "text and cockpit layout tests passed\n";
   return failures == 0 ? 0 : 1;
 }

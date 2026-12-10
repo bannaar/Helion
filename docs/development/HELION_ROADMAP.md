@@ -1,6 +1,20 @@
 # HELION roadmap
 
-## Current checkpoint: G3 operational closure PASS · 2026-12-09 UTC
+## Current checkpoint: G3 closure merged / compact core HUD local review · 2026-12-09 UTC
+
+| Gate | Disposition / next boundary |
+| --- | --- |
+| G3 closure documentation | PR #15 normally merged at `ec9506b`; reviewed tree preserved; main run 119 passed build/tests/sanitizers/packaging. |
+| Compact core flight HUD | Owner-authorized bounded local presentation/test/docs checkpoint on `visual/compact-core-flight-hud`; [execution and limits](COMPACT_CORE_HUD.md). Stop at local commit/review; no publication or deployment. |
+| Operational TEST | Preserve commissioned 0.2.5 TEST source `bd4e249`, matching client/state/startup and rollback evidence. |
+| G4 | Original-only Pulse Laser time-research/provenance values remain proposed; no implementation authorized. |
+| Further visual work | Asset rights/production admission, legacy graphical parity, artwork/renderer integration and broader visual changes remain separate decisions. |
+| Commander / Production | Deferred. |
+
+See the [current handoff](CURRENT_DEVELOPMENT_HANDOFF.md). No new gameplay milestone,
+release acceptance or operational upgrade follows from the local core HUD change.
+
+## Historical checkpoint: G3 operational closure PASS · 2026-12-09 UTC
 
 | Gate | Accepted disposition / next boundary |
 | --- | --- |

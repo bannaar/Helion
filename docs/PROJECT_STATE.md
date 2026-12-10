@@ -1,6 +1,24 @@
 # Helion project state
 
-## Current checkpoint: G3 operational acceptance PASS · 2026-12-09 UTC
+## Current checkpoint: compact core HUD / local review · 2026-12-09 UTC
+
+G3 closure PR #15 merged normally at `ec9506b8c5b9607d24719524adb7cc29f58334ba`;
+main run 119 passed native build/tests, sanitizer checks and packaging. The approved
+seven-document tree and historical acceptance evidence were preserved.
+
+The owner-authorized `visual/compact-core-flight-hud` change compacts core status,
+contextual target/warning and action regions; H/mouse/Escape exposes secondary
+information. [HUD execution](development/COMPACT_CORE_HUD.md) records exact scope,
+local checks, genuine matching captures and performance limits. This is local-only
+client work, not a new accepted release or deployment. Legacy, server simulation,
+protocol/save formats, economics and authentication remain unchanged.
+
+PROVING's commissioned 0.2.5 TEST, matching operational client/state and complete
+rollback chains are untouched. G4 research values, artwork integration and later
+visual scope remain proposals; Commander and Production stay deferred. Publication
+and any operational upgrade require separate owner approval.
+
+## Historical checkpoint: G3 operational acceptance PASS · 2026-12-09 UTC
 
 G3-HOTFIX-001 is integrated on main `2f4da5cf5d00f2811626952cc8ff9e67e004c3ee`.
 The owner-authorized recovery commissioned **0.2.5 TEST**, source `bd4e249`, on

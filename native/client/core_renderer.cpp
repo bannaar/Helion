@@ -533,8 +533,6 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
   hud.reserve(1200);
   const PresentationColor panel{0.04f, 0.10f, 0.14f};
   const PresentationColor grid{0.12f, 0.22f, 0.26f};
-  const PresentationColor teal{0.25f, 0.88f, 0.76f};
-  const PresentationColor amber{1.0f, 0.67f, 0.29f};
   const PresentationColor red{1.0f, 0.24f, 0.24f};
   const float uiWidth = static_cast<float>(std::max(width, 1));
   const float uiHeight = static_cast<float>(std::max(height, 1));
@@ -545,10 +543,8 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
     addHudQuad(hud, layout, 8, 8, 944, 86, {0.06f, 0.15f, 0.18f});
     addHudQuad(hud, layout, 20, 100, 920, 1, grid);
   } else {
-    addHudQuad(hud, layout, 8, 8, 944, 72, panel);
-    addHudQuad(hud, layout, 8, 92, 340, 142, panel);
-    addHudQuad(hud, layout, 352, 92, 600, 142, panel);
-    addHudQuad(hud, layout, 8, 372, 944, 210, panel);
+    for (const auto& rect : coreFlightPanels(snapshot))
+      addHudQuad(hud, layout, rect.x, rect.y, rect.width, rect.height, panel);
   }
   {
     for (const auto& control : buildUiControls(snapshot.ui)) {
@@ -564,36 +560,14 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
     }
   }
   if (snapshot.ui.screen == UiScreen::flight) {
-  addHudQuad(hud, layout, 220, 120, 110, 10, grid);
-  addHudQuad(hud, layout, 220, 120, 110 * clampHudValue(snapshot.player.hull, snapshot.player.maxHull),
-    10, snapshot.player.hull <= snapshot.player.maxHull / 4 ? amber : teal);
-  addHudQuad(hud, layout, 220, 145, 110, 10, grid);
-  addHudQuad(hud, layout, 220, 145, 110 * clampHudValue(snapshot.player.fuel, snapshot.player.maxFuel), 10, teal);
-  addHudQuad(hud, layout, 220, 170, 110, 10, grid);
-  addHudQuad(hud, layout, 220, 170, 110 * clampHudValue(flight::cargoUsed(snapshot.player), snapshot.ui.cargoCapacity), 10, amber);
-  addHudQuad(hud, layout, 820, 120, 110, 8, grid);
-  addHudQuad(hud, layout, 820, 120, 110 * clampHudValue(snapshot.player.weaponCooldown, 1.0), 8, red);
-  addHudQuad(hud, layout, 820, 145, 22, 22, snapshot.player.docked ? amber : grid);
-  if (snapshot.miningActive) addHudQuad(hud, layout, 854, 145, 22, 22, teal);
-  if (snapshot.weaponFired) addHudQuad(hud, layout, 888, 145, 22, 22, {1.0f, 0.32f, 0.65f});
-  const auto target = targetIt == snapshot.contacts.end() ? nullptr : &*targetIt;
-  const auto indicator = targetIndicator(snapshot.player, target);
-  if (indicator.visible) {
-    const float cx = uiWidth * 0.5f + indicator.directionX * std::min(uiWidth, uiHeight) * 0.33f;
-    const float cy = uiHeight * 0.5f - indicator.directionY * std::min(uiWidth, uiHeight) * 0.33f;
-    addReticle(hud, cx, cy, 18.0f, target->color);
-    addQuad(hud, uiWidth * 0.5f - 70 * layout.scale, uiHeight - 30 * layout.scale,
-      140 * layout.scale, 6 * layout.scale, grid);
-    addQuad(hud, uiWidth * 0.5f - 70 * layout.scale, uiHeight - 30 * layout.scale,
-      140.0f * layout.scale * std::min(1.0f, indicator.distance / 520.0f), 6 * layout.scale, target->color);
-  }
-  if (snapshot.incomingDamage) addQuad(hud, 4, 4, uiWidth - 8, 4, red);
-  if (snapshot.player.destroyed) {
-    addQuad(hud, uiWidth * 0.5f - 90 * layout.scale, 28 * layout.scale,
-      180 * layout.scale, 8 * layout.scale, red);
-    addQuad(hud, uiWidth * 0.5f - 90 * layout.scale, 40 * layout.scale,
-      180 * layout.scale, 8 * layout.scale, red);
-  }
+    const auto target = targetIt == snapshot.contacts.end() ? nullptr : &*targetIt;
+    const auto indicator = targetIndicator(snapshot.player, target);
+    if (indicator.visible) {
+      const float cx = uiWidth * 0.5f + indicator.directionX * std::min(uiWidth, uiHeight) * 0.33f;
+      const float cy = uiHeight * 0.5f - indicator.directionY * std::min(uiWidth, uiHeight) * 0.33f;
+      addReticle(hud, cx, cy, 18.0f, target->color);
+    }
+    if (snapshot.incomingDamage) addQuad(hud, 4, 4, uiWidth - 8, 4, red);
   }
   const auto uiBuildFinished = std::chrono::steady_clock::now();
   const auto textBuildStarted = std::chrono::steady_clock::now();

@@ -157,7 +157,7 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
     std::cout << "ACCEPTANCE INPUT focus-cycle=1" << std::endl;
   }
   if (stageStarted_ == 0) stageStarted_ = now;
-  if (now - stageStarted_ > (phase_ == Phase::industry && stage_ == 11 ? 780.0 : phase_ == Phase::soak ? kSoakStageTimeout : kStageTimeout)) {
+  if (now - stageStarted_ > (phase_ == Phase::industry && stage_ == 11 ? 780.0 : phase_ == Phase::hud ? soakSeconds_ + 60.0 : phase_ == Phase::soak ? kSoakStageTimeout : kStageTimeout)) {
     fail("stage-timeout:x=" + std::to_string(static_cast<int>(view.ship.x)) +
          ":y=" + std::to_string(static_cast<int>(view.ship.y)) +
          ":speed=" + std::to_string(static_cast<int>(flight::speed(view.ship))) +
@@ -187,6 +187,129 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
   // next action; otherwise disabled controls drop a click while the driver
   // advances permanently. The existing stage deadline still bounds this wait.
   if (now < nextAction_ || view.ui.commandPending) return;
+
+  if (phase_ == Phase::hud) {
+    // Presentation acceptance only: ordinary SDL controls, loopback TLS and a
+    // fresh invited synthetic commander. No grants or authoritative fixtures.
+    if (view.ship.destroyed) { fail("hud-ship-disabled"); return; }
+    if (stage_ >= 12 && view.ship.hull < view.ship.maxHull / 2) {
+      fail("hud-damage-abort"); return;
+    }
+    const auto resize = [](bool native) {
+      if (auto* window = SDL_GL_GetCurrentWindow()) {
+        if (SDL_SetWindowFullscreen(window, native ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0) != 0)
+          return false;
+        if (!native) SDL_SetWindowSize(window, 960, 600);
+        return true;
+      }
+      return false;
+    };
+    const auto screenCapture = [&](const char* name) { return capture(name); };
+    switch (stage_) {
+      case 0:
+        if (view.ui.screen != UiScreen::account || !view.commandReady) return;
+        click(view.ui, UiControlId::accountName, -1, width, height); type("hudpilot");
+        click(view.ui, UiControlId::accountPassword, -1, width, height); type(kPassword);
+        click(view.ui, UiControlId::accountCreate, -1, width, height); advance(1, now); return;
+      case 1:
+        if (!view.authenticated || view.ui.screen != UiScreen::help) return;
+        click(view.ui, UiControlId::introDismiss, -1, width, height); advance(2, now); return;
+      case 2:
+        if (view.ui.screen != UiScreen::station || !screenCapture("station-min")) return;
+        tap(SDLK_F6); advance(3, now); return;
+      case 3:
+        if (view.ui.screen != UiScreen::outfitting || !view.ui.inventoryKnown || !screenCapture("fitting-min")) return;
+        tap(SDLK_i); advance(4, now); return;
+      case 4:
+        if (!view.ui.inventoryPanel || !screenCapture("inventory-min")) return;
+        tap(SDLK_g); advance(5, now); return;
+      case 5:
+        if (!view.ui.industryPanel || !view.ui.industryKnown || view.ui.industryLoading || !screenCapture("industry-min")) return;
+        tap(SDLK_ESCAPE); tap(SDLK_F1); advance(6, now); return;
+      case 6:
+        if (view.ui.screen != UiScreen::station) return;
+        if (!resize(true)) { fail("hud-fullscreen-failed"); return; }
+        advance(7, now); nextAction_ = now + .5; return;
+      case 7:
+        if (!screenCapture("station-native")) return;
+        tap(SDLK_F6); advance(8, now); return;
+      case 8:
+        if (view.ui.screen != UiScreen::outfitting) return;
+        if (view.ui.industryPanel) { tap(SDLK_g); nextAction_ = now + .3; return; }
+        if (view.ui.inventoryPanel) { tap(SDLK_i); nextAction_ = now + .3; return; }
+        if (!screenCapture("fitting-native")) return;
+        tap(SDLK_i); advance(9, now); return;
+      case 9:
+        if (!view.ui.inventoryPanel || !screenCapture("inventory-native")) return;
+        tap(SDLK_g); advance(10, now); return;
+      case 10:
+        if (!view.ui.industryPanel || view.ui.industryLoading || !screenCapture("industry-native")) return;
+        tap(SDLK_ESCAPE); tap(SDLK_F1); advance(11, now); return;
+      case 11:
+        if (view.ui.screen != UiScreen::station) return;
+        click(view.ui, UiControlId::stationLaunch, -1, width, height); advance(12, now); return;
+      case 12:
+        if (view.ship.docked || !screenCapture("flight-native-normal")) return;
+        tap(SDLK_TAB); advance(13, now); return;
+      case 13:
+        if (view.targetId.empty() || !screenCapture("flight-native-target")) return;
+        tap(SDLK_h); advance(14, now); return;
+      case 14:
+        if (!screenCapture("flight-native-details")) return;
+        tap(SDLK_h);
+        if (!resize(false)) { fail("hud-windowed-failed"); return; }
+        advance(15, now); nextAction_ = now + .5; return;
+      case 15:
+        if (!screenCapture("flight-min-normal")) return;
+        tap(SDLK_h); advance(16, now); return;
+      case 16:
+        if (!screenCapture("flight-min-details")) return;
+        tap(SDLK_h);
+        if (!resize(true)) { fail("hud-fullscreen-failed"); return; }
+        advance(17, now); nextAction_ = now + .5; return;
+      case 17: case 18: case 19: {
+        const double x[] = {-150, -600, -750};
+        const double y[] = {-40, -160, -600};
+        const int leg = stage_ - 17;
+        navigate(view, x[leg], y[leg]);
+        if (std::hypot(view.ship.x - x[leg], view.ship.y - y[leg]) < 65) {
+          advance(stage_ + 1, now);
+          if (stage_ == 20) { soakStarted_ = now + 15; industryVein_ = 0; }
+        }
+        return;
+      }
+      case 20: {
+        // Stay inside the sector, clear of the known asteroid hulls. Pulse
+        // thrust conserves the unchanged starter fuel supply for five minutes.
+        const double x[] = {-780, -540, -540, -780};
+        const double y[] = {-620, -620, -840, -840};
+        if (std::hypot(view.ship.x - x[industryVein_], view.ship.y - y[industryVein_]) < 70)
+          industryVein_ = (industryVein_ + 1) % 4;
+        navigate(view, x[industryVein_], y[industryVein_]);
+        if (std::fmod(now, 4.0) > .9) setFlightKeys(false, left_, right_, brake_);
+        if (now < soakStarted_) return;
+        if (baselineCredits_ < 0) {
+          if (!screenCapture("flight-benchmark-start")) return;
+          baselineCredits_ = view.credits;
+          std::cout << "HUD BENCHMARK START width=" << width << " height=" << height
+                    << " seconds=" << soakSeconds_ << std::endl;
+        }
+        if (now - industryStarted_ >= 1) {
+          std::cout << "HUD FLIGHT t=" << now - soakStarted_ << " x=" << view.ship.x
+                    << " y=" << view.ship.y << " hull=" << view.ship.hull
+                    << " fuel=" << view.ship.fuel << " speed=" << flight::speed(view.ship) << std::endl;
+          industryStarted_ = now;
+        }
+        if (now - soakStarted_ < soakSeconds_) return;
+        if (!screenCapture("flight-benchmark-end")) return;
+        setFlightKeys(false, false, false, true);
+        done_ = true;
+        std::cout << "HUD BENCHMARK END elapsed=" << now - soakStarted_ << std::endl;
+        std::cout << "ACCEPTANCE PASS phase=hud" << std::endl; return;
+      }
+    }
+    return;
+  }
 
   if (phase_ == Phase::industryOriginal) {
     // Separate fixture acceptance: each invocation uses a fresh real SDL/TLS

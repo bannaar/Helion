@@ -40,6 +40,12 @@ std::string UiInput::activate(View& view, UiHitResult hit) {
       }
       clearCredentials(); publishDraft(ui); return command;
     }
+    case UiControlId::flightDetails:
+      ui.flightDetails = !ui.flightDetails;
+      ui.focusedControl = UiControlId::none;
+      return {};
+    case UiControlId::flightStation:
+      open(view, GameEngineState::STATION_SERVICES); return {};
     case UiControlId::industryToggle:
       ui.industryPanel = !ui.industryPanel; ui.inventoryPanel = false; ui.selected = 0; ui.scrollOffset = 0;
       return ui.industryPanel ? "INDUSTRY LIST 0" : "OUTFIT LIST";
@@ -149,6 +155,9 @@ std::string UiInput::handle(View& view, const SDL_Event& event, int width, int h
     return {};
   }
   if (!view.engine.authenticated()) return {};
+  if (ui.screen == UiScreen::flight &&
+      (key == SDLK_h || (key == SDLK_ESCAPE && ui.flightDetails)))
+    return invoke(UiControlId::flightDetails);
   if (key == SDLK_ESCAPE) return activate(view, {UiControlId::dismiss, 0, true});
   if (key == SDLK_F1) { open(view, GameEngineState::STATION_SERVICES); return {}; }
   const UiControlId shortcuts[] = {UiControlId::stationProfile, UiControlId::stationOptions, UiControlId::stationMarket,

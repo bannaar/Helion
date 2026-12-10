@@ -35,6 +35,8 @@ std::string uiScreenName(UiScreen screen) {
 std::string uiControlName(UiControlId control) {
   switch (control) {
     case UiControlId::none: return "none";
+    case UiControlId::flightDetails: return "flight-details";
+    case UiControlId::flightStation: return "flight-station";
     case UiControlId::accountInput: return "account-input";
     case UiControlId::stationMarket: return "station-market";
     case UiControlId::stationMission: return "station-mission";
@@ -167,6 +169,8 @@ std::string uiButtonLabel(UiControlId control) {
     case UiControlId::accountCreate: return "CREATE COMMANDER";
     case UiControlId::mine: return "MINE / E";
     case UiControlId::dock: return "DOCK / F";
+    case UiControlId::flightDetails: return "DETAILS / H";
+    case UiControlId::flightStation: return "STATION / F1";
     case UiControlId::target: return "TARGET / TAB";
     case UiControlId::fire: return "FIRE / SPACE";
     case UiControlId::recover: return "RECOVER / R";
@@ -369,18 +373,27 @@ std::vector<UiControl> buildUiControls(const UiState& state) {
       addControl(controls, UiControlId::dismiss, 20, 442, 920, 34, 0, state.authenticated);
       break;
     case UiScreen::flight:
+      // Only the core renderer/UiInput consume these graphical controls.
+      // Legacy retains its separate console, geometry and event routing.
       if (state.authenticated) {
-        if (state.industryAvailable) {
-          addControl(controls, UiControlId::extractFerrous, 20, 575, 220, 23, 0, !state.docked && !state.destroyed && !state.commandPending);
-          addControl(controls, UiControlId::extractCopper, 250, 575, 220, 23, 0, !state.docked && !state.destroyed && !state.commandPending);
-          addControl(controls, UiControlId::extractSilicate, 480, 575, 220, 23, 0, !state.docked && !state.destroyed && !state.commandPending);
+        const bool flying = !state.docked && !state.destroyed && !state.commandPending;
+        addControl(controls, UiControlId::mine, 20, 530, 110, 26, 0, flying);
+        addControl(controls, UiControlId::dock, 140, 530, 110, 26, 0, flying);
+        addControl(controls, UiControlId::target, 260, 530, 110, 26, 0, !state.destroyed);
+        addControl(controls, UiControlId::fire, 380, 530, 110, 26, 0, flying);
+        addControl(controls, UiControlId::flightDetails, 500, 530, 150, 26, 0, true);
+        if (state.docked && !state.destroyed) {
+          addControl(controls, UiControlId::flightStation, 660, 530, 135, 26, 0, true);
+          addControl(controls, UiControlId::stationOutfitting, 805, 530, 135, 26, 0, true);
+          addControl(controls, UiControlId::stationLaunch, 800, 562, 140, 26, 0, active);
         }
-        addControl(controls, UiControlId::mine, 365, 346, 125, 26, 0, !state.docked && !state.destroyed && !state.commandPending);
-        addControl(controls, UiControlId::dock, 505, 346, 125, 26, 0, !state.docked && !state.destroyed && !state.commandPending);
-        addControl(controls, UiControlId::target, 645, 346, 125, 26, 0, !state.destroyed);
-        addControl(controls, UiControlId::fire, 785, 346, 145, 26, 0, !state.docked && !state.destroyed && !state.commandPending);
-        if (state.destroyed) addControl(controls, UiControlId::recover, 365, 544, 230, 30, 0, !state.commandPending);
-        if (state.docked) addControl(controls, UiControlId::stationLaunch, 365, 544, 230, 30, 0, active);
+        if (state.destroyed)
+          addControl(controls, UiControlId::recover, 800, 562, 140, 26, 0, !state.commandPending);
+        if (state.industryAvailable) {
+          addControl(controls, UiControlId::extractFerrous, 20, 562, 150, 26, 0, flying);
+          addControl(controls, UiControlId::extractCopper, 180, 562, 150, 26, 0, flying);
+          addControl(controls, UiControlId::extractSilicate, 340, 562, 150, 26, 0, flying);
+        }
       }
       break;
     case UiScreen::help:

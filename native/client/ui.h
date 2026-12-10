@@ -67,7 +67,8 @@ enum class UiControlId {
   inventoryNext, inventorySlotPrevious, inventorySlotNext,
   industryToggle, industryTab, industryRow, industryStart, industryClaim, industryCancel,
   industryBuyOriginal, industryBuyCopy, industryCopy, industryStore, industryWithdraw,
-  industryPrevious, industryNext, industryRefresh, extractFerrous, extractCopper, extractSilicate
+  industryPrevious, industryNext, industryRefresh, extractFerrous, extractCopper, extractSilicate,
+  flightDetails, flightStation
 };
 
 struct UiPoint {
@@ -169,6 +170,7 @@ struct UiState {
   std::string accountName, accountDisplay, passwordMask;
   bool consoleOpen = true;
   bool telemetryEnabled = true;
+  bool flightDetails = false; // Core-only, local presentation; never persisted or sent.
   std::string typed;
   std::string connectionStatus = "CONNECTING / TLS";
   std::string statusMessage;

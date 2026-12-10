@@ -1,6 +1,20 @@
 # HELION roadmap
 
-## Current checkpoint: G3 closure merged / compact core HUD local review · 2026-12-09 UTC
+## Current checkpoint: compact HUD merged / Driftjack art local review · 2026-12-10 UTC
+
+| Gate | Disposition / next boundary |
+| --- | --- |
+| Compact core HUD | PR #16 normally merged at `a5bece6`; main run 122 PASS 60 native/40 configured sanitizer checks/TGZ+DEB; client sanitizer gap acknowledged, unresolved. |
+| First Driftjack art | Owner-authorized local prototype on `visual/driftjack-art-prototype`; [execution](DRIFTJACK_ART_PROTOTYPE.md), fresh graphical/asset/compatibility checks and paired 305s measurements. Stop at local commit and visual review; no publication/deployment. |
+| Art admission | New generated sprite is proposed, not approved canon/production art. Archive rights remain unresolved; no archive bytes admitted. |
+| Next asset | Recommend Kepler station/docking study to complement the ship; resource icons remain an alternative. Neither integrated here. |
+| Operational TEST | Preserve accepted 0.2.5 TEST source `bd4e249`, installed clients, state, startup and recovery chains. |
+| G4 / Commander / Production | Deferred; no implementation or operational work. |
+
+Current [handoff](CURRENT_DEVELOPMENT_HANDOFF.md) controls the stop boundary.
+Previous checkpoints below retain their historical acceptance and authorization.
+
+## Historical checkpoint: G3 closure merged / compact core HUD local review · 2026-12-09 UTC
 
 | Gate | Disposition / next boundary |
 | --- | --- |

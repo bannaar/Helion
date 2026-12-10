@@ -3,6 +3,7 @@
 #include "client/math.h"
 #include "client/presentation.h"
 #include "client/text_renderer.h"
+#include "client/ship_sprite.h"
 
 #include <SDL2/SDL.h>
 #include <GL/gl.h>
@@ -110,6 +111,8 @@ struct CoreRenderStats {
   std::size_t dynamicVertices = 0;
   std::size_t glyphs = 0;
   std::size_t textures = 0;
+  int shipDrawCalls = 0;
+  std::size_t shipTextureBytes = 0;
   int atlasWidth = 0;
   int atlasHeight = 0;
   std::size_t atlasBytes = 0;
@@ -148,6 +151,7 @@ class CoreRenderer {
   GLint mvpLocation_ = -1;
   std::size_t staticVertexCount_ = 0;
   TextRenderer textRenderer_;
+  ShipSprite shipSprite_;
   bool initialized_ = false;
 };
 

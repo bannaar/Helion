@@ -1,6 +1,47 @@
 # HELION current development handoff
 
-## Current checkpoint: compact core HUD / local-only review · 2026-12-09 UTC
+## Current checkpoint: first in-game Driftjack art / local-only review · 2026-12-10 UTC
+
+Main `a5bece6b98cdd175f76e54cab03be939a644d02b` normally merged compact-HUD PR #16,
+with approved parent/head/tree verified and main run 122 PASS 60 native/40 configured
+sanitizer checks/TGZ+DEB. These are baseline results, not prototype CI.
+The active prototype branch is `visual/driftjack-art-prototype`.
+
+The owner authorized one local Driftjack graphics prototype and related checks/
+source/asset documentation, ending at a reviewed local commit. Read
+[execution and results](DRIFTJACK_ART_PROTOTYPE.md) and
+[asset provenance/authoring](../../art/prototypes/driftjack/README.md). One new
+text-only generated source is proposed art, not canon or production approval.
+Archive sheets were inspected privately but never copied/traced/supplied to
+generation/admitted into Git. Runtime is an optional 128px BMP V4; old core geometry
+is the missing/corrupt/oversized fallback. Other hulls and legacy keep their art.
+No server/shared gameplay, collision, targeting, protocol/save, equipment or
+monetary rule changed. The 37×37 visual quad preserves square pixels; this is not
+a change to collision geometry. Existing input drives cosmetic thrust only.
+
+Fresh evidence: eleven focused unit checks; five client/render regressions
+including 60 core fixtures; actual TLS/SDL route with normal NPC damage and thrust/
+turning; min/native captures; independent client/server builds; private staged
+asset lookup; six identical legacy and two identical missing-core-art image pairs.
+Paired 305s flights at 1366×768/core/IntelHD3000 passed; p95 17.40→17.39ms and peak
+sampled RSS 92.06→92.58MiB. The baseline had a 210.6ms gap; causation is unverified.
+Do not claim a robust speedup, a resolved legacy 118.5ms gap, GPU latency or client
+ASan/UBSan coverage. Prior local compiler failures remain inconclusive; no new
+compiler installation or client-sanitizer retry is part of this task.
+
+**Next stop:** owner visual review of the bounded local commit/diff and genuine
+before/after gallery. No push, PR, merge, deployment, installed-client or PROVING
+access/restart/state changes. Keep accepted 0.2.5 TEST source `bd4e249`, matching
+operational clients, credentials and rollback/forensic chains unchanged. Original
+private checkout and sealed evidence are untouched. All new worlds/identities are
+synthetic local TEST; credential-backed captures/export exclusions stay intact.
+G4 and other art integration require separate authorization; Commander/Production
+remain deferred. Recommend a bounded Kepler station study next, not implementation.
+Codex primary; Gemini priority fallback. Owner-held continuation retains exact
+binary/source/asset hashes, failed attempts, receipts and gallery; no private
+locators, runtime keys/verifiers/saves or archive art belong in tracked documents.
+
+## Historical checkpoint: compact core HUD / local-only review · 2026-12-09 UTC
 
 G3 closure PR #15 merged normally at `ec9506b8c5b9607d24719524adb7cc29f58334ba`
 from approved base `2f4da5c` and head `b2b95be`. Its tree equals the reviewed seven

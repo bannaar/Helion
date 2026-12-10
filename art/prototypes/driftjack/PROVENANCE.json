@@ -1,0 +1,55 @@
+{
+  "id": "driftjack-prototype-v1",
+  "status": "new generated local prototype for owner visual review; not production or canon approval",
+  "origin": "built-in image_gen, textual code-native HELION arrow/chevron brief; no archived or third-party image input",
+  "reference_review": "Existing starter reference sheet was inspected privately, not copied, cropped, traced, uploaded or admitted. Its unresolved rights remain unchanged.",
+  "rights_scope": "New project-generated prototype bytes only. No blanket claim of copyright exclusivity or archive/commercial clearance. Production admission remains a later owner decision.",
+  "source": {
+    "path": "art/prototypes/driftjack/driftjack-source.png",
+    "dimensions": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "sha256": "0f02cba720d20f29406f9b1841c7fffe99cf728d181e083739efa1d4be450f36",
+    "editable_status": "flat editable raster master plus exact generation prompt; no layered/vector/3D source claimed"
+  },
+  "runtime": {
+    "path": "native/assets/prototypes/driftjack-v1.bmp",
+    "dimensions": [
+      128,
+      128
+    ],
+    "format": "BMP V4, BGRA32, explicit alpha masks, sRGB",
+    "bytes": 65658,
+    "sha256": "176c60507268a803fc5701812cb485fead31ef3618bcec0ab2aaddb6911d9046",
+    "derivation": "LANCZOS128x128; runtime-only alpha >=248 made opaque and <=4 cleared, intermediate antialias coverage retained. Original generated master unchanged. Reproducible prepare_runtime.py; Pillow needed only for offline derivation.",
+    "pivot_uv": [
+      0.5,
+      0.6486486486486487
+    ],
+    "world_bounds": [
+      -18.5,
+      -13,
+      18.5,
+      24
+    ],
+    "world_scale": "uniform37x37 square pixels; original +24/-13 forward/aft and pivot retained; render-only width37 versus prior arrow32, collision/target/gameplay geometry unchanged",
+    "forward": "source top is local +Y; CCW yaw, then existing chase-camera rotation",
+    "aft_nozzle_uv": [
+      [
+        0.335,
+        0.955
+      ],
+      [
+        0.665,
+        0.955
+      ]
+    ],
+    "sampling": "linear; transparent edge; no mipmaps",
+    "gpu_rgba_bytes": 65536,
+    "authoring_pillow_version": "10.2.0"
+  },
+  "archive_material_in_git": false,
+  "production_art_approved": false
+}

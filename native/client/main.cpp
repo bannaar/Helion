@@ -470,7 +470,7 @@ int main(int argc,char** argv) {
       else if(arg=="--acceptance-run" && i+1<argc) { acceptanceRun=true; acceptanceDirectory=argv[++i]; }
       else if(arg=="--acceptance-phase" && i+1<argc) {
         acceptancePhase=argv[++i];
-        if(acceptancePhase!="journey" && acceptancePhase!="reconnect" && acceptancePhase!="soak" && acceptancePhase!="lifecycle" && acceptancePhase!="inventory-legacy" && acceptancePhase!="industry" && acceptancePhase!="industry-legacy" && acceptancePhase!="industry-original" && acceptancePhase!="industry-mining" && acceptancePhase!="hud")
+        if(acceptancePhase!="journey" && acceptancePhase!="reconnect" && acceptancePhase!="soak" && acceptancePhase!="lifecycle" && acceptancePhase!="inventory-legacy" && acceptancePhase!="industry" && acceptancePhase!="industry-legacy" && acceptancePhase!="industry-original" && acceptancePhase!="industry-mining" && acceptancePhase!="hud" && acceptancePhase!="art")
           throw std::runtime_error("unknown acceptance phase");
       }
       else if(arg=="--acceptance-seconds" && i+1<argc) {
@@ -630,6 +630,7 @@ int main(int argc,char** argv) {
       saved = rendered && saveFrame(renderPath, renderWidth, renderHeight);
       std::cout << "CORE-STATE state=" << renderState << " ui=" << helion::client::uiScreenName(snapshot.ui.screen) << '\n';
       std::cout << "CORE-PERF frames=3 frame-ms=" << stats.frameMilliseconds << " draw-calls=" << stats.drawCalls
+                << " ship-draw-calls=" << stats.shipDrawCalls << " ship-bytes=" << stats.shipTextureBytes
                 << " static-vertices=" << stats.staticVertices << " world-vertices=" << stats.worldVertices
                 << " hud-vertices=" << stats.hudVertices << " text-vertices=" << stats.textVertices
                 << " text-indices=" << stats.textIndices
@@ -730,6 +731,7 @@ int main(int argc,char** argv) {
   };
   helion::client::UiInput uiInput;
   helion::client::AcceptanceDriver acceptance(
+    acceptancePhase == "art" ? helion::client::AcceptanceDriver::Phase::art :
     acceptancePhase == "hud" ? helion::client::AcceptanceDriver::Phase::hud :
     acceptancePhase == "industry-mining" ? helion::client::AcceptanceDriver::Phase::industryMining :
     acceptancePhase == "industry-original" ? helion::client::AcceptanceDriver::Phase::industryOriginal :

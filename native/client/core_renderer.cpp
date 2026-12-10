@@ -7,6 +7,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <iostream>
 #include <sstream>
 
 namespace helion::client {
@@ -480,6 +481,20 @@ void main() {
     release();
     return false;
   }
+  std::vector<unsigned char> shipPixels;
+  std::string assetError;
+  char* base = SDL_GetBasePath();
+  const std::string directory = base ? base : "";
+  SDL_free(base);
+  bool loaded = false;
+  if (!directory.empty()) {
+    for (const auto& relative : {"assets/driftjack-v1.bmp", "../share/helion/prototypes/driftjack-v1.bmp"}) {
+      if (readShipSprite(directory + relative, shipPixels, assetError)) { loaded = true; break; }
+    }
+  }
+  if (loaded && !shipSprite_.initialize(functions_, shipPixels, error)) { release(); return false; }
+  std::cout << "SHIP ART status=" << (loaded ? "prototype" : "fallback")
+            << " rgba-bytes=" << (loaded ? kShipSpriteBytes : 0) << '\n';
   initialized_ = true;
   return true;
 }
@@ -523,7 +538,17 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
   if (snapshot.weaponFired && targetIt != snapshot.contacts.end())
     addLine(dynamic, static_cast<float>(snapshot.player.x), static_cast<float>(snapshot.player.y),
       static_cast<float>(targetIt->x), static_cast<float>(targetIt->y), 7.0f, {1.0f, 0.32f, 0.65f});
-  addShip(dynamic, snapshot.player.x, snapshot.player.y, snapshot.player.yaw,
+  const bool texturedShip = shipSprite_.ready() && snapshot.ui.activeHullId == "SIDEWINDER";
+  if (texturedShip && snapshot.thrusting) {
+    const float length = 8.0f + 3.0f * static_cast<float>(.5 + .5 * std::sin(snapshot.time * 25));
+    for (float nozzle : {-6.105f, 6.105f}) {
+      const auto a = worldPoint(snapshot.player.x, snapshot.player.y, snapshot.player.yaw, nozzle - 2, -11.3f);
+      const auto b = worldPoint(snapshot.player.x, snapshot.player.y, snapshot.player.yaw, nozzle + 2, -11.3f);
+      const auto tip = worldPoint(snapshot.player.x, snapshot.player.y, snapshot.player.yaw, nozzle, -11.3f - length);
+      addTriangle(dynamic, a[0], a[1], b[0], b[1], tip[0], tip[1], {.28f,.75f,1.0f});
+    }
+  }
+  if (!texturedShip) addShip(dynamic, snapshot.player.x, snapshot.player.y, snapshot.player.yaw,
     {0.30f, 0.86f, 0.95f}, snapshot.player.destroyed, 1.0f, snapshot.ui.activeHullId);
   if (dynamic.size() > kMaxCoreDynamicVertices) {
     dynamic.resize(kMaxCoreDynamicVertices - kMaxCoreDynamicVertices % 3);
@@ -598,6 +623,13 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
   if (!checkStage("dynamic-draw")) return false;
   functions_.glBindVertexArray(0);
 
+  if (texturedShip) {
+    shipSprite_.render(worldMvp, snapshot.player.x, snapshot.player.y, snapshot.player.yaw,
+      snapshot.incomingDamage, snapshot.player.destroyed);
+    if (!checkStage("ship-sprite")) return false;
+    functions_.glUseProgram(program_);
+  }
+
   const auto hudMvp = math::orthographic(0, uiWidth, uiHeight, 0, -1, 1);
   functions_.glUniformMatrix4fv(mvpLocation_, 1, GL_FALSE, hudMvp.value.data());
   functions_.glBindVertexArray(dynamicVertexArray_);
@@ -616,7 +648,9 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
                             checkErrors, &textStats, error)) return false;
   if (!checkStage("text")) return false;
   if (stats) {
-    stats->drawCalls = 3 + textStats.drawCalls;
+    stats->drawCalls = 3 + textStats.drawCalls + (texturedShip ? 1 : 0);
+    stats->shipDrawCalls = texturedShip ? 1 : 0;
+    stats->shipTextureBytes = shipSprite_.ready() ? kShipSpriteBytes : 0;
     stats->staticVertices = staticVertexCount_;
     stats->worldVertices = dynamic.size();
     stats->hudVertices = hud.size();
@@ -626,9 +660,9 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
     stats->textComponents = textStats.components;
     stats->textBytes = textStats.uploadedBytes;
     stats->textDrawCalls = textStats.drawCalls;
-    stats->dynamicVertices = dynamic.size() + hud.size();
+    stats->dynamicVertices = dynamic.size() + hud.size() + (texturedShip ? 6 : 0);
     stats->glyphs = textStats.glyphs;
-    stats->textures = textStats.textures;
+    stats->textures = textStats.textures + (texturedShip ? 1 : 0);
     stats->atlasWidth = textStats.atlasWidth;
     stats->atlasHeight = textStats.atlasHeight;
     stats->atlasBytes = textStats.atlasBytes;
@@ -642,6 +676,7 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
 }
 
 void CoreRenderer::release() {
+  shipSprite_.release();
   textRenderer_.release();
   if (functions_.glDeleteBuffers && staticVertexBuffer_) functions_.glDeleteBuffers(1, &staticVertexBuffer_);
   if (functions_.glDeleteBuffers && dynamicVertexBuffer_) functions_.glDeleteBuffers(1, &dynamicVertexBuffer_);

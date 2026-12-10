@@ -69,6 +69,7 @@ struct PresentationSnapshot {
   bool miningActive = false;
   bool weaponFired = false;
   bool incomingDamage = false;
+  bool thrusting = false; // Local visual cue only; no new input or simulation rule.
   bool authenticated = false;
   bool connected = false;
   double time = 0;

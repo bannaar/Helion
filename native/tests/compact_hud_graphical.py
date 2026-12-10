@@ -24,6 +24,7 @@ def main():
     parser.add_argument('--output')
     parser.add_argument('--seconds', type=float, default=5)
     parser.add_argument('--performance', action='store_true')
+    parser.add_argument('--phase', choices=('hud', 'art'), default='hud')
     args = parser.parse_args()
     if not 1 <= args.seconds <= 600:
         parser.error('HUD duration must be 1..600 seconds')
@@ -71,7 +72,7 @@ def main():
                                GALLIUM_HUD_VISIBLE='false', GALLIUM_HUD_DUMP_DIR=str(captures))
                 command = [args.client, 'localhost', str(port), '--ca', str(root / 'server.crt'),
                            '--renderer', 'core', '--acceptance-run', str(captures),
-                           '--acceptance-phase', 'hud', '--acceptance-seconds', str(args.seconds)]
+                           '--acceptance-phase', args.phase, '--acceptance-seconds', str(args.seconds)]
                 # The native driver flushes benchmark markers; no terminal credentials.
                 frames = captures / 'frametime_(ms)'
                 count = lambda: len(frames.read_text().splitlines()) if frames.exists() else 0
@@ -98,7 +99,7 @@ def main():
                 text = (captures / 'client.log').read_text()
                 if password in text:
                     raise AssertionError('Public fixture credential unexpectedly appeared in output')
-                if client.returncode != 0 or 'ACCEPTANCE PASS phase=hud' not in text:
+                if client.returncode != 0 or 'ACCEPTANCE PASS phase=' + args.phase not in text:
                     raise AssertionError('Native HUD route failed; inspect client.log')
                 if 'END' not in markers:
                     markers['END'] = {'monotonic': time.monotonic(), 'frame': count()}
@@ -107,6 +108,8 @@ def main():
                             'flight-native-normal', 'flight-native-target', 'flight-native-details',
                             'flight-min-normal', 'flight-min-details', 'flight-benchmark-start',
                             'flight-benchmark-end')
+                if args.phase == 'art':
+                    expected += ('art-damage-native', 'art-thrust-turn-native', 'art-thrust-min')
                 for name in expected:
                     image = captures / (name + '.bmp')
                     if not image.exists() or image.stat().st_size < 1024:
@@ -115,6 +118,7 @@ def main():
                 if elapsed < args.seconds:
                     raise AssertionError('Incomplete productive benchmark duration')
                 stats = {'status': 'PASS', 'duration_requested': args.seconds,
+                         'phase': args.phase, 'performance_claim': args.phase == 'hud' and args.seconds >= 300,
                          'elapsed_native': elapsed, 'markers': markers, 'memory_samples': samples,
                          'client_sha256': hashlib.sha256(Path(args.client).read_bytes()).hexdigest(),
                          'renderer': next(line for line in text.splitlines() if line.startswith('GRAPHICS requested=')),

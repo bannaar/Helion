@@ -43,6 +43,8 @@ PresentationSnapshot makePresentationSnapshot(const View& view) {
   snapshot.miningActive = view.time < view.beamUntil;
   snapshot.weaponFired = view.time < view.weaponUntil;
   snapshot.incomingDamage = view.time < view.damageUntil;
+  snapshot.thrusting = view.thrust && view.engine.flightInputAllowed() &&
+    !view.ship.docked && !view.ship.destroyed && view.ship.fuel > 0;
   snapshot.authenticated = view.authenticated;
   snapshot.connected = view.connected;
   snapshot.time = view.time;

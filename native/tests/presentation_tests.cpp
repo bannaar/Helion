@@ -69,6 +69,19 @@ int main() {
         bounded.recentMessages[0] == "UNINET / TEST EVENT" &&
         bounded.recentMessages[1] == "OK MINED ore=1",
         "snapshot copies cockpit metadata and recent messages");
-  std::cout << "presentation snapshot tests passed\n";
+  view.thrust = true;
+  check(!makePresentationSnapshot(view).thrusting, "unauthenticated input cannot show engine thrust");
+  view.ship.docked = false;
+  view.engine.beginConnection(); view.engine.tlsVerified(); view.engine.protocolReady();
+  view.engine.authenticationRequested(); view.engine.authenticationAccepted();
+  view.engine.observeFlight(view.ship);
+  check(makePresentationSnapshot(view).thrusting, "accepted flight input projects a visual engine cue");
+  view.ship.fuel = 0;
+  check(!makePresentationSnapshot(view).thrusting, "empty fuel cannot show powered engines");
+  view.ship.fuel = 100; view.ship.destroyed = true;
+  check(!makePresentationSnapshot(view).thrusting, "disabled ship has no engine plume");
+  view.ship.destroyed = false; view.ship.docked = true;
+  check(!makePresentationSnapshot(view).thrusting, "docked ship has no engine plume");
+  if (!failures) std::cout << "presentation snapshot tests passed\n";
   return failures == 0 ? 0 : 1;
 }

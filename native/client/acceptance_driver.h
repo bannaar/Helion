@@ -14,7 +14,7 @@ namespace helion::client {
 // server over the production TLS/protocol path.
 class AcceptanceDriver {
  public:
-  enum class Phase { journey, reconnect, soak, lifecycle, inventoryLegacy, industry, industryMining, industryLegacy, industryOriginal, hud };
+  enum class Phase { journey, reconnect, soak, lifecycle, inventoryLegacy, industry, industryMining, industryLegacy, industryOriginal, hud, art };
 
   AcceptanceDriver(Phase phase, std::string captureDirectory, double soakSeconds = 600.0);
   void tick(const View& view, int windowWidth, int windowHeight, double now);
@@ -47,6 +47,7 @@ class AcceptanceDriver {
   std::set<std::string> captured_;
   bool forward_ = false, left_ = false, right_ = false, brake_ = false;
   bool focusCycleExercised_ = false;
+  bool artDamageSeen_ = false, artTurnSeen_ = false;
   double nextFocusRequest_ = 0;
   int baselineCredits_ = -1;
   double soakSeconds_ = 600.0;

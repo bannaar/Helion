@@ -157,7 +157,7 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
     std::cout << "ACCEPTANCE INPUT focus-cycle=1" << std::endl;
   }
   if (stageStarted_ == 0) stageStarted_ = now;
-  if (now - stageStarted_ > (phase_ == Phase::industry && stage_ == 11 ? 780.0 : phase_ == Phase::hud ? soakSeconds_ + 60.0 : phase_ == Phase::soak ? kSoakStageTimeout : kStageTimeout)) {
+  if (now - stageStarted_ > (phase_ == Phase::industry && stage_ == 11 ? 780.0 : (phase_ == Phase::hud || phase_ == Phase::art) ? soakSeconds_ + 60.0 : phase_ == Phase::soak ? kSoakStageTimeout : kStageTimeout)) {
     fail("stage-timeout:x=" + std::to_string(static_cast<int>(view.ship.x)) +
          ":y=" + std::to_string(static_cast<int>(view.ship.y)) +
          ":speed=" + std::to_string(static_cast<int>(flight::speed(view.ship))) +
@@ -188,7 +188,7 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
   // advances permanently. The existing stage deadline still bounds this wait.
   if (now < nextAction_ || view.ui.commandPending) return;
 
-  if (phase_ == Phase::hud) {
+  if (phase_ == Phase::hud || phase_ == Phase::art) {
     // Presentation acceptance only: ordinary SDL controls, loopback TLS and a
     // fresh invited synthetic commander. No grants or authoritative fixtures.
     if (view.ship.destroyed) { fail("hud-ship-disabled"); return; }
@@ -268,10 +268,25 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
         if (!resize(true)) { fail("hud-fullscreen-failed"); return; }
         advance(17, now); nextAction_ = now + .5; return;
       case 17: case 18: case 19: {
+        if (phase_ == Phase::art && !artDamageSeen_) {
+          // Ordinary NPC approach/fire, only in this disposable short route.
+          // No damage fixture, save edit or change to the benchmark route.
+          setFlightKeys(false, false, false, true);
+          if (now - stageStarted_ > 25) { fail("art-no-natural-damage"); return; }
+          if (view.time >= view.damageUntil || view.ship.hull >= view.ship.maxHull) return;
+          if (!screenCapture("art-damage-native")) return;
+          artDamageSeen_ = true;
+          std::cout << "ART DAMAGE actual-npc=1 hull=" << view.ship.hull << std::endl;
+        }
         const double x[] = {-150, -600, -750};
         const double y[] = {-40, -160, -600};
         const int leg = stage_ - 17;
         navigate(view, x[leg], y[leg]);
+        if (phase_ == Phase::art && !artTurnSeen_ && view.thrust && std::abs(view.ship.yaw) > .4) {
+          if (!screenCapture("art-thrust-turn-native")) return;
+          artTurnSeen_ = true;
+          std::cout << "ART TURN yaw=" << view.ship.yaw << " thrust=1" << std::endl;
+        }
         if (std::hypot(view.ship.x - x[leg], view.ship.y - y[leg]) < 65) {
           advance(stage_ + 1, now);
           if (stage_ == 20) { soakStarted_ = now + 15; industryVein_ = 0; }
@@ -302,11 +317,22 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
         }
         if (now - soakStarted_ < soakSeconds_) return;
         if (!screenCapture("flight-benchmark-end")) return;
+        std::cout << "HUD BENCHMARK END elapsed=" << now - soakStarted_ << std::endl;
+        if (phase_ == Phase::art) {
+          if (!artDamageSeen_ || !artTurnSeen_) { fail("art-missing-flight-feedback"); return; }
+          if (!resize(false)) { fail("art-minimum-resize-failed"); return; }
+          advance(21, now); nextAction_ = now + .5; return;
+        }
         setFlightKeys(false, false, false, true);
         done_ = true;
-        std::cout << "HUD BENCHMARK END elapsed=" << now - soakStarted_ << std::endl;
         std::cout << "ACCEPTANCE PASS phase=hud" << std::endl; return;
       }
+      case 21:
+        navigate(view, -780, -620);
+        if (!view.thrust || !screenCapture("art-thrust-min")) return;
+        setFlightKeys(false, false, false, true);
+        done_ = true;
+        std::cout << "ACCEPTANCE PASS phase=art" << std::endl; return;
     }
     return;
   }

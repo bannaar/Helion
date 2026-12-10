@@ -37,6 +37,10 @@ if(HELION_BUILD_CLIENT)
   add_executable(helion_client client/main.cpp client/ui_input.cpp client/acceptance_driver.cpp client/render.cpp client/graphics_runtime.cpp client/core_renderer.cpp client/text_renderer.cpp client/ship_sprite.cpp)
   configure_file(assets/prototypes/driftjack-v1.bmp ${CMAKE_CURRENT_BINARY_DIR}/assets/driftjack-v1.bmp COPYONLY)
   install(FILES assets/prototypes/driftjack-v1.bmp DESTINATION share/helion/prototypes)
+  foreach(scene_asset kepler asteroid-a asteroid-b asteroid-c)
+    configure_file(assets/prototypes/${scene_asset}-v1.bmp ${CMAKE_CURRENT_BINARY_DIR}/assets/${scene_asset}-v1.bmp COPYONLY)
+    install(FILES assets/prototypes/${scene_asset}-v1.bmp DESTINATION share/helion/prototypes)
+  endforeach()
   target_compile_options(helion_client PRIVATE -Wall -Wextra -Wpedantic)
   target_link_libraries(helion_client PRIVATE helion_protocol helion_graphics helion_tls SDL2::SDL2 OpenGL::GL)
   install(TARGETS helion_client RUNTIME DESTINATION bin)
@@ -93,10 +97,15 @@ if(HELION_BUILD_TESTS)
     add_executable(helion_core_renderer_tests tests/core_renderer_tests.cpp client/core_renderer.cpp client/text_renderer.cpp client/ship_sprite.cpp)
     add_executable(helion_ship_sprite_tests tests/ship_sprite_tests.cpp client/ship_sprite.cpp)
     target_link_libraries(helion_ship_sprite_tests PRIVATE helion_graphics SDL2::SDL2 OpenGL::GL)
-    add_test(NAME helion_ship_sprite_tests COMMAND helion_ship_sprite_tests ${CMAKE_CURRENT_SOURCE_DIR}/assets/prototypes/driftjack-v1.bmp)
+    add_test(NAME helion_ship_sprite_tests COMMAND helion_ship_sprite_tests ${CMAKE_CURRENT_SOURCE_DIR}/assets/prototypes/driftjack-v1.bmp
+      ${CMAKE_CURRENT_SOURCE_DIR}/assets/prototypes/kepler-v1.bmp
+      ${CMAKE_CURRENT_SOURCE_DIR}/assets/prototypes/asteroid-a-v1.bmp
+      ${CMAKE_CURRENT_SOURCE_DIR}/assets/prototypes/asteroid-b-v1.bmp
+      ${CMAKE_CURRENT_SOURCE_DIR}/assets/prototypes/asteroid-c-v1.bmp)
     target_link_libraries(helion_core_renderer_tests PRIVATE helion_graphics helion_protocol SDL2::SDL2 OpenGL::GL)
     target_compile_options(helion_core_renderer_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME helion_core_renderer_tests COMMAND helion_core_renderer_tests)
+    set_tests_properties(helion_core_renderer_tests PROPERTIES RESOURCE_LOCK helion_graphics_display)
     add_executable(helion_presentation_tests tests/presentation_tests.cpp)
     target_link_libraries(helion_presentation_tests PRIVATE helion_graphics helion_protocol)
     target_compile_options(helion_presentation_tests PRIVATE -Wall -Wextra -Wpedantic)
@@ -282,6 +291,9 @@ if(HELION_BUILD_TESTS AND HELION_BUILD_CLIENT)
   set_tests_properties(helion_core_render_states PROPERTIES TIMEOUT 120 RESOURCE_LOCK helion_graphics_display)
   add_test(NAME helion_ship_sprite_fallback COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/ship_sprite_fallback.py --client $<TARGET_FILE:helion_client>)
+  add_test(NAME helion_scene_sprite_regression COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/scene_sprite_regression.py --client $<TARGET_FILE:helion_client>)
+  set_tests_properties(helion_scene_sprite_regression PROPERTIES TIMEOUT 120 RESOURCE_LOCK helion_graphics_display)
   set_tests_properties(helion_ship_sprite_fallback PROPERTIES TIMEOUT 60 RESOURCE_LOCK helion_graphics_display)
   add_test(NAME helion_renderer_fallback COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/renderer_fallback.py --client $<TARGET_FILE:helion_client>)

@@ -93,6 +93,43 @@ int main() {
   check(flightWarning(snapshot).find("LOW HULL") == 0, "low hull warning is not colour-only");
   snapshot.player.hull = 100; snapshot.player.fuel = 15;
   check(flightWarning(snapshot).find("LOW FUEL") == 0, "low fuel warning remains visible");
+  snapshot.player.fuel = 100; snapshot.player.docked = false;
+  snapshot.connected = snapshot.authenticated = true;
+  snapshot.ui.statusMessage = "ERR station-out-of-range";
+  check(flightWarning(snapshot) == "ACTION FAILED / station out of range" &&
+        flightStatusText(snapshot).find("station out of range") != std::string::npos,
+        "rejected docking is readable in collapsed flight warning and status");
+  snapshot.incomingDamage = true;
+  check(flightWarning(snapshot) == "INCOMING DAMAGE", "critical damage retains priority over action errors");
+  snapshot.incomingDamage = false; snapshot.player.destroyed = true;
+  check(flightStatusText(snapshot).find("SHIP DISABLED") == 0, "disabled recovery retains status priority");
+  snapshot.player.destroyed = false; snapshot.miningActive = true;
+  check(flightStatusText(snapshot).find("MINING BEAM ACTIVE") == 0, "mining retains status priority");
+  snapshot.miningActive = false; snapshot.weaponFired = true;
+  check(flightStatusText(snapshot).find("PULSE LASER FIRED") == 0, "confirmed fire retains status priority");
+  snapshot.weaponFired = false;
+  snapshot.ui.statusMessage = "ERR inventory-rejected reason=" + std::string(180, 'X');
+  check(flightWarning(snapshot).size() <= 38 && flightWarning(snapshot).find("H DETAILS") != std::string::npos &&
+        measureText(flightWarning(snapshot), 1.2f) <= 276 && flightStatusText(snapshot).size() <= 75,
+        "long action errors fit existing warning/status panels and name the full-details shortcut");
+  snapshot.ui.flightDetails = true;
+  const auto errorDetails = buildCockpitText(snapshot, 960, 600);
+  std::size_t resultGlyphs = 0;
+  for (std::size_t n = 0; n < errorDetails.vertices.size(); n += 6)
+    if (errorDetails.vertices[n].x >= 368 && errorDetails.vertices[n].y >= 365 && errorDetails.vertices[n].y < 410)
+      ++resultGlyphs;
+  const auto fullResult = "RESULT / " + uiActivityMessage(snapshot.ui.statusMessage);
+  check(resultGlyphs == static_cast<std::size_t>(std::count_if(fullResult.begin(), fullResult.end(), [](char c) { return c != ' '; })),
+        "H details retains the complete long action result promised by the collapsed caption");
+  snapshot.ui.flightDetails = false;
+  snapshot.ui.statusMessage.clear();
+  for (bool docked : {false, true}) for (bool grid : {false, true}) for (double cooldown : {0.0, 1.0}) {
+    snapshot.player.docked = docked; snapshot.ui.showGrid = grid; snapshot.player.weaponCooldown = cooldown;
+    check(measureText(flightSystemsText(snapshot), 1.1f) <= 276,
+          "all grid and laser captions fit inside the existing opaque top panel");
+  }
+  snapshot.player.docked = false; snapshot.player.weaponCooldown = 0;
+  snapshot.incomingDamage = true;
   snapshot.ui.flightDetails = true;
   check(coreFlightPanels(snapshot).size() == 5,
         "expanded secondary information has an explicit separate panel");
@@ -105,6 +142,34 @@ int main() {
       check(std::isfinite(v.x) && std::isfinite(v.y) && v.x >= 0 && v.y >= 0 &&
             v.x <= size.first && v.y <= size.second,
             "text geometry is not clipped at supported window sizes");
+  }
+  check(measureText(uiButtonLabel(UiControlId::dismiss), 1.35f) <= 150 - 16,
+        "small station back control displays its complete label with unchanged hitbox");
+  check(measureText(uiButtonLabel(UiControlId::industryToggle), 1.35f) <= 780 - (615 + 8),
+        "industry toggle text stops before the existing small back control");
+  snapshot.ui.screen = UiScreen::station;
+  snapshot.ui.statusMessage.clear();
+  const auto emptyFooter = buildCockpitText(snapshot, 960, 600);
+  snapshot.ui.statusMessage = std::string(110, 'A') + " " + std::string(109, 'Z');
+  const auto fullFooter = buildCockpitText(snapshot, 960, 600);
+  check(fullFooter.glyphs - emptyFooter.glyphs == 219,
+        "a maximum bounded station result retains every non-space glyph across two footer lines");
+  snapshot.ui.statusMessage = "ERR " + std::string(83, 'A') + " " + std::string(132, 'Z');
+  const auto longErrorFooter = buildCockpitText(snapshot, 960, 600);
+  const auto expectedError = uiActivityMessage(snapshot.ui.statusMessage);
+  check(longErrorFooter.glyphs - emptyFooter.glyphs == static_cast<std::size_t>(
+        std::count_if(expectedError.begin(), expectedError.end(), [](char c) { return c != ' '; })),
+        "expanded error caption cannot lose its long final token to early word wrap");
+  for (const auto screen : {UiScreen::station, UiScreen::market, UiScreen::outfitting, UiScreen::shipyard,
+                            UiScreen::profile, UiScreen::galnet, UiScreen::graphics, UiScreen::error}) {
+    snapshot.ui.screen = screen;
+    for (const auto& size : {std::pair<int,int>{960,600}, {1366,768}}) {
+      const auto text = buildCockpitText(snapshot, size.first, size.second);
+      for (const auto& v : text.vertices)
+        check(std::isfinite(v.x) && std::isfinite(v.y) && v.x >= 0 && v.y >= 0 &&
+              v.x <= size.first && v.y <= size.second,
+              "service captions and wrapped result stay within supported viewport bounds");
+    }
   }
   if (!failures) std::cout << "text and cockpit layout tests passed\n";
   return failures == 0 ? 0 : 1;

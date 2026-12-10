@@ -67,7 +67,7 @@ int main() {
   check(bounded.commanderName == "TEST PILOT" && bounded.missionSummary == "ACTIVE / FIRST ORE" &&
         bounded.reputation.at("authority.kepler") == 25 && bounded.recentMessages.size() == 2 &&
         bounded.recentMessages[0] == "UNINET / TEST EVENT" &&
-        bounded.recentMessages[1] == "OK MINED ore=1",
+        bounded.recentMessages[1] == "MINED ore 1",
         "snapshot copies cockpit metadata and recent messages");
   view.thrust = true;
   check(!makePresentationSnapshot(view).thrusting, "unauthenticated input cannot show engine thrust");

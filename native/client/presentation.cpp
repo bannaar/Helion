@@ -8,17 +8,6 @@
 
 namespace helion::client {
 namespace {
-bool playerFacingMessage(std::string_view line) {
-  constexpr std::string_view routinePrefixes[] = {
-    "CONTACT ", "CONTACTS ", "PROFILE ", "CAREER ", "LOADOUT ", "ACTIVE SHIP ",
-    "SHIPDEF ", "OWNEDSHIP ", "SHIPYARD ", "FLIGHT ", "FUEL ", "STATE ", "GALNET id="
-  };
-  if (line == "GALNET END" || line == "WELCOME Helion/2") return false;
-  for (const auto prefix : routinePrefixes)
-    if (line.rfind(prefix, 0) == 0) return false;
-  return !line.empty();
-}
-
 PresentationColor colorFor(PresentationClass classification) {
   switch (classification) {
     case PresentationClass::station: return {0.95f, 0.65f, 0.25f};
@@ -74,8 +63,10 @@ PresentationSnapshot makePresentationSnapshot(const View& view) {
       contact.hull, contact.maxHull, contact.docked, contact.hostile, contact.id == view.targetId});
   }
   snapshot.recentMessages.reserve(12);
-  for (auto line = view.log.rbegin(); line != view.log.rend() && snapshot.recentMessages.size() < 12; ++line)
-    if (playerFacingMessage(*line)) snapshot.recentMessages.push_back(*line);
+  for (auto line = view.log.rbegin(); line != view.log.rend() && snapshot.recentMessages.size() < 12; ++line) {
+    const auto message = uiActivityMessage(*line);
+    if (!message.empty()) snapshot.recentMessages.push_back(message);
+  }
   std::reverse(snapshot.recentMessages.begin(), snapshot.recentMessages.end());
   return snapshot;
 }

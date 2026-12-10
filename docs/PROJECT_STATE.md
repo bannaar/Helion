@@ -1,6 +1,22 @@
 # Helion project state
 
-## Current checkpoint: Driftjack art prototype / local visual review · 2026-12-10 UTC
+## Current checkpoint: Kepler scene and interface presentation · 2026-12-10 UTC
+
+Local `visual/kepler-scene-interface` continues unpublished Driftjack prototype
+`d26cd19`, with one proposed Kepler station, three complementary asteroid sprites,
+static stars/default-off optional grid, readable UI labels and an outfitting
+preview. The Driftjack remains unchanged proposed art. No server/shared gameplay,
+wire/save/ID, collision/docking/targeting, recipe or economic changes.
+
+[Execution and limits](development/KEPLER_SCENE_PRESENTATION.md) distinguish actual
+gameplay, offline fixtures, art previews and paired five-minute measurements.
+Independent client/server validation uses disposable synthetic state. Full client
+sanitizer coverage remains inconclusive. Local review only; no push, deployment,
+operational client/PROVING access or accepted-release change. Preserve 0.2.5 TEST
+source `bd4e249` and all credentials/state/recovery chains. G4, Commander and
+Production remain deferred. See the [current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md).
+
+## Historical checkpoint: Driftjack art prototype / local visual review · 2026-12-10 UTC
 
 Compact-HUD PR #16 is merged at `a5bece6b98cdd175f76e54cab03be939a644d02b`;
 main run 122 passed 60 native/40 configured sanitizer checks and TGZ/DEB packaging.

@@ -194,11 +194,11 @@ void render(int width, int height, const View& v) {
   text(400,62,"KEPLER "+std::string(kepler == v.reputation.end() ? "NEUTRAL" : helion::organizations::standingLabel(kepler->second))+
        " / ORION "+std::string(orion == v.reputation.end() ? "NEUTRAL" : helion::organizations::standingLabel(orion->second))+
        " / RED WAKE "+std::string(redWake == v.reputation.end() ? "NEUTRAL" : helion::organizations::standingLabel(redWake->second)), muted, 1.1f);
-  text(758,18,std::to_string(v.credits)+" CR",amber,2);
+  text(758,18,std::to_string(v.credits)+" GSC",amber,2);
   text(758,46,std::to_string(v.experience)+" XP",muted,1.5f);
   rect(20,92,254,107,panel); text(34,106,"FLIGHT CONTRACT",teal,1.5f);
   text(34,132,v.ship.docked ? "01 / LAUNCH FROM KEPLER" : v.ship.cargo==0 ? "02 / EXTRACT ORE" : "03 / RETURN AND SELL",white,1.5f);
-  text(34,155,"ORE VALUE / 60 CR PER UNIT",muted,1.5f);
+  text(34,155,"ORE VALUE / 60 GSC PER UNIT",muted,1.5f);
   const int displayedFuel=std::max(0,static_cast<int>(std::ceil(v.ship.fuel)));
   const int displayedMaxFuel=std::max(1,static_cast<int>(std::ceil(v.ship.maxFuel)));
   text(34,178,"FUEL / "+std::to_string(displayedFuel)+" OF "+std::to_string(displayedMaxFuel),

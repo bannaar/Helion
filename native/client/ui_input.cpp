@@ -155,6 +155,7 @@ std::string UiInput::handle(View& view, const SDL_Event& event, int width, int h
     return {};
   }
   if (!view.engine.authenticated()) return {};
+  if (ui.screen == UiScreen::flight && key == SDLK_b) { ui.showGrid = !ui.showGrid; return {}; }
   if (ui.screen == UiScreen::flight &&
       (key == SDLK_h || (key == SDLK_ESCAPE && ui.flightDetails)))
     return invoke(UiControlId::flightDetails);

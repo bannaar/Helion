@@ -28,6 +28,8 @@ HudLayout hudLayout(int width, int height);
 // text/geometry validation; legacy does not use this presentation layout.
 std::vector<UiRect> coreFlightPanels(const PresentationSnapshot& snapshot);
 std::string flightWarning(const PresentationSnapshot& snapshot);
+std::string flightStatusText(const PresentationSnapshot& snapshot);
+std::string flightSystemsText(const PresentationSnapshot& snapshot);
 std::string standingText(const PresentationSnapshot& snapshot, std::string_view id);
 std::string targetText(const PresentationSnapshot& snapshot);
 CockpitTextBatch buildCockpitText(const PresentationSnapshot& snapshot, int width, int height);

@@ -12,7 +12,7 @@
 
 int main(int argc, char** argv) {
   using namespace helion::client;
-  if (argc != 2) return 1;
+  if (argc != 6) return 1;
   int failures=0;
   const auto check=[&](bool ok,const char* message){if(!ok){++failures;std::cerr<<message<<'\n';}};
   std::vector<unsigned char> pixels;std::string error;
@@ -44,6 +44,32 @@ int main(int argc, char** argv) {
   }else check(false,"fixture BMP exact byte size");
   std::filesystem::remove_all(root);
   check(!readShipSprite((path/"absent").string(),pixels,error),"missing asset is nonfatal");
+
+  for (int asset = 2; asset < argc; ++asset) {
+    const int side = asset == 2 ? 256 : 128;
+    check(readSceneSprite(argv[asset],side,pixels,error),"actual scene BMP decodes");
+    check(pixels.size() == static_cast<std::size_t>(side * side * 4),"scene texture storage is bounded");
+    std::size_t solid = 0, exterior = 0, edge = 0;
+    for (std::size_t i=0;i<pixels.size();i+=4) {
+      check(pixels[i] <= pixels[i+3] && pixels[i+1] <= pixels[i+3] && pixels[i+2] <= pixels[i+3],
+        "scene pixels remain premultiplied for linear filtering");
+      solid += pixels[i+3] == 255; exterior += pixels[i+3] == 0;
+      edge += pixels[i+3] > 0 && pixels[i+3] < 255;
+    }
+    check(solid > 1000 && exterior > 1000 && edge > 0,"each scene sprite has body, transparent margin and antialiased edges");
+    for (int x=0;x<side;++x) for (int y : {0,side-1})
+      check(pixels[(y * side + x) * 4 + 3] == 0,"source top/bottom edges have transparent gutters");
+    check(!readSceneSprite(argv[asset],side == 128 ? 256 : 128,pixels,error),"scene dimension mismatch fails closed");
+    check(!readSceneSprite(argv[asset],4096,pixels,error),"unapproved large dimensions fail before decoding");
+  }
+  const auto station = sceneSpriteQuad(0,0,64);
+  check(station[0].x == -64 && station[0].y == 64 && station[2].x == 64 && station[2].y == -64,
+    "station docking collar stays centred on the authoritative interaction point");
+  for (double angle : {0.0,1.2,3.14}) {
+    const auto rock = sceneSpriteQuad(50,70,30,angle);
+    check(std::abs(std::hypot(rock[0].x-50,rock[0].y-70)-std::sqrt(1800.0)) < .0001,
+      "uniform sprite rotation preserves radius and anchor");
+  }
 
   const auto quad=shipSpriteQuad(50,70,0,false,false);
   check(quad[0].x==31.5f&&quad[0].y==94&&quad[0].u==0&&quad[0].v==0,"image top left is local forward/port");

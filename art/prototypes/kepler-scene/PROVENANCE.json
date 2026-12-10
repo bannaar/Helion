@@ -1,0 +1,121 @@
+{
+  "generator": "built-in image_gen",
+  "generated_date_utc": "2026-12-10",
+  "source_format": "unmodified flat RGBA raster master; no layered source claimed",
+  "derivative": "deterministic Lanczos resize; alpha248..255=>255,0..4=>0; BMP V4 explicit masks; runtime premultiplication before linear filtering",
+  "rights_status": "new text-only generated prototype; no blanket commercial clearance or exclusivity claim; production admission remains owner decision",
+  "assets": [
+    {
+      "name": "kepler",
+      "status": "proposed local prototype; owner visual review pending; not canon or production approval",
+      "origin": "built-in image_gen; text-only generation; no reference images or archive input",
+      "prompt": "art/prototypes/kepler-scene/kepler-PROMPT.txt",
+      "source": "art/prototypes/kepler-scene/kepler-source.png",
+      "runtime": "native/assets/prototypes/kepler-v1.bmp",
+      "source_sha256": "00cff7cafe0d199e19eba84e6db426413393057e28f87060947984aab558468c",
+      "runtime_sha256": "2ca8aadda08b2453d5d1d36579c7ee3880dbebe06bd096457e3a40a1ce80c7df",
+      "source_bytes": 2238496,
+      "runtime_bytes": 262266,
+      "source_dimensions": [
+        1254,
+        1254
+      ],
+      "source_mode": "RGBA",
+      "runtime_dimensions": [
+        256,
+        256
+      ],
+      "runtime_mode": "RGBA",
+      "nominal_texture_bytes": 262144,
+      "anchor_uv": [
+        0.5,
+        0.5
+      ],
+      "world_quad_side": 128
+    },
+    {
+      "name": "asteroid-a",
+      "status": "proposed local prototype; owner visual review pending; not canon or production approval",
+      "origin": "built-in image_gen; text-only generation; no reference images or archive input",
+      "prompt": "art/prototypes/kepler-scene/asteroid-a-PROMPT.txt",
+      "source": "art/prototypes/kepler-scene/asteroid-a-source.png",
+      "runtime": "native/assets/prototypes/asteroid-a-v1.bmp",
+      "source_sha256": "ae29c385d13c0fe2dfb5c3f50551e030d9bcc0eb9d7e1fa1d98a30a607eefceb",
+      "runtime_sha256": "bf35483bd83b7bd01c65ec777577ad616cb080b2081e334e31a5eabcf6502903",
+      "source_bytes": 2017331,
+      "runtime_bytes": 65658,
+      "source_dimensions": [
+        1254,
+        1254
+      ],
+      "source_mode": "RGBA",
+      "runtime_dimensions": [
+        128,
+        128
+      ],
+      "runtime_mode": "RGBA",
+      "nominal_texture_bytes": 65536,
+      "anchor_uv": [
+        0.5,
+        0.5
+      ],
+      "world_quad_side": "2 * existing asteroid radius; unchanged geometry"
+    },
+    {
+      "name": "asteroid-b",
+      "status": "proposed local prototype; owner visual review pending; not canon or production approval",
+      "origin": "built-in image_gen; text-only generation; no reference images or archive input",
+      "prompt": "art/prototypes/kepler-scene/asteroid-b-PROMPT.txt",
+      "source": "art/prototypes/kepler-scene/asteroid-b-source.png",
+      "runtime": "native/assets/prototypes/asteroid-b-v1.bmp",
+      "source_sha256": "8e7d04b29a84d9bab97676d0ed11e327ad1283615c5ebe7b1438e556ebebe1bd",
+      "runtime_sha256": "b86119e55e726974373bee0c90771029bcf99da4cbfcb5ed9da140820b96f507",
+      "source_bytes": 1907828,
+      "runtime_bytes": 65658,
+      "source_dimensions": [
+        1254,
+        1254
+      ],
+      "source_mode": "RGBA",
+      "runtime_dimensions": [
+        128,
+        128
+      ],
+      "runtime_mode": "RGBA",
+      "nominal_texture_bytes": 65536,
+      "anchor_uv": [
+        0.5,
+        0.5
+      ],
+      "world_quad_side": "2 * existing asteroid radius; unchanged geometry"
+    },
+    {
+      "name": "asteroid-c",
+      "status": "proposed local prototype; owner visual review pending; not canon or production approval",
+      "origin": "built-in image_gen; text-only generation; no reference images or archive input",
+      "prompt": "art/prototypes/kepler-scene/asteroid-c-PROMPT.txt",
+      "source": "art/prototypes/kepler-scene/asteroid-c-source.png",
+      "runtime": "native/assets/prototypes/asteroid-c-v1.bmp",
+      "source_sha256": "b0565835e0e3056cba242a05558fe72cc60ed980e36617dc8efec27ed9c2c54e",
+      "runtime_sha256": "dbbac98ce961b9625a0f353fa0089e32e456728ee4a38fa92a0afbd02fd798bc",
+      "source_bytes": 2053146,
+      "runtime_bytes": 65658,
+      "source_dimensions": [
+        1254,
+        1254
+      ],
+      "source_mode": "RGBA",
+      "runtime_dimensions": [
+        128,
+        128
+      ],
+      "runtime_mode": "RGBA",
+      "nominal_texture_bytes": 65536,
+      "anchor_uv": [
+        0.5,
+        0.5
+      ],
+      "world_quad_side": "2 * existing asteroid radius; unchanged geometry"
+    }
+  ]
+}

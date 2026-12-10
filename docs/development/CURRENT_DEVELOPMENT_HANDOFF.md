@@ -1,6 +1,50 @@
 # HELION current development handoff
 
-## Current checkpoint: first in-game Driftjack art / local-only review · 2026-12-10 UTC
+## Current checkpoint: Kepler scene/interface local visual review · 2026-12-10 UTC
+
+Active continuation branch: `visual/kepler-scene-interface`. Sole starting point:
+unpublished Driftjack prototype `d26cd19883259db9c7902e9587d88b0c56d349b1`, preserved
+on `visual/driftjack-art-prototype`. Verified remote main remains `a5bece6` at
+preflight. This milestone includes that unpublished dependency; no standalone
+publication against main is implied.
+
+Read [scene execution/results/limits](KEPLER_SCENE_PRESENTATION.md) and
+[new asset provenance](../../art/prototypes/kepler-scene/README.md). One original
+station and three asteroid masters came from separate text-only image generation;
+no reference/archive image was supplied. The retained Driftjack and new art are
+proposed prototypes, not canon/production admission. Existing bounded sprite
+loading/fallback/cleanup is reused. B toggles grid in core flight, default off.
+GSC/industry/module/slot/connection/activity labels are clearer; raw technical
+IDs/diagnostics remain secondary. Outfitting has a larger unchanged ship preview.
+No server/shared, wire/save/ID, geometry or industrial/economic change.
+
+Final checks: 31/31 client regressions and 29 genuine before/after pairs PASS;
+legacy text/binary SDL/TLS TEST transactions, six intentionally GSC-only legacy
+fixture differences, private staged lookup and asset reproduction PASS. Independent
+TEST server build PASS; its general suite 35/40 has five documented channel
+assumptions, while STABLE server-only sanitizers 40 unique checks PASS across
+retained segments. See the execution record for interrupted attempts and limits.
+Fresh matching 305.041/305.037-second flights give p50 both 16.71ms, p95
+18.77/17.01ms, p99 20.34/17.94ms and sampled peak RSS 97.69/93.39MiB. Candidate
+texture storage is 530KiB nominal. Baseline completed before reconnection and only
+the unfinished candidate ran afterward; source/binary hashes were unchanged.
+Background process conditions may differ: no causal speedup/memory-reduction claim.
+Validation records separate genuine min/native SDL/TLS gameplay from offline
+fixtures and art previews. Paired 305-second flights are one comparison, not proof
+of speedup. Client ASan/UBSan remains inconclusive; server-only checks do not
+establish SDL client sanitizer coverage. Owner-held continuation contains exact
+binary/source/diff/gallery/test/timing receipts and retained failed attempts.
+Private locators/runtime keys/verifiers/saves do not belong in Git or exports.
+
+**Stop for owner visual review after validated local commits.** No push/PR/merge,
+deployment, installed-client/PROVING change, compiler/system upgrade, G4, Commander
+or Production. Preserve accepted operational 0.2.5 TEST source `bd4e249`, original
+private checkout, credentials/state/startup and every rollback/forensic chain.
+Credential-backed screenshots remain disabled; all fresh worlds/accounts are
+synthetic and local. Codex primary, Gemini priority fallback; no provider-specific
+handoff or competing authority is introduced.
+
+## Historical checkpoint: first in-game Driftjack art / local-only review · 2026-12-10 UTC
 
 Main `a5bece6b98cdd175f76e54cab03be939a644d02b` normally merged compact-HUD PR #16,
 with approved parent/head/tree verified and main run 122 PASS 60 native/40 configured

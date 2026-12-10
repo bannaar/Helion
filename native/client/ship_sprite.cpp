@@ -9,22 +9,27 @@
 
 namespace helion::client {
 bool readShipSprite(const std::string& path, std::vector<unsigned char>& pixels, std::string& error) {
+  return readSceneSprite(path, kShipSpriteSide, pixels, error);
+}
+bool readSceneSprite(const std::string& path, int side, std::vector<unsigned char>& pixels, std::string& error) {
   pixels.clear();
+  if (side != 128 && side != 256) { error = "unsupported prototype dimensions"; return false; }
+  const std::size_t pixelBytes = side * side * 4;
   // Fixed-size read and checked dimensions precede SDL decoding. Oversized,
   // truncated, compressed or differently shaped files cannot allocate an image.
-  constexpr std::size_t size = 122 + kShipSpriteBytes;
-  std::array<unsigned char, size + 1> bytes{};
+  const std::size_t size = 122 + pixelBytes;
+  std::array<unsigned char, 122 + 256 * 256 * 4 + 1> bytes{};
   std::ifstream file(path, std::ios::binary);
   if (!file) { error = "prototype asset unavailable"; return false; }
-  file.read(reinterpret_cast<char*>(bytes.data()), bytes.size());
+  file.read(reinterpret_cast<char*>(bytes.data()), size + 1);
   const auto u32 = [&](std::size_t i) {
     return std::uint32_t(bytes[i]) | (std::uint32_t(bytes[i+1]) << 8) |
       (std::uint32_t(bytes[i+2]) << 16) | (std::uint32_t(bytes[i+3]) << 24);
   };
   if (file.gcount() != static_cast<std::streamsize>(size) || bytes[0] != 'B' || bytes[1] != 'M' ||
-      u32(2) != size || u32(10) != 122 || u32(14) != 108 || u32(18) != kShipSpriteSide ||
-      u32(22) != kShipSpriteSide || bytes[26] != 1 || bytes[27] || bytes[28] != 32 || bytes[29] ||
-      u32(30) != 3 || u32(34) != kShipSpriteBytes || u32(54) != 0x00ff0000 ||
+      u32(2) != size || u32(10) != 122 || u32(14) != 108 || u32(18) != static_cast<unsigned>(side) ||
+      u32(22) != static_cast<unsigned>(side) || bytes[26] != 1 || bytes[27] || bytes[28] != 32 || bytes[29] ||
+      u32(30) != 3 || u32(34) != pixelBytes || u32(54) != 0x00ff0000 ||
       u32(58) != 0x0000ff00 || u32(62) != 0x000000ff || u32(66) != 0xff000000) {
     error = "invalid prototype BMP V4"; return false;
   }
@@ -34,19 +39,29 @@ bool readShipSprite(const std::string& path, std::vector<unsigned char>& pixels,
   if (!original) { error = "prototype BMP decode failed"; return false; }
   SDL_Surface* rgba = SDL_ConvertSurfaceFormat(original, SDL_PIXELFORMAT_RGBA32, 0);
   SDL_FreeSurface(original);
-  if (!rgba || rgba->w != kShipSpriteSide || rgba->h != kShipSpriteSide || rgba->pitch < kShipSpriteSide * 4) {
+  if (!rgba || rgba->w != side || rgba->h != side || rgba->pitch < side * 4) {
     if (rgba) SDL_FreeSurface(rgba);
     error = "prototype RGBA conversion failed"; return false;
   }
-  pixels.resize(kShipSpriteBytes);
-  for (int y = 0; y < kShipSpriteSide; ++y)
-    std::memcpy(pixels.data() + y * kShipSpriteSide * 4,
-      static_cast<unsigned char*>(rgba->pixels) + y * rgba->pitch, kShipSpriteSide * 4);
+  pixels.resize(pixelBytes);
+  for (int y = 0; y < side; ++y)
+    std::memcpy(pixels.data() + y * side * 4,
+      static_cast<unsigned char*>(rgba->pixels) + y * rgba->pitch, side * 4);
   SDL_FreeSurface(rgba);
   // Premultiplication before filtering avoids dark/coloured transparent fringes.
   for (std::size_t i = 0; i < pixels.size(); i += 4)
     for (int c = 0; c < 3; ++c) pixels[i+c] = (unsigned(pixels[i+c]) * pixels[i+3] + 127) / 255;
   error.clear(); return true;
+}
+
+std::array<FontVertex, 6> sceneSpriteQuad(double x, double y, double halfSide, double yaw, float tint) {
+  const auto vertex = [&](double px, double py, float u, float v) {
+    return FontVertex{float(x + px * std::cos(yaw) - py * std::sin(yaw)),
+      float(y + px * std::sin(yaw) + py * std::cos(yaw)), u, v, tint, tint, tint, 1.0f};
+  };
+  const auto tl = vertex(-halfSide,halfSide,0,0), tr = vertex(halfSide,halfSide,1,0);
+  const auto bl = vertex(-halfSide,-halfSide,0,1), br = vertex(halfSide,-halfSide,1,1);
+  return {tl,bl,br,tl,br,tr};
 }
 
 std::array<FontVertex, 6> shipSpriteQuad(double x, double y, double yaw, bool damage, bool destroyed) {
@@ -63,9 +78,9 @@ std::array<FontVertex, 6> shipSpriteQuad(double x, double y, double yaw, bool da
 }
 
 ShipSprite::~ShipSprite() { release(); }
-bool ShipSprite::initialize(CoreFunctions& f, const std::vector<unsigned char>& pixels, std::string& error) {
+bool ShipSprite::initialize(CoreFunctions& f, const std::vector<unsigned char>& pixels, std::string& error, int side) {
   release(); functions_ = &f;
-  if (pixels.size() != kShipSpriteBytes) { error = "invalid prototype pixel count"; return false; }
+  if ((side != 128 && side != 256) || pixels.size() != static_cast<std::size_t>(side * side * 4)) { error = "invalid prototype pixel count"; return false; }
   constexpr const char* vs = R"(#version 330 core
 layout(location=0) in vec2 aPosition;
 layout(location=1) in vec2 aUv;
@@ -118,7 +133,7 @@ void main(){
   f.glVertexAttribPointer(1,2,GL_FLOAT,GL_FALSE,sizeof(FontVertex),reinterpret_cast<void*>(2*sizeof(float)));
   f.glVertexAttribPointer(2,4,GL_FLOAT,GL_FALSE,sizeof(FontVertex),reinterpret_cast<void*>(4*sizeof(float)));
   f.glGenTextures(1,&texture_);f.glActiveTexture(GL_TEXTURE0);f.glBindTexture(GL_TEXTURE_2D,texture_);
-  f.glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,kShipSpriteSide,kShipSpriteSide,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
+  f.glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,side,side,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
   f.glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
   f.glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
   f.glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
@@ -129,10 +144,13 @@ void main(){
 }
 
 void ShipSprite::render(const math::Mat4& mvp,double x,double y,double yaw,bool damage,bool destroyed) {
+  renderQuad(mvp, shipSpriteQuad(x,y,yaw,damage,destroyed), destroyed);
+}
+void ShipSprite::renderQuad(const math::Mat4& mvp, const std::array<FontVertex, 6>& vertices, bool disabled) {
   if(!ready()) return;
-  auto& f=*functions_;const auto vertices=shipSpriteQuad(x,y,yaw,damage,destroyed);
+  auto& f=*functions_;
   f.glUseProgram(program_);f.glUniformMatrix4fv(mvp_,1,GL_FALSE,mvp.value.data());
-  f.glUniform1i(sampler_,0);f.glUniform1i(disabled_,destroyed ? 1 : 0);
+  f.glUniform1i(sampler_,0);f.glUniform1i(disabled_,disabled ? 1 : 0);
   f.glActiveTexture(GL_TEXTURE0);f.glBindTexture(GL_TEXTURE_2D,texture_);
   f.glBindVertexArray(vao_);f.glBindBuffer(GL_ARRAY_BUFFER,buffer_);
   f.glBufferData(GL_ARRAY_BUFFER,sizeof(vertices),vertices.data(),GL_DYNAMIC_DRAW);

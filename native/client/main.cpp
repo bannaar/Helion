@@ -330,12 +330,14 @@ void updateUiFromLine(helion::client::View& view, std::string_view line) {
   }
   if (line.rfind("ERR ", 0) == 0 || line.rfind("OK ", 0) == 0 ||
       line.rfind("TRANSACTION ", 0) == 0 || line.rfind("COMBAT ", 0) == 0 ||
-      line.rfind("REPUTATION CHANGE ", 0) == 0)
-    ui.statusMessage = boundedUiText(line);
+      line.rfind("REPUTATION CHANGE ", 0) == 0) {
+    if (!helion::client::uiActivityMessage(line).empty()) ui.statusMessage = boundedUiText(line);
+    else if (line.rfind("OK LOGIN", 0) == 0 || line.rfind("OK CREATED", 0) == 0) ui.statusMessage.clear();
+  }
 }
 
 bool validRenderState(std::string_view state) {
-  return state == "normal" || state == "mining" || state == "target" || state == "combat" ||
+  return state == "grid" || state == "normal" || state == "mining" || state == "target" || state == "combat" ||
     state == "docked" || state == "destroyed" || state == "galnet" || state == "galnet-ui" || state == "account" ||
     state == "station" || state == "market" || state == "mission" || state == "outfit" || state == "shipyard" ||
     state == "profile" || state == "options" || state == "graphics" || state == "error" ||
@@ -366,6 +368,7 @@ void configureRenderFixture(helion::client::View& view, std::string_view state) 
   view.ui.career.complete = state == "completion";
   view.ui.career.introDismissed = state != "help";
   view.time = 2;
+  view.ui.showGrid = state == "grid";
   view.log = {"UNINET / Kepler Authority security watch active"};
   if (state == "docked") {
     view.ship.cargo = 4;
@@ -470,7 +473,7 @@ int main(int argc,char** argv) {
       else if(arg=="--acceptance-run" && i+1<argc) { acceptanceRun=true; acceptanceDirectory=argv[++i]; }
       else if(arg=="--acceptance-phase" && i+1<argc) {
         acceptancePhase=argv[++i];
-        if(acceptancePhase!="journey" && acceptancePhase!="reconnect" && acceptancePhase!="soak" && acceptancePhase!="lifecycle" && acceptancePhase!="inventory-legacy" && acceptancePhase!="industry" && acceptancePhase!="industry-legacy" && acceptancePhase!="industry-original" && acceptancePhase!="industry-mining" && acceptancePhase!="hud" && acceptancePhase!="art")
+        if(acceptancePhase!="journey" && acceptancePhase!="reconnect" && acceptancePhase!="soak" && acceptancePhase!="lifecycle" && acceptancePhase!="inventory-legacy" && acceptancePhase!="industry" && acceptancePhase!="industry-legacy" && acceptancePhase!="industry-original" && acceptancePhase!="industry-mining" && acceptancePhase!="hud" && acceptancePhase!="art" && acceptancePhase!="scene")
           throw std::runtime_error("unknown acceptance phase");
       }
       else if(arg=="--acceptance-seconds" && i+1<argc) {
@@ -630,7 +633,8 @@ int main(int argc,char** argv) {
       saved = rendered && saveFrame(renderPath, renderWidth, renderHeight);
       std::cout << "CORE-STATE state=" << renderState << " ui=" << helion::client::uiScreenName(snapshot.ui.screen) << '\n';
       std::cout << "CORE-PERF frames=3 frame-ms=" << stats.frameMilliseconds << " draw-calls=" << stats.drawCalls
-                << " ship-draw-calls=" << stats.shipDrawCalls << " ship-bytes=" << stats.shipTextureBytes
+                << " ship-draw-calls=" << stats.shipDrawCalls << " scene-draw-calls=" << stats.sceneDrawCalls << " scene-bytes=" << stats.sceneTextureBytes
+                  << " ship-bytes=" << stats.shipTextureBytes
                 << " static-vertices=" << stats.staticVertices << " world-vertices=" << stats.worldVertices
                 << " hud-vertices=" << stats.hudVertices << " text-vertices=" << stats.textVertices
                 << " text-indices=" << stats.textIndices
@@ -731,7 +735,8 @@ int main(int argc,char** argv) {
   };
   helion::client::UiInput uiInput;
   helion::client::AcceptanceDriver acceptance(
-    acceptancePhase == "art" ? helion::client::AcceptanceDriver::Phase::art :
+    acceptancePhase == "scene" ? helion::client::AcceptanceDriver::Phase::scene :
+      acceptancePhase == "art" ? helion::client::AcceptanceDriver::Phase::art :
     acceptancePhase == "hud" ? helion::client::AcceptanceDriver::Phase::hud :
     acceptancePhase == "industry-mining" ? helion::client::AcceptanceDriver::Phase::industryMining :
     acceptancePhase == "industry-original" ? helion::client::AcceptanceDriver::Phase::industryOriginal :
@@ -1190,12 +1195,12 @@ int main(int argc,char** argv) {
               if (helion::flight::readDockTransaction(frame.line, sale)) {
                 view.log.push_back(std::move(frame.line));
                 view.log.push_back("SALE / "+std::to_string(sale.cargoSold)+" ORE / +"+
-                                   std::to_string(sale.creditsEarned)+" CR / +"+
+                                   std::to_string(sale.creditsEarned)+" GSC / +"+
                                    std::to_string(sale.experienceEarned)+" XP");
               } else if (helion::flight::readFuelTransaction(frame.line, refuel)) {
                 view.log.push_back(std::move(frame.line));
                 view.log.push_back("REFUEL / +"+std::to_string(static_cast<int>(std::ceil(refuel.fuelAdded)))+
-                                   " FUEL / -"+std::to_string(refuel.creditsSpent)+" CR");
+                                   " FUEL / -"+std::to_string(refuel.creditsSpent)+" GSC");
               } else {
                 view.log.push_back(std::move(frame.line));
               }

@@ -36,9 +36,10 @@ def main():
                 if state in ("normal", "mining", "target", "combat", "docked", "destroyed", "galnet"):
                     if "ui=FLIGHT / KEPLER REACH" not in result.stdout:
                         raise AssertionError(f"{context} rendered the wrong UI screen: {result.stdout}")
-                if ("draw-calls=5" not in result.stdout or "text-draw-calls=1" not in result.stdout or
-                        "textures=2" not in result.stdout or "ship-draw-calls=1" not in result.stdout or
-                        "ship-bytes=65536" not in result.stdout or "SHIP ART status=prototype" not in result.stdout):
+                if (("draw-calls=14" if state == "outfit" else "draw-calls=13") not in result.stdout or "text-draw-calls=1" not in result.stdout or
+                        "textures=6" not in result.stdout or "ship-draw-calls=1" not in result.stdout or
+                        "ship-bytes=65536" not in result.stdout or "scene-bytes=458752" not in result.stdout or
+                        "scene-draw-calls=8" not in result.stdout or "SHIP ART status=prototype" not in result.stdout):
                     raise AssertionError(f"{context} missing text render stats: {result.stdout}")
                 if "text-components=" not in result.stdout or "text-bytes=" not in result.stdout or "cpu-build-ms=" not in result.stdout:
                     raise AssertionError(f"{context} missing telemetry units: {result.stdout}")

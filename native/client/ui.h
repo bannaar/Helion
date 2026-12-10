@@ -170,6 +170,7 @@ struct UiState {
   std::string accountName, accountDisplay, passwordMask;
   bool consoleOpen = true;
   bool telemetryEnabled = true;
+  bool showGrid = false; // Local presentation only; normal flight starts with the grid hidden.
   bool flightDetails = false; // Core-only, local presentation; never persisted or sent.
   std::string typed;
   std::string connectionStatus = "CONNECTING / TLS";
@@ -206,6 +207,12 @@ struct UiState {
 };
 
 std::string uiScreenName(UiScreen screen);
+std::string uiScreenTitle(const UiState& state);
+std::string uiModuleDisplayName(std::string_view id);
+std::string uiModuleEffectLabel(std::string_view id);
+std::string uiSlotDisplayName(std::string_view address);
+// Player-facing projection only. Raw responses remain in the diagnostic log.
+std::string uiActivityMessage(std::string_view response);
 std::string uiControlName(UiControlId control);
 std::string uiButtonLabel(UiControlId control);
 std::string uiStandingLabel(int value);

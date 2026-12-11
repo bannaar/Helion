@@ -133,6 +133,10 @@ int main() {
   hud.ui.industryAvailable = true;
   UiInput hudInput;
   hud.engine.input().heldForward = true;
+  check(!hud.ui.showGrid);
+  check(hudInput.handle(hud, key(SDLK_b),960,600).empty() && hud.ui.showGrid);
+  check(hud.engine.input().heldForward && hud.engine.flightInputAllowed());
+  check(hudInput.handle(hud, key(SDLK_b),960,600).empty() && !hud.ui.showGrid);
   check(hudInput.handle(hud, key(SDLK_h), 960,600).empty() && hud.ui.flightDetails);
   check(hud.engine.flightInputAllowed() && hud.engine.input().heldForward);
   check(hudInput.handle(hud, key(SDLK_ESCAPE), 960,600).empty() && !hud.ui.flightDetails);

@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import signal
 import socket
+import struct
 import subprocess
 import tempfile
 import time
@@ -24,7 +25,10 @@ def main():
     parser.add_argument('--output')
     parser.add_argument('--seconds', type=float, default=5)
     parser.add_argument('--performance', action='store_true')
+    parser.add_argument('--phase', choices=('hud', 'art', 'scene'), default='hud')
     args = parser.parse_args()
+    if args.phase == 'scene' and args.performance:
+        parser.error('Scene functional route is separate from sustained HUD performance')
     if not 1 <= args.seconds <= 600:
         parser.error('HUD duration must be 1..600 seconds')
     os.umask(0o077)
@@ -71,14 +75,14 @@ def main():
                                GALLIUM_HUD_VISIBLE='false', GALLIUM_HUD_DUMP_DIR=str(captures))
                 command = [args.client, 'localhost', str(port), '--ca', str(root / 'server.crt'),
                            '--renderer', 'core', '--acceptance-run', str(captures),
-                           '--acceptance-phase', 'hud', '--acceptance-seconds', str(args.seconds)]
+                           '--acceptance-phase', args.phase, '--acceptance-seconds', str(args.seconds)]
                 # The native driver flushes benchmark markers; no terminal credentials.
                 frames = captures / 'frametime_(ms)'
                 count = lambda: len(frames.read_text().splitlines()) if frames.exists() else 0
                 markers = {}; samples = []
                 with (captures / 'client.log').open('w') as log:
                     client = subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT)
-                    deadline = time.monotonic() + args.seconds + 180
+                    deadline = time.monotonic() + args.seconds + (300 if args.phase == 'scene' else 180)
                     while client.poll() is None:
                         if time.monotonic() > deadline:
                             raise AssertionError('Bounded HUD acceptance deadline exceeded')
@@ -98,8 +102,10 @@ def main():
                 text = (captures / 'client.log').read_text()
                 if password in text:
                     raise AssertionError('Public fixture credential unexpectedly appeared in output')
-                if client.returncode != 0 or 'ACCEPTANCE PASS phase=hud' not in text:
+                if client.returncode != 0 or 'ACCEPTANCE PASS phase=' + args.phase not in text:
                     raise AssertionError('Native HUD route failed; inspect client.log')
+                if args.phase == 'scene':
+                    markers['END'] = {'monotonic': time.monotonic(), 'frame': count()}
                 if 'END' not in markers:
                     markers['END'] = {'monotonic': time.monotonic(), 'frame': count()}
                 expected = ('station-min', 'fitting-min', 'inventory-min', 'industry-min',
@@ -107,19 +113,45 @@ def main():
                             'flight-native-normal', 'flight-native-target', 'flight-native-details',
                             'flight-min-normal', 'flight-min-details', 'flight-benchmark-start',
                             'flight-benchmark-end')
+                if args.phase == 'art':
+                    expected += ('art-damage-native', 'art-thrust-turn-native', 'art-thrust-min')
+                if args.phase == 'scene':
+                    expected = expected[:-2] + ('scene-grid-off-native', 'scene-grid-on-native',
+                        'scene-grid-off-min', 'scene-grid-on-min', 'scene-dock-range-warning-native',
+                        'scene-damage-native', 'scene-damage-min', 'scene-thrust-native',
+                        'scene-asteroids-native', 'scene-collision-native', 'scene-asteroids-min',
+                        'scene-thrust-min', 'scene-approach-min', 'scene-dock-marker-min',
+                        'scene-dock-marker-native', 'scene-docked-native')
+                    for marker in ('SCENE DOCK rejected-outside=1', 'SCENE COLLISION observed=1',
+                                   'SCENE DOCK accepted-inside=1', 'SCENE DAMAGE natural=1'):
+                        if marker not in text:
+                            raise AssertionError('Scene behavior observation missing: ' + marker)
+                capture_dimensions = {}
                 for name in expected:
                     image = captures / (name + '.bmp')
                     if not image.exists() or image.stat().st_size < 1024:
                         raise AssertionError('Missing genuine capture: ' + name)
-                elapsed = float(re.search(r'HUD BENCHMARK END elapsed=([\d.]+)', text)[1])
-                if elapsed < args.seconds:
+                    data = image.read_bytes()
+                    dimensions = struct.unpack_from('<ii', data, 18)
+                    capture_dimensions[name] = dimensions
+                    if name.endswith('-min') and dimensions != (960, 600):
+                        raise AssertionError('Wrong minimum capture dimensions: ' + name)
+                    if args.phase == 'scene' and name.endswith('-native'):
+                        match = re.search(r'SCENE VIEWPORT width=(\d+) height=(\d+)', text)
+                        if not match or dimensions != tuple(map(int, match.groups())):
+                            raise AssertionError('Wrong native capture dimensions: ' + name)
+                elapsed = (0.0 if args.phase == 'scene' else
+                           float(re.search(r'HUD BENCHMARK END elapsed=([\d.]+)', text)[1]))
+                if args.phase != 'scene' and elapsed < args.seconds:
                     raise AssertionError('Incomplete productive benchmark duration')
                 stats = {'status': 'PASS', 'duration_requested': args.seconds,
+                         'phase': args.phase, 'performance_claim': args.phase == 'hud' and args.seconds >= 300,
                          'elapsed_native': elapsed, 'markers': markers, 'memory_samples': samples,
                          'client_sha256': hashlib.sha256(Path(args.client).read_bytes()).hexdigest(),
                          'renderer': next(line for line in text.splitlines() if line.startswith('GRAPHICS requested=')),
+                         'scene_observations': [line for line in text.splitlines() if line.startswith('SCENE ')],
                          'flight_telemetry': [line for line in text.splitlines() if line.startswith('HUD FLIGHT ')],
-                         'captures': list(expected), 'errors': [line for line in text.splitlines()
+                         'capture_dimensions': capture_dimensions, 'captures': list(expected), 'errors': [line for line in text.splitlines()
                              if 'ACCEPTANCE FAIL' in line or 'CORE RENDER ERROR' in line or 'OpenGL error' in line]}
                 if args.performance:
                     values = [float(x) for x in frames.read_text().splitlines()]

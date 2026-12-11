@@ -15,6 +15,37 @@ int main() {
   check(UiState{}.activeHullName == "Driftjack", "initial starter presentation uses Driftjack");
   check(uiScreenName(UiScreen::galnet) == "UNINET / NEWS", "news uses UniNet with the existing screen identity");
   check(uiScreenName(UiScreen::market) == "MARKET / COMMODITIES", "screen names are stable");
+  UiState industryTitle; industryTitle.screen = UiScreen::outfitting; industryTitle.industryPanel = true;
+  check(uiScreenTitle(industryTitle) == "INDUSTRY / KEPLER", "open industry has its own task heading");
+  check(uiModuleDisplayName("pulse-laser") == "Pulse Laser" &&
+        uiModuleDisplayName("future-module") == "future module", "modules use readable registry names with bounded unknown fallback");
+  check(uiModuleEffectLabel("pulse-laser") == "RANGE 240 M / DAMAGE 25 / RECHARGE 1 S" &&
+        uiModuleEffectLabel("mining-mk2") == "MINING RECHARGE x0.65" &&
+        uiModuleEffectLabel("engine-efficient") == "FUEL USE x0.65" &&
+        uiModuleEffectLabel("hull-plating") == "MAXIMUM HULL +25", "module effect presentation retains each numerical value with readable units");
+  check(uiSlotDisplayName("hardpoint.2") == "Hardpoint 2" &&
+        uiSlotDisplayName("optional.1") == "Optional bay 1", "physical addresses have readable labels");
+  check(uiActivityMessage("INFO inventory=g2 industry=g3").empty() &&
+        uiActivityMessage("INVENTORY META next=1").empty() &&
+        uiActivityMessage("OK INPUT").empty() &&
+        uiActivityMessage("OK LOGIN pilot=fixture").empty(), "routine protocol and authentication success stay out of ordinary activity");
+  check(!uiActivityMessage("TLS CERTIFICATE FAILURE").empty() &&
+        !uiActivityMessage("ERR authentication-failed").empty() &&
+        uiActivityMessage("REPUTATION CHANGE value=-10").find("-10") != std::string::npos,
+        "security failures and signed action values remain visible");
+  check(uiActivityMessage("MODULE id=mining-basic name=Basic_Extractor slot-type=OPTIONAL_INTERNAL").empty() &&
+        uiActivityMessage("OK PROTOCOL BINARY 1").empty(), "actual catalogue and protocol response prefixes stay in diagnostics");
+  check(uiActivityMessage("OK MODULE BOUGHT module=engine-efficient slot=engine cost=700") ==
+        "MODULE BOUGHT Efficient Drive Drive cost 700 GSC", "legacy module results project registry labels and explicit currency");
+  check(uiActivityMessage("OK INVENTORY FIT asset=eq-fixture-1 slot=hardpoint.2") == "INVENTORY FIT asset Hardpoint 2" &&
+        uiActivityMessage("OK INVENTORY BUY asset=eq-fixture-1 definition=pulse-laser cost=650") ==
+        "INVENTORY BUY asset Pulse Laser cost 650 GSC" &&
+        uiSlotDisplayName("core.thrusters") == "Core thrusters", "physical module results retain meaning without opaque IDs or raw slot syntax");
+  check(uiActivityMessage("OK INVENTORY START job=job-fixture-1").find("job-fixture-1") == std::string::npos,
+        "job identities remain secondary details rather than ordinary activity");
+  check(uiActivityMessage("ERR insufficient-credits") == "ACTION FAILED / insufficient credits" &&
+        uiActivityMessage("OK MINED ore=1") == "MINED ore 1" &&
+        uiActivityMessage("UNINET / Security watch") == "UNINET / Security watch", "action feedback and news remain meaningful");
   check(maskedCommand("/login pilot secret-password") == "/login pilot ********",
         "login passwords are masked");
   check(maskedCommand("/create pilot secret-password Pilot One") == "/create pilot ******** Pilot One",

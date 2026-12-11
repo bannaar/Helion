@@ -6,6 +6,7 @@
 #include <charconv>
 #include <map>
 #include <sstream>
+#include <iomanip>
 #include "shared/organizations.h"
 
 #include <algorithm>
@@ -30,6 +31,99 @@ std::string uiScreenName(UiScreen screen) {
     case UiScreen::completion: return "KEPLER / ESTABLISHED PILOT";
   }
   return "HELION";
+}
+
+namespace {
+std::string readableToken(std::string_view token) {
+  std::string result(token.substr(0, 220));
+  for (std::size_t i = 0; i < result.size(); ++i) {
+    auto& c = result[i];
+    if (c == '_' || c == '=' || (c == '-' && i > 0 && i + 1 < result.size() &&
+        std::isalpha(static_cast<unsigned char>(result[i-1])) &&
+        std::isalpha(static_cast<unsigned char>(result[i+1])))) c = ' ';
+  }
+  return result;
+}
+}
+
+std::string uiScreenTitle(const UiState& state) {
+  if (state.screen == UiScreen::outfitting && state.industryPanel) return "INDUSTRY / KEPLER";
+  if (state.screen == UiScreen::outfitting && state.inventoryPanel) return "OUTFITTING / STORAGE";
+  return uiScreenName(state.screen);
+}
+
+std::string uiModuleDisplayName(std::string_view id) {
+  const auto* module = loadout::find(id);
+  return module ? module->displayName : readableToken(id);
+}
+
+std::string uiModuleEffectLabel(std::string_view id) {
+  const auto* module = loadout::find(id);
+  if (!module) return {};
+  const auto number = [](double value) {
+    std::ostringstream out; out << std::fixed << std::setprecision(2) << value;
+    auto text = out.str();
+    while (text.size() > 1 && text.back() == '0') text.pop_back();
+    if (text.back() == '.') text.pop_back();
+    return text;
+  };
+  if (module->miningCooldownMultiplier < 1.0) return "MINING RECHARGE x" + number(module->miningCooldownMultiplier);
+  if (module->fuelConsumptionMultiplier < 1.0) return "FUEL USE x" + number(module->fuelConsumptionMultiplier);
+  if (module->hullBonus > 0) return "MAXIMUM HULL +" + std::to_string(module->hullBonus);
+  if (module->weaponDamage > 0) return "RANGE " + number(module->weaponRange) + " M / DAMAGE " +
+    std::to_string(module->weaponDamage) + " / RECHARGE " + number(module->weaponCooldown) + " S";
+  return "BASELINE";
+}
+
+std::string uiSlotDisplayName(std::string_view address) {
+  if (address.rfind("hardpoint.", 0) == 0) return "Hardpoint " + std::string(address.substr(10, 8));
+  if (address.rfind("optional.", 0) == 0) return "Optional bay " + std::string(address.substr(9, 8));
+  if (address == "core.thrusters") return "Core thrusters";
+  if (address == "mining") return "Mining bay";
+  if (address == "engine") return "Drive";
+  if (address == "defense") return "Plating bay";
+  if (address == "weapon") return "Weapon hardpoint";
+  if (address == "none" || address.empty()) return "No slot";
+  return readableToken(address);
+}
+
+std::string uiActivityMessage(std::string_view response) {
+  // This is a display filter, never a wire parser. Keep raw responses for the
+  // terminal/legacy console while excluding snapshots and handshake chatter.
+  constexpr std::string_view routine[] = {
+    "CONTACT ", "CONTACTS ", "PROFILE ", "CAREER ", "LOADOUT ", "ACTIVE SHIP ",
+    "SHIPDEF ", "OWNEDSHIP ", "SHIPYARD ", "FLIGHT ", "FUEL ", "STATE ", "GALNET ",
+    "HELION GRAPHICS ", "INFO ", "WELCOME ", "HELLO ", "PROTOCOL ", "TLS VERIFIED /", "TLS verified /", "GRAPHICS ",
+    "INVENTORY ", "INDUSTRY ", "MODULE ", "COMBAT STATUS ", "> ", "OK PROTOCOL ", "OK LOGIN", "OK CREATED", "OK INPUT",
+    "OK BYE", "OK COMPANION AUTH "
+  };
+  for (const auto prefix : routine) if (response.rfind(prefix, 0) == 0) return {};
+  if (response.rfind("UNINET / ", 0) == 0) return std::string(response.substr(0, 220));
+  if (response.rfind("ERR ", 0) == 0) return "ACTION FAILED / " + readableToken(response.substr(4));
+  if (response.rfind("OK ", 0) == 0) response.remove_prefix(3);
+  // Label known response fields without changing the actual response or IDs.
+  // Opaque asset/job/blueprint identities stay in secondary details and raw logs.
+  std::istringstream input{std::string(response.substr(0, 220))};
+  std::string token, result;
+  while (input >> token) {
+    std::string label;
+    const auto split = token.find('=');
+    if (split == std::string::npos) label = readableToken(token);
+    else {
+      const auto key = token.substr(0, split), value = token.substr(split + 1);
+      if (key == "module" || key == "definition") label = uiModuleDisplayName(value);
+      else if (key == "slot") label = uiSlotDisplayName(value);
+      else if (key == "asset" || key == "job" || key == "blueprint" || key == "instance") label = readableToken(key);
+      else if (key == "resource" && industry::itemIndex(value) >= 0)
+        label = industry::items()[static_cast<std::size_t>(industry::itemIndex(value))].name;
+      else if (key == "credits" || key == "cost" || key == "price" || key == "fee" || key == "unit-price" ||
+               key == "total" || key == "earned" || key == "spent") label = readableToken(key) + " " + value + " GSC";
+      else label = readableToken(token);
+    }
+    if (!result.empty()) result += ' ';
+    result += label;
+  }
+  return result.substr(0, 240);
 }
 
 std::string uiControlName(UiControlId control) {
@@ -126,7 +220,7 @@ std::string uiButtonLabel(UiControlId control) {
     case UiControlId::marketOre: return {}; // The commodity row already draws its label.
     case UiControlId::marketSellAll: return "SELL ALL";
     case UiControlId::inventoryToggle: return "STORAGE / ASSETS / CATALOGUE";
-    case UiControlId::industryToggle: return "INDUSTRY / PULSE LASER";
+    case UiControlId::industryToggle: return "INDUSTRY / G";
     case UiControlId::industryTab: return "";
     case UiControlId::industryRow: return "";
     case UiControlId::industryStart: return "START SELECTED RECIPE";
@@ -162,7 +256,7 @@ std::string uiButtonLabel(UiControlId control) {
     case UiControlId::outfitRemove: return "REMOVE";
     case UiControlId::shipyardBuy: return "PURCHASE";
     case UiControlId::shipyardSwitch: return "MAKE ACTIVE";
-    case UiControlId::dismiss: return "BACK / ENTER OR ESC";
+    case UiControlId::dismiss: return "BACK / ESC";
     case UiControlId::help: return "HELP / F9";
     case UiControlId::introDismiss: return "CONTINUE / SKIP INTRO";
     case UiControlId::accountLogin: return "LOG IN";

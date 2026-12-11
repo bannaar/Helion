@@ -1,6 +1,43 @@
 # Helion project state
 
-## Current checkpoint: compact core HUD / local review · 2026-12-09 UTC
+## Current checkpoint: Kepler scene and interface presentation · 2026-12-10 UTC
+
+Local `visual/kepler-scene-interface` continues unpublished Driftjack prototype
+`d26cd19`, with one proposed Kepler station, three complementary asteroid sprites,
+static stars/default-off optional grid, readable UI labels and an outfitting
+preview. The Driftjack remains unchanged proposed art. No server/shared gameplay,
+wire/save/ID, collision/docking/targeting, recipe or economic changes.
+
+[Execution and limits](development/KEPLER_SCENE_PRESENTATION.md) distinguish actual
+gameplay, offline fixtures, art previews and paired five-minute measurements.
+Independent client/server validation uses disposable synthetic state. Full client
+sanitizer coverage remains inconclusive. Local review only; no push, deployment,
+operational client/PROVING access or accepted-release change. Preserve 0.2.5 TEST
+source `bd4e249` and all credentials/state/recovery chains. G4, Commander and
+Production remain deferred. See the [current handoff](development/CURRENT_DEVELOPMENT_HANDOFF.md).
+
+## Historical checkpoint: Driftjack art prototype / local visual review · 2026-12-10 UTC
+
+Compact-HUD PR #16 is merged at `a5bece6b98cdd175f76e54cab03be939a644d02b`;
+main run 122 passed 60 native/40 configured sanitizer checks and TGZ/DEB packaging.
+The local `visual/driftjack-art-prototype` adds one newly generated proposed
+player sprite, bounded optional asset loading, cosmetic engine/damage feedback,
+and unchanged-geometry fallback. [Execution](development/DRIFTJACK_ART_PROTOTYPE.md)
+separates fresh checks, actual gameplay, fixtures and performance limits.
+
+Eleven focused unit checks and five client/render regressions passed; independent
+client/server builds, private staged asset lookup and legacy/fallback image
+comparisons passed. Fresh 305-second flights show p95 17.40/17.39ms and peak sampled
+RSS 92.06/92.58MiB. Timing gaps remain unresolved; client ASan/UBSan is inconclusive.
+The art is a proposed local prototype, not approved canon or production artwork.
+No archive image was admitted. Server authority, protocols, persistence, economy,
+equipment and gameplay geometry are unchanged.
+
+No publication, deployment or installed-client change is authorized. PROVING's
+accepted 0.2.5 TEST source `bd4e249` and all state/credentials/backups remain untouched.
+G4, further art integration, Commander and Production remain deferred.
+
+## Historical checkpoint: compact core HUD / local review · 2026-12-09 UTC
 
 G3 closure PR #15 merged normally at `ec9506b8c5b9607d24719524adb7cc29f58334ba`;
 main run 119 passed native build/tests, sanitizer checks and packaging. The approved

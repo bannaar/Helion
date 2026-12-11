@@ -157,7 +157,7 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
     std::cout << "ACCEPTANCE INPUT focus-cycle=1" << std::endl;
   }
   if (stageStarted_ == 0) stageStarted_ = now;
-  if (now - stageStarted_ > (phase_ == Phase::industry && stage_ == 11 ? 780.0 : phase_ == Phase::hud ? soakSeconds_ + 60.0 : phase_ == Phase::soak ? kSoakStageTimeout : kStageTimeout)) {
+  if (now - stageStarted_ > (phase_ == Phase::industry && stage_ == 11 ? 780.0 : (phase_ == Phase::hud || phase_ == Phase::art || phase_ == Phase::scene) ? soakSeconds_ + 60.0 : phase_ == Phase::soak ? kSoakStageTimeout : kStageTimeout)) {
     fail("stage-timeout:x=" + std::to_string(static_cast<int>(view.ship.x)) +
          ":y=" + std::to_string(static_cast<int>(view.ship.y)) +
          ":speed=" + std::to_string(static_cast<int>(flight::speed(view.ship))) +
@@ -188,11 +188,11 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
   // advances permanently. The existing stage deadline still bounds this wait.
   if (now < nextAction_ || view.ui.commandPending) return;
 
-  if (phase_ == Phase::hud) {
+  if (phase_ == Phase::hud || phase_ == Phase::art || phase_ == Phase::scene) {
     // Presentation acceptance only: ordinary SDL controls, loopback TLS and a
     // fresh invited synthetic commander. No grants or authoritative fixtures.
     if (view.ship.destroyed) { fail("hud-ship-disabled"); return; }
-    if (stage_ >= 12 && view.ship.hull < view.ship.maxHull / 2) {
+    if (stage_ >= 12 && view.ship.hull < (phase_ == Phase::scene ? 20 : view.ship.maxHull / 2)) {
       fail("hud-damage-abort"); return;
     }
     const auto resize = [](bool native) {
@@ -205,6 +205,107 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
       return false;
     };
     const auto screenCapture = [&](const char* name) { return capture(name); };
+    if (phase_ == Phase::scene && stage_ >= 17) {
+      // This bounded visual route uses only ordinary production SDL controls.
+      // View coordinates/hull are observations of server-authoritative snapshots.
+      const double stationRange = std::hypot(view.ship.x, view.ship.y);
+      const auto& rock = flight::kRocks[0];
+      const double rockRange = std::hypot(view.ship.x - rock.x, view.ship.y - rock.y);
+      switch (stage_) {
+        case 17:
+          setFlightKeys(false, false, false, true);
+          if (!screenCapture("scene-grid-off-native")) return;
+          std::cout << "SCENE VIEWPORT width=" << width << " height=" << height << std::endl;
+          tap(SDLK_b); advance(18, now); return;
+        case 18:
+          if (!screenCapture("scene-grid-on-native")) return;
+          tap(SDLK_b);
+          if (!resize(false)) { fail("scene-minimum-resize-failed"); return; }
+          advance(19, now); nextAction_ = now + .3; return;
+        case 19:
+          if (!screenCapture("scene-grid-off-min")) return;
+          tap(SDLK_b); advance(20, now); return;
+        case 20:
+          if (!screenCapture("scene-grid-on-min")) return;
+          tap(SDLK_b);
+          if (!resize(true)) { fail("scene-native-resize-failed"); return; }
+          advance(21, now); nextAction_ = now + .3; return;
+        case 21:
+          // Launch is at100 units, outside the unchanged85-unit docking range.
+          if (stationRange <= flight::kDockRange) { fail("scene-launch-range"); return; }
+          tap(SDLK_f); advance(22, now); nextAction_ = now + .4; return;
+        case 22: {
+          const bool rejected = std::any_of(view.log.begin(), view.log.end(), [](const auto& line) {
+            return line.find("station-out-of-range") != std::string::npos;
+          });
+          if (!rejected || view.ship.docked) return;
+          if (!screenCapture("scene-dock-range-warning-native")) return;
+          std::cout << "SCENE DOCK rejected-outside=1 range=" << stationRange << std::endl;
+          advance(23, now); return;
+        }
+        case 23:
+          if (view.time >= view.damageUntil || view.ship.hull >= view.ship.maxHull) return;
+          if (!screenCapture("scene-damage-native")) return;
+          std::cout << "SCENE DAMAGE natural=1 hull=" << view.ship.hull << " size=native" << std::endl;
+          if (!resize(false)) { fail("scene-minimum-resize-failed"); return; }
+          advance(24, now); nextAction_ = now + .25; return;
+        case 24:
+          if (view.time >= view.damageUntil) return;
+          if (!screenCapture("scene-damage-min")) return;
+          std::cout << "SCENE DAMAGE natural=1 hull=" << view.ship.hull << " size=min" << std::endl;
+          if (!resize(true)) { fail("scene-native-resize-failed"); return; }
+          advance(25, now); nextAction_ = now + .25; return;
+        case 25: {
+          navigate(view, rock.x, rock.y);
+          if (view.thrust && !screenCapture("scene-thrust-native")) return;
+          if (rockRange < 100 && !screenCapture("scene-asteroids-native")) return;
+          const double desired = std::atan2(-(rock.x-view.ship.x), rock.y-view.ship.y);
+          const double delta = std::remainder(desired - view.ship.yaw, 2 * flight::kPi);
+          if (rockRange < 80 && std::abs(delta) < .12)
+            setFlightKeys(true, false, false, false);
+          if (rockRange <= rock.radius + 12.5) {
+            setFlightKeys(false, false, false, true);
+            std::cout << "SCENE COLLISION observed=1 range=" << rockRange
+                      << " boundary=" << rock.radius + 12 << " hull=" << view.ship.hull << std::endl;
+            advance(26, now); return;
+          }
+          return;
+        }
+        case 26:
+          setFlightKeys(false, false, false, true);
+          if (!screenCapture("scene-collision-native")) return;
+          if (!resize(false)) { fail("scene-minimum-resize-failed"); return; }
+          advance(27, now); nextAction_ = now + .25; return;
+        case 27:
+          if (!screenCapture("scene-asteroids-min")) return;
+          advance(28, now); return;
+        case 28:
+          navigate(view, 0, 55);
+          if (view.thrust && !screenCapture("scene-thrust-min")) return;
+          if (stationRange < 180 && stationRange > 85 && !screenCapture("scene-approach-min")) return;
+          if (stationRange < 80 && flight::speed(view.ship) < 30) {
+            setFlightKeys(false, false, false, true);
+            if (!screenCapture("scene-dock-marker-min")) return;
+            if (!resize(true)) { fail("scene-native-resize-failed"); return; }
+            advance(29, now); nextAction_ = now + .25; return;
+          }
+          return;
+        case 29:
+          setFlightKeys(false, false, false, true);
+          if (!screenCapture("scene-dock-marker-native")) return;
+          if (stationRange > flight::kDockRange) { fail("scene-dock-drifted-outside"); return; }
+          std::cout << "SCENE DOCK request-inside=1 range=" << stationRange << std::endl;
+          tap(SDLK_f); advance(30, now); return;
+        case 30:
+          if (!view.ship.docked || view.ship.station != 0) return;
+          if (!screenCapture("scene-docked-native")) return;
+          std::cout << "SCENE DOCK accepted-inside=1 x=" << view.ship.x << " y=" << view.ship.y << std::endl;
+          setFlightKeys(false, false, false, false);
+          done_ = true;
+          std::cout << "ACCEPTANCE PASS phase=scene" << std::endl; return;
+      }
+      return;
+    }
     switch (stage_) {
       case 0:
         if (view.ui.screen != UiScreen::account || !view.commandReady) return;
@@ -268,10 +369,25 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
         if (!resize(true)) { fail("hud-fullscreen-failed"); return; }
         advance(17, now); nextAction_ = now + .5; return;
       case 17: case 18: case 19: {
+        if (phase_ == Phase::art && !artDamageSeen_) {
+          // Ordinary NPC approach/fire, only in this disposable short route.
+          // No damage fixture, save edit or change to the benchmark route.
+          setFlightKeys(false, false, false, true);
+          if (now - stageStarted_ > 25) { fail("art-no-natural-damage"); return; }
+          if (view.time >= view.damageUntil || view.ship.hull >= view.ship.maxHull) return;
+          if (!screenCapture("art-damage-native")) return;
+          artDamageSeen_ = true;
+          std::cout << "ART DAMAGE actual-npc=1 hull=" << view.ship.hull << std::endl;
+        }
         const double x[] = {-150, -600, -750};
         const double y[] = {-40, -160, -600};
         const int leg = stage_ - 17;
         navigate(view, x[leg], y[leg]);
+        if (phase_ == Phase::art && !artTurnSeen_ && view.thrust && std::abs(view.ship.yaw) > .4) {
+          if (!screenCapture("art-thrust-turn-native")) return;
+          artTurnSeen_ = true;
+          std::cout << "ART TURN yaw=" << view.ship.yaw << " thrust=1" << std::endl;
+        }
         if (std::hypot(view.ship.x - x[leg], view.ship.y - y[leg]) < 65) {
           advance(stage_ + 1, now);
           if (stage_ == 20) { soakStarted_ = now + 15; industryVein_ = 0; }
@@ -302,11 +418,22 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
         }
         if (now - soakStarted_ < soakSeconds_) return;
         if (!screenCapture("flight-benchmark-end")) return;
+        std::cout << "HUD BENCHMARK END elapsed=" << now - soakStarted_ << std::endl;
+        if (phase_ == Phase::art) {
+          if (!artDamageSeen_ || !artTurnSeen_) { fail("art-missing-flight-feedback"); return; }
+          if (!resize(false)) { fail("art-minimum-resize-failed"); return; }
+          advance(21, now); nextAction_ = now + .5; return;
+        }
         setFlightKeys(false, false, false, true);
         done_ = true;
-        std::cout << "HUD BENCHMARK END elapsed=" << now - soakStarted_ << std::endl;
         std::cout << "ACCEPTANCE PASS phase=hud" << std::endl; return;
       }
+      case 21:
+        navigate(view, -780, -620);
+        if (!view.thrust || !screenCapture("art-thrust-min")) return;
+        setFlightKeys(false, false, false, true);
+        done_ = true;
+        std::cout << "ACCEPTANCE PASS phase=art" << std::endl; return;
     }
     return;
   }

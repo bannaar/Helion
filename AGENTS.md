@@ -1,6 +1,45 @@
 # HELION engineering instructions
 
-## Current checkpoint: compact core flight HUD / local review · 2026-12-09 UTC
+## Current checkpoint: Kepler scene/interface presentation · 2026-12-10 UTC
+
+The owner authorized a bounded local scene milestone continuing unpublished
+Driftjack prototype `d26cd19883259db9c7902e9587d88b0c56d349b1` on separate branch
+`visual/kepler-scene-interface`. Preserve that dependency and all existing work.
+Read [execution](docs/development/KEPLER_SCENE_PRESENTATION.md) and the
+[current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md).
+
+Scope: retain the proposed Driftjack, one new original Kepler station, three
+asteroid variants, subdued deterministic stars, default-off optional grid, and
+bounded interface label/readability cleanup. All art remains proposed, not canon
+or production approval. Preserve simulation, docking/collision/targeting,
+industrial rules, IDs/wire/save fields, controls and pending/ownership gates.
+
+Validate only in disposable synthetic local TEST state. Credential-backed
+captures remain disabled. Client ASan/UBSan remains inconclusive unless freshly
+verified. Stop after validated local commits and owner visual review: no push,
+merge, deployment, installed-client or PROVING change, compiler/system upgrade,
+G4, Commander or Production work. Preserve accepted operational 0.2.5 TEST source
+`bd4e249`, original private checkout, credentials/state/startup and recovery chains.
+
+## Historical checkpoint: Driftjack art prototype / local review · 2026-12-10 UTC
+
+Compact-HUD PR #16 merged normally at `a5bece6b98cdd175f76e54cab03be939a644d02b`;
+main run 122 passed 60 native/40 configured sanitizer checks and TGZ/DEB packaging.
+Full client ASan/UBSan remains inconclusive, explicitly acknowledged by the owner.
+The separately authorized `visual/driftjack-art-prototype` work uses one new
+text-generated proposed sprite, minimal core integration and disposable local
+TEST validation. See [execution](docs/development/DRIFTJACK_ART_PROTOTYPE.md) and
+[current handoff](docs/development/CURRENT_DEVELOPMENT_HANDOFF.md).
+
+Stop after local validated commit and owner visual review. No push/merge/deploy,
+installed-client or PROVING changes, compiler installation, G4, additional artwork
+integration, Commander or Production work. New imagery is proposed prototype art,
+not canon/production approval; archive material stays reference-only outside Git.
+Preserve accepted operational 0.2.5 TEST source `bd4e249`, original private checkout,
+credentials, startup, state and all recovery chains. Earlier checkpoints below
+are historical; latest explicit owner authorization controls the boundary.
+
+## Historical checkpoint: compact core flight HUD / local review · 2026-12-09 UTC
 
 G3 closure [PR #15](https://github.com/bannaar/Helion/pull/15) merged normally at
 `ec9506b8c5b9607d24719524adb7cc29f58334ba`, preserving the reviewed closure tree.

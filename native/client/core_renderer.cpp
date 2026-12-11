@@ -7,6 +7,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <iostream>
 #include <sstream>
 
 namespace helion::client {
@@ -252,7 +253,17 @@ void addReticle(Vertices& vertices, float x, float y, float radius, const Presen
 
 Vertices staticScene() {
   Vertices vertices;
-  vertices.reserve(120);
+  vertices.reserve(4000);
+  // Stable integer seed: no random state, twinkle, per-frame generation or simulation input.
+  std::uint32_t seed = 0x4b45504c;
+  const auto next = [&]() { seed = seed * 1664525u + 1013904223u; return seed; };
+  for (int i = 0; i < 480; ++i) {
+    const float x = float(next() % 28000) / 10 - 1400;
+    const float y = float(next() % 28000) / 10 - 1400;
+    const float light = .12f + float(next() % 18) / 100;
+    const float side = i % 17 == 0 ? 1.4f : .8f;
+    addQuad(vertices,x,y,side,side,{light * .75f, light * .85f, light});
+  }
   const PresentationColor grid{0.035f, 0.09f, 0.12f};
   const PresentationColor axis{0.10f, 0.24f, 0.28f};
   for (int coordinate = -1200; coordinate <= 1200; coordinate += 100) {
@@ -454,6 +465,7 @@ void main() {
   }
   const auto staticVertices = staticScene();
   staticVertexCount_ = staticVertices.size();
+  starVertexCount_ = 480 * 6;
   functions_.glBindVertexArray(staticVertexArray_);
   functions_.glBindBuffer(GL_ARRAY_BUFFER, staticVertexBuffer_);
   functions_.glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(staticVertices.size() * sizeof(Vertex)),
@@ -480,6 +492,38 @@ void main() {
     release();
     return false;
   }
+  std::vector<unsigned char> shipPixels;
+  std::string assetError;
+  char* base = SDL_GetBasePath();
+  const std::string directory = base ? base : "";
+  SDL_free(base);
+  bool loaded = false;
+  if (!directory.empty()) {
+    for (const auto& relative : {"assets/driftjack-v1.bmp", "../share/helion/prototypes/driftjack-v1.bmp"}) {
+      if (readShipSprite(directory + relative, shipPixels, assetError)) { loaded = true; break; }
+    }
+  }
+  if (loaded && !shipSprite_.initialize(functions_, shipPixels, error)) { release(); return false; }
+  std::cout << "SHIP ART status=" << (loaded ? "prototype" : "fallback")
+            << " rgba-bytes=" << (loaded ? kShipSpriteBytes : 0) << '\n';
+  const auto loadScene = [&](ShipSprite& sprite, const std::string& name, int side) {
+    std::vector<unsigned char> pixels;
+    bool found = false;
+    for (const auto& relative : {"assets/", "../share/helion/prototypes/"}) {
+      if (readSceneSprite(directory + relative + name + "-v1.bmp", side, pixels, assetError)) {
+        found = true; break;
+      }
+    }
+    if (found && !sprite.initialize(functions_,pixels,error,side)) return false;
+    std::cout << "SCENE ART name=" << name << " status=" << (found ? "prototype" : "fallback")
+              << " rgba-bytes=" << (found ? side * side * 4 : 0) << '\n';
+    return true;
+  };
+  if (!loadScene(stationSprite_,"kepler",256)) { release(); return false; }
+  for (int i = 0; i < 3; ++i)
+    if (!loadScene(asteroidSprites_[i], std::string("asteroid-") + char('a' + i), 128)) {
+      release(); return false;
+    }
   initialized_ = true;
   return true;
 }
@@ -505,11 +549,24 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
   const auto worldMvp = math::multiply(projection, view);
   Vertices dynamic;
   dynamic.reserve(4096);
-  for (const auto& station : snapshot.stations) addStation(dynamic, station);
+  for (const auto& station : snapshot.stations) {
+    if (station.name != "KEPLER" || !stationSprite_.ready()) addStation(dynamic, station);
+    else {
+      // The solid decorative collar and this interaction marker share the exact
+      // authoritative station centre; this is not a new enterable hangar.
+      addRing(dynamic,float(station.x),float(station.y),8,1.5f,{.25f,.88f,.76f},16);
+      addLine(dynamic,float(station.x)-4,float(station.y),float(station.x)+4,float(station.y),1,{.25f,.88f,.76f});
+      addLine(dynamic,float(station.x),float(station.y)-4,float(station.x),float(station.y)+4,1,{.25f,.88f,.76f});
+    }
+  }
   if (snapshot.ui.industryAvailable) for (const auto& vein : industry::veins()) {
     addRing(dynamic,static_cast<float>(vein.x),static_cast<float>(vein.y),18.0f,2.0f,{0.9f,0.68f,0.25f},6);
   }
-  for (std::size_t i = 0; i < snapshot.asteroids.size(); ++i) addAsteroid(dynamic, snapshot.asteroids[i], static_cast<int>(i));
+  for (std::size_t i = 0; i < snapshot.asteroids.size(); ++i) {
+    const auto& rock = snapshot.asteroids[i];
+    if (!asteroidSprites_[i % 3].ready()) addAsteroid(dynamic, rock, static_cast<int>(i));
+    else if (!rock.depleted) addRing(dynamic,float(rock.x),float(rock.y),float(rock.radius + 7),2,{.25f,.88f,.76f},6);
+  }
   for (const auto& contact : snapshot.contacts) {
     addContact(dynamic, contact);
     if (contact.selected) addReticle(dynamic, static_cast<float>(contact.x), static_cast<float>(contact.y), 42.0f, contact.color);
@@ -523,7 +580,17 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
   if (snapshot.weaponFired && targetIt != snapshot.contacts.end())
     addLine(dynamic, static_cast<float>(snapshot.player.x), static_cast<float>(snapshot.player.y),
       static_cast<float>(targetIt->x), static_cast<float>(targetIt->y), 7.0f, {1.0f, 0.32f, 0.65f});
-  addShip(dynamic, snapshot.player.x, snapshot.player.y, snapshot.player.yaw,
+  const bool texturedShip = shipSprite_.ready() && snapshot.ui.activeHullId == "SIDEWINDER";
+  if (texturedShip && snapshot.thrusting) {
+    const float length = 8.0f + 3.0f * static_cast<float>(.5 + .5 * std::sin(snapshot.time * 25));
+    for (float nozzle : {-6.105f, 6.105f}) {
+      const auto a = worldPoint(snapshot.player.x, snapshot.player.y, snapshot.player.yaw, nozzle - 2, -11.3f);
+      const auto b = worldPoint(snapshot.player.x, snapshot.player.y, snapshot.player.yaw, nozzle + 2, -11.3f);
+      const auto tip = worldPoint(snapshot.player.x, snapshot.player.y, snapshot.player.yaw, nozzle, -11.3f - length);
+      addTriangle(dynamic, a[0], a[1], b[0], b[1], tip[0], tip[1], {.28f,.75f,1.0f});
+    }
+  }
+  if (!texturedShip) addShip(dynamic, snapshot.player.x, snapshot.player.y, snapshot.player.yaw,
     {0.30f, 0.86f, 0.95f}, snapshot.player.destroyed, 1.0f, snapshot.ui.activeHullId);
   if (dynamic.size() > kMaxCoreDynamicVertices) {
     dynamic.resize(kMaxCoreDynamicVertices - kMaxCoreDynamicVertices % 3);
@@ -577,16 +644,33 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
   const auto gpuStarted = buildFinished;
 
   glViewport(0, 0, std::max(width, 1), std::max(height, 1));
-  glClearColor(0.008f, 0.015f, 0.045f, 1.0f);
+  glClearColor(0.008f, 0.012f, 0.022f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT);
   if (!checkStage("clear")) return false;
   functions_.glUseProgram(program_);
   if (!checkStage("use-program")) return false;
   functions_.glUniformMatrix4fv(mvpLocation_, 1, GL_FALSE, worldMvp.value.data());
   functions_.glBindVertexArray(staticVertexArray_);
-  functions_.glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(staticVertexCount_));
+  functions_.glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(starVertexCount_));
+  if (snapshot.ui.showGrid)
+    functions_.glDrawArrays(GL_LINES, static_cast<GLint>(starVertexCount_),
+      static_cast<GLsizei>(staticVertexCount_ - starVertexCount_));
   if (!checkStage("static-draw")) return false;
   functions_.glBindVertexArray(0);
+  int sceneDraws = 0;
+  for (const auto& station : snapshot.stations)
+    if (station.name == "KEPLER" && stationSprite_.ready()) {
+      stationSprite_.renderQuad(worldMvp,sceneSpriteQuad(station.x,station.y,64)); ++sceneDraws;
+    }
+  for (std::size_t i = 0; i < snapshot.asteroids.size(); ++i) {
+    const auto& rock = snapshot.asteroids[i];
+    if (asteroidSprites_[i % 3].ready()) {
+      asteroidSprites_[i % 3].renderQuad(worldMvp,sceneSpriteQuad(rock.x,rock.y,rock.radius,0,rock.depleted ? .35f : 1));
+      ++sceneDraws;
+    }
+  }
+  if (!checkStage("scene-sprites")) return false;
+  functions_.glUseProgram(program_);
   functions_.glBindVertexArray(dynamicVertexArray_);
   functions_.glBindBuffer(GL_ARRAY_BUFFER, dynamicVertexBuffer_);
   functions_.glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(dynamic.size() * sizeof(Vertex)),
@@ -597,6 +681,13 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
   functions_.glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(dynamic.size()));
   if (!checkStage("dynamic-draw")) return false;
   functions_.glBindVertexArray(0);
+
+  if (texturedShip) {
+    shipSprite_.render(worldMvp, snapshot.player.x, snapshot.player.y, snapshot.player.yaw,
+      snapshot.incomingDamage, snapshot.player.destroyed);
+    if (!checkStage("ship-sprite")) return false;
+    functions_.glUseProgram(program_);
+  }
 
   const auto hudMvp = math::orthographic(0, uiWidth, uiHeight, 0, -1, 1);
   functions_.glUniformMatrix4fv(mvpLocation_, 1, GL_FALSE, hudMvp.value.data());
@@ -610,14 +701,33 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
   functions_.glBindVertexArray(0);
   functions_.glUseProgram(0);
   if (!checkStage("unbind")) return false;
+  const bool outfitPreview = shipSprite_.ready() && snapshot.ui.activeHullId == "SIDEWINDER" &&
+    snapshot.ui.screen == UiScreen::outfitting && !snapshot.ui.inventoryPanel && !snapshot.ui.industryPanel;
+  if (outfitPreview) {
+    // Unobstructed catalogue margin, outside all action labels. Same art and
+    // filtering as flight; no new control or change to the existing hitboxes.
+    const float centreY = layout.originY + 270 * layout.scale;
+    auto preview = sceneSpriteQuad(layout.originX + 838 * layout.scale,centreY,72 * layout.scale);
+    for (auto& vertex : preview) vertex.y = 2 * centreY - vertex.y;
+    shipSprite_.renderQuad(hudMvp,preview);
+    if (!checkStage("outfit-preview")) return false;
+  }
   TextRenderStats textStats;
   const auto textMvp = math::orthographic(0, uiWidth, uiHeight, 0, -1, 1);
   if (!textRenderer_.render(textMvp, cockpitText.vertices, cockpitText.glyphs,
                             checkErrors, &textStats, error)) return false;
   if (!checkStage("text")) return false;
   if (stats) {
-    stats->drawCalls = 3 + textStats.drawCalls;
-    stats->staticVertices = staticVertexCount_;
+    std::size_t sceneBytes = stationSprite_.ready() ? 256 * 256 * 4 : 0;
+    std::size_t sceneTextures = stationSprite_.ready() ? 1 : 0;
+    for (const auto& sprite : asteroidSprites_) if (sprite.ready()) { sceneBytes += kShipSpriteBytes; ++sceneTextures; }
+    stats->sceneDrawCalls = sceneDraws;
+    stats->sceneTextureBytes = sceneBytes;
+    stats->drawCalls = 3 + textStats.drawCalls + (snapshot.ui.showGrid ? 1 : 0) + sceneDraws +
+      (texturedShip ? 1 : 0) + (outfitPreview ? 1 : 0);
+    stats->shipDrawCalls = texturedShip ? 1 : 0;
+    stats->shipTextureBytes = shipSprite_.ready() ? kShipSpriteBytes : 0;
+    stats->staticVertices = snapshot.ui.showGrid ? staticVertexCount_ : starVertexCount_;
     stats->worldVertices = dynamic.size();
     stats->hudVertices = hud.size();
     stats->textVertices = textStats.vertices;
@@ -626,9 +736,9 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
     stats->textComponents = textStats.components;
     stats->textBytes = textStats.uploadedBytes;
     stats->textDrawCalls = textStats.drawCalls;
-    stats->dynamicVertices = dynamic.size() + hud.size();
+    stats->dynamicVertices = dynamic.size() + hud.size() + (texturedShip ? 6 : 0) + (sceneDraws + (outfitPreview ? 1 : 0)) * 6;
     stats->glyphs = textStats.glyphs;
-    stats->textures = textStats.textures;
+    stats->textures = textStats.textures + (shipSprite_.ready() ? 1 : 0) + sceneTextures;
     stats->atlasWidth = textStats.atlasWidth;
     stats->atlasHeight = textStats.atlasHeight;
     stats->atlasBytes = textStats.atlasBytes;
@@ -642,6 +752,9 @@ bool CoreRenderer::render(int width, int height, const PresentationSnapshot& sna
 }
 
 void CoreRenderer::release() {
+  stationSprite_.release();
+  for (auto& sprite : asteroidSprites_) sprite.release();
+  shipSprite_.release();
   textRenderer_.release();
   if (functions_.glDeleteBuffers && staticVertexBuffer_) functions_.glDeleteBuffers(1, &staticVertexBuffer_);
   if (functions_.glDeleteBuffers && dynamicVertexBuffer_) functions_.glDeleteBuffers(1, &dynamicVertexBuffer_);

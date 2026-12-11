@@ -1,6 +1,91 @@
 # HELION current development handoff
 
-## Current checkpoint: compact core HUD / local-only review · 2026-12-09 UTC
+## Current checkpoint: Kepler scene/interface local visual review · 2026-12-10 UTC
+
+Active continuation branch: `visual/kepler-scene-interface`. Sole starting point:
+unpublished Driftjack prototype `d26cd19883259db9c7902e9587d88b0c56d349b1`, preserved
+on `visual/driftjack-art-prototype`. Verified remote main remains `a5bece6` at
+preflight. This milestone includes that unpublished dependency; no standalone
+publication against main is implied.
+
+Read [scene execution/results/limits](KEPLER_SCENE_PRESENTATION.md) and
+[new asset provenance](../../art/prototypes/kepler-scene/README.md). One original
+station and three asteroid masters came from separate text-only image generation;
+no reference/archive image was supplied. The retained Driftjack and new art are
+proposed prototypes, not canon/production admission. Existing bounded sprite
+loading/fallback/cleanup is reused. B toggles grid in core flight, default off.
+GSC/industry/module/slot/connection/activity labels are clearer; raw technical
+IDs/diagnostics remain secondary. Outfitting has a larger unchanged ship preview.
+No server/shared, wire/save/ID, geometry or industrial/economic change.
+
+Final checks: 31/31 client regressions and 29 genuine before/after pairs PASS;
+legacy text/binary SDL/TLS TEST transactions, six intentionally GSC-only legacy
+fixture differences, private staged lookup and asset reproduction PASS. Independent
+TEST server build PASS; its general suite 35/40 has five documented channel
+assumptions, while STABLE server-only sanitizers 40 unique checks PASS across
+retained segments. See the execution record for interrupted attempts and limits.
+Fresh matching 305.041/305.037-second flights give p50 both 16.71ms, p95
+18.77/17.01ms, p99 20.34/17.94ms and sampled peak RSS 97.69/93.39MiB. Candidate
+texture storage is 530KiB nominal. Baseline completed before reconnection and only
+the unfinished candidate ran afterward; source/binary hashes were unchanged.
+Background process conditions may differ: no causal speedup/memory-reduction claim.
+Validation records separate genuine min/native SDL/TLS gameplay from offline
+fixtures and art previews. Paired 305-second flights are one comparison, not proof
+of speedup. Client ASan/UBSan remains inconclusive; server-only checks do not
+establish SDL client sanitizer coverage. Owner-held continuation contains exact
+binary/source/diff/gallery/test/timing receipts and retained failed attempts.
+Private locators/runtime keys/verifiers/saves do not belong in Git or exports.
+
+**Stop for owner visual review after validated local commits.** No push/PR/merge,
+deployment, installed-client/PROVING change, compiler/system upgrade, G4, Commander
+or Production. Preserve accepted operational 0.2.5 TEST source `bd4e249`, original
+private checkout, credentials/state/startup and every rollback/forensic chain.
+Credential-backed screenshots remain disabled; all fresh worlds/accounts are
+synthetic and local. Codex primary, Gemini priority fallback; no provider-specific
+handoff or competing authority is introduced.
+
+## Historical checkpoint: first in-game Driftjack art / local-only review · 2026-12-10 UTC
+
+Main `a5bece6b98cdd175f76e54cab03be939a644d02b` normally merged compact-HUD PR #16,
+with approved parent/head/tree verified and main run 122 PASS 60 native/40 configured
+sanitizer checks/TGZ+DEB. These are baseline results, not prototype CI.
+The active prototype branch is `visual/driftjack-art-prototype`.
+
+The owner authorized one local Driftjack graphics prototype and related checks/
+source/asset documentation, ending at a reviewed local commit. Read
+[execution and results](DRIFTJACK_ART_PROTOTYPE.md) and
+[asset provenance/authoring](../../art/prototypes/driftjack/README.md). One new
+text-only generated source is proposed art, not canon or production approval.
+Archive sheets were inspected privately but never copied/traced/supplied to
+generation/admitted into Git. Runtime is an optional 128px BMP V4; old core geometry
+is the missing/corrupt/oversized fallback. Other hulls and legacy keep their art.
+No server/shared gameplay, collision, targeting, protocol/save, equipment or
+monetary rule changed. The 37×37 visual quad preserves square pixels; this is not
+a change to collision geometry. Existing input drives cosmetic thrust only.
+
+Fresh evidence: eleven focused unit checks; five client/render regressions
+including 60 core fixtures; actual TLS/SDL route with normal NPC damage and thrust/
+turning; min/native captures; independent client/server builds; private staged
+asset lookup; six identical legacy and two identical missing-core-art image pairs.
+Paired 305s flights at 1366×768/core/IntelHD3000 passed; p95 17.40→17.39ms and peak
+sampled RSS 92.06→92.58MiB. The baseline had a 210.6ms gap; causation is unverified.
+Do not claim a robust speedup, a resolved legacy 118.5ms gap, GPU latency or client
+ASan/UBSan coverage. Prior local compiler failures remain inconclusive; no new
+compiler installation or client-sanitizer retry is part of this task.
+
+**Next stop:** owner visual review of the bounded local commit/diff and genuine
+before/after gallery. No push, PR, merge, deployment, installed-client or PROVING
+access/restart/state changes. Keep accepted 0.2.5 TEST source `bd4e249`, matching
+operational clients, credentials and rollback/forensic chains unchanged. Original
+private checkout and sealed evidence are untouched. All new worlds/identities are
+synthetic local TEST; credential-backed captures/export exclusions stay intact.
+G4 and other art integration require separate authorization; Commander/Production
+remain deferred. Recommend a bounded Kepler station study next, not implementation.
+Codex primary; Gemini priority fallback. Owner-held continuation retains exact
+binary/source/asset hashes, failed attempts, receipts and gallery; no private
+locators, runtime keys/verifiers/saves or archive art belong in tracked documents.
+
+## Historical checkpoint: compact core HUD / local-only review · 2026-12-09 UTC
 
 G3 closure PR #15 merged normally at `ec9506b8c5b9607d24719524adb7cc29f58334ba`
 from approved base `2f4da5c` and head `b2b95be`. Its tree equals the reviewed seven

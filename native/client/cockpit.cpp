@@ -39,6 +39,16 @@ void appendUiLine(CockpitTextBatch& batch, const HudLayout& layout, float y,
     std::string(selected ? "> " : "  ") + std::string(value), width, 150);
 }
 
+std::string boundedResult(std::string value, std::size_t limit) {
+  constexpr std::string_view suffix = " / H DETAILS";
+  if (value.size() <= limit) return value;
+  std::size_t count = limit - suffix.size();
+  const auto space = value.rfind(' ', count);
+  if (space != std::string::npos && space > 0) count = space;
+  value.resize(count);
+  return value + std::string(suffix);
+}
+
 bool ownsModule(const UiState& state, std::string_view id) {
   return std::find(state.ownedModules.begin(), state.ownedModules.end(), id) != state.ownedModules.end();
 }
@@ -68,9 +78,11 @@ std::string oneDecimal(double value) {
 void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
                        const PresentationSnapshot& snapshot) {
   const auto& ui = snapshot.ui;
-  appendLine(batch, layout, 24, 18, 2.0f, white, "HELION / " + uiScreenName(ui.screen), 900, 80);
+  appendLine(batch, layout, 24, 18, 2.0f, white, "HELION / " + uiScreenTitle(ui), 900, 80);
+  const bool connectionDetails = ui.screen == UiScreen::account || ui.screen == UiScreen::graphics || ui.screen == UiScreen::error;
   appendLine(batch, layout, 24, 44, 1.15f, muted,
-    ui.connectionStatus.empty() ? "COMMAND LINK / TLS VERIFIED" : ui.connectionStatus, 900, 100);
+    connectionDetails ? ui.connectionStatus : !snapshot.connected ? "LINK OFFLINE" :
+    snapshot.authenticated ? "LINK ONLINE / AUTHENTICATED" : "LINK ONLINE / SIGN IN", 900, 100);
   appendLine(batch, layout, 24, 76, 1.05f, teal,
     "F1 STATION  F2 PROFILE  F3 OPTIONS  F4 MARKET  F5 MISSION  F6 OUTFIT  F7 UNINET  F8 GRAPHICS  ESC BACK", 900, 150);
 
@@ -88,7 +100,7 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
       "SHIPYARD / HULLS AND OWNED FLEET", "PROFILE / REPUTATION", "UNINET / NEWS", "OPTIONS / CONTROLS", "GRAPHICS / DIAGNOSTICS",
       "LAUNCH INTO KEPLER", "REPAIR SHIP", "REFUEL SHIP"};
     appendUiLine(batch, layout, 124, false, snapshot.stationContext + " / DOCKED SERVICES", teal);
-    appendUiLine(batch, layout, 150, false, std::to_string(snapshot.credits) + " CR / HULL " +
+    appendUiLine(batch, layout, 150, false, std::to_string(snapshot.credits) + " GSC / HULL " +
       std::to_string(snapshot.player.hull) + "/" + std::to_string(snapshot.player.maxHull) + " / FUEL " +
       std::to_string(static_cast<int>(std::ceil(snapshot.player.fuel))) + "/" +
       std::to_string(static_cast<int>(std::ceil(snapshot.player.maxFuel))));
@@ -98,8 +110,8 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
   } else if (ui.screen == UiScreen::market) {
     const int station = std::clamp(snapshot.player.station, 0, static_cast<int>(flight::kStations.size()) - 1);
     const auto& prices = flight::kStations[static_cast<std::size_t>(station)];
-    appendUiLine(batch, layout, 124, false, snapshot.stationContext + " / PRICES ARE SERVER-VALIDATED", teal);
-    appendUiLine(batch, layout, 154, false, "CREDITS " + std::to_string(snapshot.credits) + " / HOLD " +
+    appendUiLine(batch, layout, 124, false, snapshot.stationContext + " / PRICES IN GSC / SERVER-VALIDATED", teal);
+    appendUiLine(batch, layout, 154, false, "GSC " + std::to_string(snapshot.credits) + " / HOLD " +
       std::to_string(ui.inventoryKnown ? ui.cargoUsed : flight::cargoUsed(snapshot.player)) + "/" + std::to_string(ui.cargoCapacity));
     const std::array<std::string, 3> rows = {"FOOD / BUY " + std::to_string(prices.foodBuy) + " / SELL " +
       std::to_string(prices.foodSell) + " / OWNED " + std::to_string(snapshot.player.food),
@@ -126,13 +138,13 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
     appendUiLine(batch, layout, 270, false, choice == 0 ? "ACCEPT / MINE / DOCK AT KEPLER / SELL ORE / TURN IN" :
       choice == 1 ? "BUY 2 PARTS AT CINDER (650, 0) / DELIVER TO KEPLER (0, 0)" :
       "FIT PULSE LASER / LAUNCH / DEFEAT A RED WAKE RAIDER");
-    appendUiLine(batch, layout, 300, false, choice == 0 ? "REWARD / 250 CR / 25 XP / ORION +10 / KEPLER +5" :
-      choice == 1 ? "REWARD / 250 CR / 30 XP / KEPLER +10 / CONSUMES 2 PARTS" :
-      "KILL REWARD / 100 CR / 25 XP / 1 SALVAGE / KEPLER +5 / RED WAKE -10");
+    appendUiLine(batch, layout, 300, false, choice == 0 ? "REWARD / 250 GSC / 25 XP / ORION +10 / KEPLER +5" :
+      choice == 1 ? "REWARD / 250 GSC / 30 XP / KEPLER +10 / CONSUMES 2 PARTS" :
+      "KILL REWARD / 100 GSC / 25 XP / 1 SALVAGE / KEPLER +5 / RED WAKE -10");
     appendUiLine(batch, layout, 334, false, choice == 0 ?
       std::string("ORE MINED / ") + (ui.missionOreMined ? "YES" : "NO") + " / DELIVERY " + (ui.oreDelivered ? "RECORDED" : "SELL AT KEPLER") :
       choice == 1 ? "CINDER PURCHASES / " + std::to_string(ui.career.purchased) + "/2 / PARTS IN HOLD " + std::to_string(snapshot.player.parts) :
-      "PULSE LASER / 650 CR / RANGE 240 / DAMAGE 25 / RECHARGE 1 SECOND");
+      "PULSE LASER / 650 GSC / RANGE 240 / DAMAGE 25 / RECHARGE 1 SECOND");
     appendUiLine(batch, layout, 370, false, "UP/DOWN OR CLICK CONTRACT / ENTER ACCEPT OR TURN IN", muted);
   } else if (ui.screen == UiScreen::outfitting && ui.industryPanel) {
     const char* tabs[] = {"1 RECIPES","2 BLUEPRINTS","3 JOBS","4 MATERIALS"};
@@ -144,7 +156,7 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
     if (ui.industryTab == 0 && ui.selected >= 0 && ui.selected < static_cast<int>(industry::recipes().size())) {
       const auto& r = industry::recipes()[static_cast<std::size_t>(ui.selected)];
       std::vector<std::string> inputs;
-      for (std::size_t n = 0; n < industry::kItemCount; ++n) if (r.inputs[n]) inputs.push_back(std::to_string(r.inputs[n]) + " " + industry::items()[n].id);
+      for (std::size_t n = 0; n < industry::kItemCount; ++n) if (r.inputs[n]) inputs.push_back(std::to_string(r.inputs[n]) + " " + industry::items()[n].name);
       for (int row = 0; row < 2; ++row) {
         std::string line = row == 0 ? "INPUT / " : "        ";
         for (std::size_t n = static_cast<std::size_t>(row * 3); n < std::min(inputs.size(), static_cast<std::size_t>(row * 3 + 3)); ++n) line += inputs[n] + "  ";
@@ -170,11 +182,12 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
       const auto shortId = a.id.size() <= 12 ? a.id : ".." + a.id.substr(a.id.size() - 10);
       std::string location = a.location == "station" ? a.station + " STORAGE" :
         a.ship == ui.activeShipInstance ? a.location : "OTHER SHIP / " + a.location;
-      if (a.location == "fit") location += " " + a.slot + (a.effective ? " ACTIVE" : " STANDBY");
+      if (a.location == "fit") location = (a.ship == ui.activeShipInstance ? "" : "OTHER SHIP / ") +
+        uiSlotDisplayName(a.slot) + (a.effective ? " ACTIVE" : " STANDBY");
       appendUiLine(batch, layout, 238 + n * 23, ui.selected == static_cast<int>(n) + 3,
-        shortId + " / " + a.definition + " / " + location);
+        shortId + " / " + uiModuleDisplayName(a.definition) + " / " + location);
     }
-    appendUiLine(batch, layout, 463, false, "TARGET / " + uiInventoryAddress(ui), muted, 400);
+    appendUiLine(batch, layout, 463, false, "TARGET / " + uiSlotDisplayName(uiInventoryAddress(ui)), muted, 400);
     appendLine(batch, layout, 720, 463, 1.35f, muted, "QTY " + std::to_string(ui.quantity), 105);
   } else if (ui.screen == UiScreen::outfitting) {
     appendUiLine(batch, layout, 124, false, "MODULE CATALOGUE / OWNERSHIP AND FITTING ARE SERVER-VALIDATED", teal);
@@ -183,10 +196,13 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
       const auto& module = helion::loadout::kCatalogue[i];
       const bool owned = ownsModule(ui, module.id);
       const bool fitted = fittedModule(ui, module.slot, module.id);
-      const std::string row = std::string(module.id) + " / " + helion::loadout::slotTypeName(module.slotType) +
-        " / " + helion::ships::slotSizeName(module.size) + " / " +
-        (owned ? (fitted ? "FITTED" : "OWNED") : std::to_string(module.purchasePrice) + " CR");
-      appendUiLine(batch, layout, 158 + static_cast<float>(i) * 35, static_cast<int>(i) == ui.selected, row);
+      const char* slotLabel = module.slotType == loadout::SlotType::weaponHardpoint ? "HARDPOINT" :
+        module.slotType == loadout::SlotType::coreInternal ? "CORE" :
+        module.slotType == loadout::SlotType::optionalInternal ? "OPTIONAL" : "UTILITY";
+      const std::string row = std::string(module.displayName) + " / " + slotLabel +
+        " / SIZE " + std::to_string(static_cast<int>(module.size)) + " / " +
+        (owned ? (fitted ? "FITTED" : "OWNED") : std::to_string(module.purchasePrice) + " GSC");
+      appendUiLine(batch, layout, 158 + static_cast<float>(i) * 35, static_cast<int>(i) == ui.selected, row, white, 680);
     }
     const auto& selected = helion::loadout::kCatalogue[static_cast<std::size_t>(
       std::clamp(ui.selected, 0, static_cast<int>(maxRows) - 1))];
@@ -194,9 +210,11 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
     const auto fit = activeHull ? helion::loadout::compatibility(selected, *activeHull) :
       helion::loadout::FitCompatibility{};
     appendUiLine(batch, layout, 408, false, std::string("SELECTED / ") + selected.displayName + " / " +
-      helion::loadout::effectSummary(selected) + " / " +
-      (fit.compatible ? "COMPATIBLE" : std::string("INCOMPATIBLE / ") + helion::loadout::fitIssueName(fit.issue)), muted);
+      uiModuleEffectLabel(selected.id) + " / " +
+      (fit.compatible ? "COMPATIBLE" : std::string("INCOMPATIBLE / ") + uiActivityMessage(helion::loadout::fitIssueName(fit.issue))), muted);
     appendUiLine(batch, layout, 430, false, "B BUY  F FIT  R REMOVE SLOT  ENTER FIT/BUY / SERVER VALIDATES", muted);
+    appendLine(batch, layout, 34, 560, 1.0f, muted, std::string("TECHNICAL ID / ") + selected.id +
+      " / SLOT TYPE " + loadout::slotTypeName(selected.slotType), 880, 150);
   } else if (ui.screen == UiScreen::shipyard) {
     appendUiLine(batch, layout, 112, false, snapshot.stationContext + " / SERVER-AUTHORIZED INVENTORY", teal);
     if (ui.shipyardRows.empty()) appendUiLine(batch, layout, 160, false, "NO HULLS OR OWNED SHIPS REPORTED", muted);
@@ -206,7 +224,7 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
       const int last = std::min(static_cast<int>(ui.shipyardRows.size()), first + visible);
       for (int i = first; i < last; ++i) {
         const auto& row = ui.shipyardRows[static_cast<std::size_t>(i)];
-        const std::string summary = (row.owned ? "OWNED / " + row.state : std::to_string(row.price) + " CR") +
+        const std::string summary = (row.owned ? "OWNED / " + row.state : std::to_string(row.price) + " GSC") +
           " / " + row.displayName + " / " + row.shipClass + " / " + row.padSize;
         appendUiLine(batch, layout, 148 + static_cast<float>(i - first) * 38, i == ui.selected, summary);
       }
@@ -223,7 +241,7 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
     }
   } else if (ui.screen == UiScreen::profile) {
     appendUiLine(batch, layout, 124, false, "COMMANDER / " + snapshot.commanderName, teal);
-    appendUiLine(batch, layout, 154, false, std::to_string(snapshot.credits) + " CR / " + std::to_string(snapshot.experience) + " XP");
+    appendUiLine(batch, layout, 154, false, std::to_string(snapshot.credits) + " GSC / " + std::to_string(snapshot.experience) + " XP");
     appendUiLine(batch, layout, 184, false, "SALVAGE " + std::to_string(ui.salvage) + " / ENGINE LEVEL " + std::to_string(ui.engineLevel));
     appendUiLine(batch, layout, 214, false, "HULL LEVEL " + std::to_string(ui.hullLevel) + " / CARGO " +
       std::to_string(ui.inventoryKnown ? ui.cargoUsed : flight::cargoUsed(snapshot.player)) + "/" + std::to_string(ui.cargoCapacity));
@@ -272,6 +290,7 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
     }
     appendUiLine(batch, layout, 294, false, "OPENGL 3.3 CORE / FIXED-FUNCTION CALLS DISABLED");
     appendUiLine(batch, layout, 328, false, "AUTO PREFERS HARDWARE CORE / FALLS BACK TO LEGACY", muted);
+    appendUiLine(batch, layout, 362, false, "RAW PROTOCOL / --terminal OR LEGACY COMMAND CONSOLE", muted);
   } else if (ui.screen == UiScreen::help) {
     const std::array<const char*, 10> guide{{
       "KEPLER NEEDS PILOTS. ORION NEEDS ORE. RED WAKE THREATENS THE SUPPLY ROUTE.",
@@ -294,7 +313,7 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
     appendUiLine(batch, layout, 136, false, "KEPLER AUTHORITY / ESTABLISHED PILOT RECOGNITION", teal);
     appendUiLine(batch, layout, 184, false, "YOU SUPPLIED ORION, RESTORED KEPLER SUPPLIES AND ANSWERED RED WAKE.");
     appendUiLine(batch, layout, 222, false, "YOUR THREE CONTRACTS ARE COMPLETE. YOUR COMMANDER IS SAVED.");
-    appendUiLine(batch, layout, 270, false, std::to_string(snapshot.credits) + " CR / " +
+    appendUiLine(batch, layout, 270, false, std::to_string(snapshot.credits) + " GSC / " +
       std::to_string(snapshot.experience) + " XP / SALVAGE " + std::to_string(ui.salvage), amber);
     appendUiLine(batch, layout, 310, false, standingText(snapshot, "authority.kepler"));
     appendUiLine(batch, layout, 354, false, "THE FRONTIER REMAINS ACTIVE. MINE, TRADE, REFIT AND PATROL.");
@@ -311,7 +330,25 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
     appendLine(batch, layout, control.rect.x + 8, control.rect.y + 12, 1.35f,
       control.enabled ? white : muted, label, control.rect.width - 16, 64);
   }
-  if (!ui.statusMessage.empty()) appendUiLine(batch, layout, 520, false, ui.statusMessage, amber, 880);
+  // Keep the station footer complete at the minimum viewport. Wrap the bounded
+  // result across two lines instead of silently truncating its final words.
+  std::string remaining = uiActivityMessage(ui.statusMessage);
+  for (int row = 0; row < 2 && !remaining.empty(); ++row) {
+    std::size_t count = std::min<std::size_t>(remaining.size(), 120);
+    if (count < remaining.size()) {
+      const auto space = remaining.rfind(' ', count);
+      if (space != std::string::npos && space > 0 && remaining.size() - space - 1 <= 120) count = space;
+    }
+    appendLine(batch, layout, 34, 520 + row * 18, 1.15f, amber, remaining.substr(0, count), 880, 120);
+    remaining.erase(0, count);
+    while (!remaining.empty() && remaining.front() == ' ') remaining.erase(0, 1);
+  }
+  if (ui.screen == UiScreen::outfitting && ui.inventoryPanel && !ui.industryPanel && ui.selected >= 3 &&
+      ui.selected - 3 < static_cast<int>(ui.inventoryAssets.size())) {
+    const auto& asset = ui.inventoryAssets[static_cast<std::size_t>(ui.selected - 3)];
+    appendLine(batch, layout, 34, 560, 1.0f, muted, "TECHNICAL ID / " + asset.definition + " / SLOT " + asset.slot, 880, 150);
+    appendLine(batch, layout, 34, 578, 1.0f, muted, "ASSET / " + asset.id, 880, 150);
+  }
 }
 
 const PresentationContact* selectedTarget(const PresentationSnapshot& snapshot) {
@@ -344,7 +381,23 @@ std::string flightWarning(const PresentationSnapshot& snapshot) {
   if (snapshot.incomingDamage) return "INCOMING DAMAGE";
   if (snapshot.player.hull <= snapshot.player.maxHull / 4) return "LOW HULL / DOCK FOR REPAIR";
   if (snapshot.player.fuel <= snapshot.player.maxFuel * .2) return "LOW FUEL / RETURN TO STATION";
+  if (snapshot.ui.statusMessage.rfind("ERR ", 0) == 0)
+    return boundedResult(uiActivityMessage(snapshot.ui.statusMessage), 38);
   return {};
+}
+
+std::string flightStatusText(const PresentationSnapshot& snapshot) {
+  if (!snapshot.connected || !snapshot.authenticated || snapshot.player.destroyed ||
+      snapshot.miningActive || snapshot.weaponFired) return stateText(snapshot);
+  const auto result = uiActivityMessage(snapshot.ui.statusMessage);
+  if (!result.empty()) return boundedResult(std::string(snapshot.player.docked ? "DOCKED / " : "FLIGHT / ") + result, 75);
+  return stateText(snapshot);
+}
+
+std::string flightSystemsText(const PresentationSnapshot& snapshot) {
+  return std::string(snapshot.player.docked ? "DOCKED" : "FLIGHT") +
+    (snapshot.player.weaponCooldown > 0 ? " / LASER RECHARGING" : " / LASER READY") +
+    (snapshot.ui.showGrid ? " / B GRID ON" : " / B GRID OFF");
 }
 
 std::vector<UiRect> coreFlightPanels(const PresentationSnapshot& snapshot) {
@@ -391,9 +444,7 @@ CockpitTextBatch buildCockpitText(const PresentationSnapshot& snapshot, int widt
     std::to_string(snapshot.ui.inventoryKnown ? snapshot.ui.cargoUsed : flight::cargoUsed(snapshot.player)) +
     "/" + std::to_string(snapshot.ui.cargoCapacity) + "  SPEED " +
     std::to_string(static_cast<int>(flight::speed(snapshot.player))), 620, 100);
-  appendLine(batch, layout, 660, 39, 1.1f, teal,
-    std::string(snapshot.player.docked ? "DOCKED" : "FLIGHT") +
-    (snapshot.player.weaponCooldown > 0 ? " / LASER RECHARGING" : " / LASER READY"), 276, 48);
+  appendLine(batch, layout, 660, 39, 1.1f, teal, flightSystemsText(snapshot), 276, 48);
   if (const auto* target = selectedTarget(snapshot)) {
     appendLine(batch, layout, 612, 80, 1.1f, target->hostile ? red : teal,
       "TARGET / " + target->id, 328, 64);
@@ -404,7 +455,7 @@ CockpitTextBatch buildCockpitText(const PresentationSnapshot& snapshot, int widt
   const auto warning = flightWarning(snapshot);
   if (!warning.empty()) appendLine(batch, layout, 292, 78, 1.2f, red, warning, 276, 48);
   appendLine(batch, layout, 24, 518, 1.0f, teal,
-    snapshot.ui.commandPending ? "WAIT / COMMAND IN PROGRESS" : stateText(snapshot), 460, 80);
+    snapshot.ui.commandPending ? "WAIT / COMMAND IN PROGRESS" : flightStatusText(snapshot), 460, 80);
   appendLine(batch, layout, 500, 518, 1.0f, muted,
     snapshot.stationContext + " / POS " + std::to_string(static_cast<int>(snapshot.player.x)) + "," +
     std::to_string(static_cast<int>(snapshot.player.y)), 440, 80);
@@ -436,7 +487,16 @@ CockpitTextBatch buildCockpitText(const PresentationSnapshot& snapshot, int widt
     for (std::size_t n = 0; n < count; ++n)
       appendLine(batch, layout, 368, 268 + n * 25, 1.05f, muted,
         snapshot.recentMessages[snapshot.recentMessages.size() - count + n], 568, 128);
-    appendLine(batch, layout, 368, 420, 1.05f, muted, "H / ESC CLOSE DETAILS / CONTROLS STAY BELOW", 568, 80);
+    // The collapsed result can direct the pilot here without losing the final
+    // words of a long server error. Existing panel space holds the full result.
+    std::string result = uiActivityMessage(snapshot.ui.statusMessage);
+    if (!result.empty()) result = "RESULT / " + result;
+    for (int row = 0; row < 3 && !result.empty(); ++row) {
+      const auto count = std::min<std::size_t>(90, result.size());
+      appendLine(batch, layout, 368, 365 + row * 18, 1.05f, white, result.substr(0, count), 568, 90);
+      result.erase(0, count);
+    }
+    appendLine(batch, layout, 368, 420, 1.05f, muted, "H / ESC CLOSE DETAILS / B GRID ON-OFF", 568, 80);
   }
   for (const auto& control : buildUiControls(snapshot.ui)) {
     const auto label = control.id == UiControlId::flightDetails && snapshot.ui.flightDetails ?

@@ -1,6 +1,31 @@
 # HELION engineering instructions
 
-## Current checkpoint: Kepler scene/interface presentation · 2026-12-10 UTC
+## Current checkpoint: G4 candidate review PR only — 2026-12-12
+
+The latest owner resumption authorizes finishing the existing G4 candidate,
+verification, documentation, local commits and one review PR. It supersedes the
+previous completion-through-playable-TEST boundary for this resumption. Do not
+merge, stop, upgrade, migrate or alter live PROVING or operational clients. Prepare
+the concrete TEST cutover package for owner review only. Read [execution](docs/development/G4_EXECUTION.md),
+[design](docs/design/G4_PULSE_LASER_RESEARCH.md), [migration](docs/development/G4_MIGRATION.md)
+and the current handoff. Preserve all existing work, evidence and installations.
+
+**Batch 14 is NOT VERIFIED COMPLETE. Batch 15 is NOT AUTHORIZED and was not started
+by this work.** Earlier closure claims below are historical reports, not a current
+verified completion verdict. G4 is the separately approved Industrial Age research
+slice, mapped by the roadmap to future Batch 16 dependencies; it does not close
+Batch 14 or authorize another batch.
+
+Preserve approved levels/fees/times, transactional locking, immutable snapshots,
+TEST/STABLE isolation and all security checks. No G5, additional products/tracks,
+Commander or Production. Local/hosted graphical fixtures are accelerated; normal-
+duration physical TEST acceptance remains an upgrade gate, not completed evidence.
+Credential-backed captures stay disabled. Client sanitizers remain inconclusive;
+art remains prototype. Upgrade readiness requires passing CI, authenticated fresh
+backup/restore and migration rehearsal, matching rollback binaries/state, and the
+required root-owned cutover receipt. Missing gates must remain explicitly missing.
+
+## Historical checkpoint: Kepler scene/interface presentation · 2026-12-10 UTC
 
 The owner authorized a bounded local scene milestone continuing unpublished
 Driftjack prototype `d26cd19883259db9c7902e9587d88b0c56d349b1` on separate branch

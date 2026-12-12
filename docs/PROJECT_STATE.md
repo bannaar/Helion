@@ -1,5 +1,29 @@
 # Helion project state
 
+## Governing recovery status — 2026-12-12
+
+Batch 14 is **NOT VERIFIED COMPLETE**; historical closure statements below are
+retained reports and do not establish current verification. Batch 15 is **NOT
+AUTHORIZED** and was not started. The Industrial Age overlay places G4 research
+among future Batch 16 dependencies. This separately approved G4 slice does not
+complete Batch 14 or authorize Batch 15/16 as a whole.
+
+Current authority ends at one G4 review PR and a reviewable TEST upgrade package.
+No merge, live PROVING migration/cutover, operational client change, G5, Commander
+or Production. See the current handoff and G4 execution record for verified results.
+
+## G4 Pulse Laser time research — in progress
+
+Owner-authorized local work from `203a445` on `g4/pulse-laser-time-research`;
+candidate0.2.6, industry schema2 and explicitly acknowledged time-research capability.
+Only owned Kepler Pulse Laser originals and approved levels1–3 are in scope.
+See [execution](development/G4_EXECUTION.md) and [design](design/G4_PULSE_LASER_RESEARCH.md).
+Candidate verification and one review PR are authorized; no merge or operational
+deployment during this resumption. Preserve
+accepted0.2.5 TEST server/client and all credentials/state; Commander/Production and
+unrelated expansion deferred. Existing graphics remain proposed prototype art.
+
+
 ## Current checkpoint: Kepler scene and interface presentation · 2026-12-10 UTC
 
 Local `visual/kepler-scene-interface` continues unpublished Driftjack prototype

@@ -95,7 +95,7 @@ std::string uiActivityMessage(std::string_view response) {
     "SHIPDEF ", "OWNEDSHIP ", "SHIPYARD ", "FLIGHT ", "FUEL ", "STATE ", "GALNET ",
     "HELION GRAPHICS ", "INFO ", "WELCOME ", "HELLO ", "PROTOCOL ", "TLS VERIFIED /", "TLS verified /", "GRAPHICS ",
     "INVENTORY ", "INDUSTRY ", "MODULE ", "COMBAT STATUS ", "> ", "OK PROTOCOL ", "OK LOGIN", "OK CREATED", "OK INPUT",
-    "OK BYE", "OK COMPANION AUTH "
+    "OK BYE", "OK COMPANION AUTH ", "OK INDUSTRY CAPABILITY "
   };
   for (const auto prefix : routine) if (response.rfind(prefix, 0) == 0) return {};
   if (response.rfind("UNINET / ", 0) == 0) return std::string(response.substr(0, 220));
@@ -111,6 +111,7 @@ std::string uiActivityMessage(std::string_view response) {
     if (split == std::string::npos) label = readableToken(token);
     else {
       const auto key = token.substr(0, split), value = token.substr(split + 1);
+      if (key == "capability") continue; // Receipt compatibility is diagnostic metadata.
       if (key == "module" || key == "definition") label = uiModuleDisplayName(value);
       else if (key == "slot") label = uiSlotDisplayName(value);
       else if (key == "asset" || key == "job" || key == "blueprint" || key == "instance") label = readableToken(key);
@@ -190,6 +191,7 @@ std::string uiControlName(UiControlId control) {
     case UiControlId::industryBuyOriginal: return "industry-buy-original";
     case UiControlId::industryBuyCopy: return "industry-buy-copy";
     case UiControlId::industryCopy: return "industry-copy";
+    case UiControlId::industryResearch: return "industry-research";
     case UiControlId::industryStore: return "industry-store";
     case UiControlId::industryWithdraw: return "industry-withdraw";
     case UiControlId::industryPrevious: return "industry-previous";
@@ -229,6 +231,7 @@ std::string uiButtonLabel(UiControlId control) {
     case UiControlId::industryBuyOriginal: return "ORIGINAL / 15000 GSC";
     case UiControlId::industryBuyCopy: return "ONE-RUN COPY / 50 GSC";
     case UiControlId::industryCopy: return "COPY SELECTED ORIGINAL";
+    case UiControlId::industryResearch: return "RESEARCH NEXT LEVEL / ENTER";
     case UiControlId::industryStore: return "STORE ALL";
     case UiControlId::industryWithdraw: return "WITHDRAW ONE";
     case UiControlId::industryPrevious: return "PREV ROWS";
@@ -380,25 +383,40 @@ std::vector<UiControl> buildUiControls(const UiState& state) {
     case UiScreen::outfitting: {
       addControl(controls, UiControlId::industryToggle, 615, 480, 325, 28, 0, state.industryAvailable && !state.commandPending && !state.industryLoading);
       if (state.industryPanel) {
-        for (int tab = 0; tab < 4; ++tab) addControl(controls, UiControlId::industryTab, 20 + tab * 230, 114, 220, 30, tab, state.authenticated);
+        for (int tab = 0; tab < 5; ++tab) addControl(controls, UiControlId::industryTab, 20 + tab * 184, 114, 174, 30, tab, state.authenticated);
         const int last = std::min(industryRowCount(state), state.scrollOffset + kIndustryVisibleRows);
         for (int row = state.scrollOffset; row < last; ++row)
           addControl(controls, UiControlId::industryRow, 20, 170 + (row - state.scrollOffset) * 27, 920, 26, row, state.authenticated);
         const bool ready = active && state.industryKnown && !state.industryLoading && state.industryStation == "KEPLER";
-        if (state.industryTab == 0) addControl(controls, UiControlId::industryStart, 20, 418, 300, 30, 0, ready);
+        const auto bp = std::find_if(state.industryView.blueprints.begin(),state.industryView.blueprints.end(),[&](const auto& b){return b.id==state.industryBlueprint;});
+        const bool unlocked = bp!=state.industryView.blueprints.end() && !industry::blueprintLocked(state.industryView,bp->id);
+        const bool queueRoom = std::none_of(state.industryView.jobs.begin(),state.industryView.jobs.end(),[](const auto& j){return j.phase=="queued";});
+        const bool bpSupported = bp!=state.industryView.blueprints.end() && (!bp->researchLevel || state.industryResearchNegotiated);
+        if (state.industryTab == 0) {
+          bool allowed=ready&&queueRoom;
+          if(state.selected>=0&&state.selected<static_cast<int>(industry::recipes().size())) {
+            const auto& r=industry::recipes()[static_cast<std::size_t>(state.selected)];
+            if(r.product!=industry::Recipe::Product::materials)allowed=allowed&&unlocked&&bpSupported&&(r.product!=industry::Recipe::Product::copy||bp->original)&&(bp->original||bp->runs>0);
+          } else allowed=false;
+          addControl(controls, UiControlId::industryStart, 20, 418, 300, 30, 0, allowed);
+        }
         if (state.industryTab == 1) {
           addControl(controls, UiControlId::industryBuyOriginal, 20, 418, 290, 30, 0, ready);
           addControl(controls, UiControlId::industryBuyCopy, 325, 418, 290, 30, 0, ready);
-          addControl(controls, UiControlId::industryCopy, 630, 418, 310, 30, 0, ready && !state.industryBlueprint.empty());
+          addControl(controls, UiControlId::industryCopy, 630, 418, 310, 30, 0, ready&&queueRoom&&unlocked&&bpSupported&&bp->original);
         }
         if (state.industryTab == 2) {
-          addControl(controls, UiControlId::industryClaim, 20, 418, 250, 30, 0, ready && !state.industryJob.empty());
-          addControl(controls, UiControlId::industryCancel, 290, 418, 250, 30, 0, ready && !state.industryJob.empty());
+          const auto job=std::find_if(state.industryView.jobs.begin(),state.industryView.jobs.end(),[&](const auto& j){return j.id==state.industryJob;});
+          const bool selected=job!=state.industryView.jobs.end();
+          const bool supported=selected&&((job->researchLevel==0&&job->nextLevel==0)||state.industryResearchNegotiated);
+          addControl(controls, UiControlId::industryClaim, 20, 418, 250, 30, 0, ready&&supported&&job->phase=="ready");
+          addControl(controls, UiControlId::industryCancel, 290, 418, 250, 30, 0, ready&&supported&&(job->phase=="queued"||job->phase=="active"));
         }
         if (state.industryTab == 3) {
           addControl(controls, UiControlId::industryStore, 20, 418, 250, 30, 0, active && state.industryKnown && !state.industryLoading);
           addControl(controls, UiControlId::industryWithdraw, 290, 418, 250, 30, 0, active && state.industryKnown && !state.industryLoading);
         }
+        if (state.industryTab == 4) addControl(controls, UiControlId::industryResearch,20,418,450,30,0,industryResearchBlockedReason(state).empty());
         addControl(controls, UiControlId::industryPrevious, 20, 480, 170, 28, 0, state.scrollOffset > 0);
         addControl(controls, UiControlId::industryNext, 205, 480, 170, 28, 0, state.scrollOffset < uiMaxScroll(state));
         addControl(controls, UiControlId::industryRefresh, 390, 480, 200, 28, 0, !state.commandPending && !state.industryLoading);
@@ -599,14 +617,31 @@ bool readInventoryLine(UiState& state, std::string_view line) {
 }
 
 int industryRowCount(const UiState& s) {
-  return s.industryTab == 0 ? static_cast<int>(industry::recipes().size()) : s.industryTab == 1 ? static_cast<int>(s.industryView.blueprints.size()) : s.industryTab == 2 ? static_cast<int>(s.industryView.jobs.size()) : static_cast<int>(industry::kItemCount);
+  return s.industryTab == 0 ? static_cast<int>(industry::recipes().size()) : (s.industryTab == 1 || s.industryTab == 4) ? static_cast<int>(s.industryView.blueprints.size()) : s.industryTab == 2 ? static_cast<int>(s.industryView.jobs.size()) : static_cast<int>(industry::kItemCount);
+}
+std::string industryResearchBlockedReason(const UiState& s) {
+  if(!s.industryResearchAvailable)return "SERVER DOES NOT SUPPORT G4 RESEARCH";
+  if(!s.industryResearchNegotiated)return "G4 CAPABILITY NOT YET CONFIRMED";
+  if(!s.authenticated)return "SIGN IN TO RESEARCH";
+  if(!s.connected||s.destroyed)return "RESTORE THE SHIP CONNECTION BEFORE RESEARCH";
+  if(!s.docked || s.industryStation!="KEPLER")return "DOCK AT KEPLER TO RESEARCH";
+  if(s.commandPending)return "WAIT / COMMAND IN PROGRESS";
+  if(s.industryLoading || !s.industryKnown)return "WAIT / INDUSTRY SNAPSHOT LOADING";
+  const auto b=std::find_if(s.industryView.blueprints.begin(),s.industryView.blueprints.end(),[&](const auto& x){return x.id==s.industryBlueprint;});
+  if(b==s.industryView.blueprints.end())return "SELECT AN OWNED PULSE LASER ORIGINAL";
+  if(!b->original)return "COPIES CANNOT BE RESEARCHED OR COPIED";
+  if(industry::blueprintLocked(s.industryView,b->id))return "ORIGINAL LOCKED / CLAIM OR CANCEL ITS CONFLICTING JOB";
+  if(b->researchLevel>=industry::kMaxResearchLevel)return "MAXIMUM TIME RESEARCH LEVEL THREE";
+  if(std::any_of(s.industryView.jobs.begin(),s.industryView.jobs.end(),[](const auto& j){return j.phase=="queued";}))return "QUEUE FULL / ONE ACTIVE + ONE QUEUED";
+  if(s.industryCredits<industry::researchFee(b->researchLevel+1))return "INSUFFICIENT GSC FOR THE NEXT UPGRADE";
+  return {};
 }
 std::string industryRowLabel(const UiState& s, int row) {
   if (row < 0 || row >= industryRowCount(s)) return {};
   const auto n = static_cast<std::size_t>(row);
-  if (s.industryTab == 0) { const auto& r = industry::recipes()[n]; return std::string(r.id) + " / " + std::to_string(r.fee) + " GSC / " + std::to_string(r.durationMs / 1000) + " S"; }
-  if (s.industryTab == 1) { const auto& b = s.industryView.blueprints[n]; return b.id.substr(b.id.size() > 18 ? b.id.size() - 18 : 0) + (b.original ? " / ORIGINAL / REUSABLE" : " / COPY / RUNS " + std::to_string(b.runs)); }
-  if (s.industryTab == 2) { const auto& j = s.industryView.jobs[n]; return j.id.substr(j.id.size() > 14 ? j.id.size() - 14 : 0) + " / " + j.recipe + " / " + j.phase + " / " + std::to_string((j.remainingMs + 999) / 1000) + " S"; }
+  if (s.industryTab == 0) { const auto& r = industry::recipes()[n];auto duration=r.durationMs;for(const auto& b:s.industryView.blueprints)if(b.id==s.industryBlueprint&&r.product==industry::Recipe::Product::laser)duration=industry::assemblyDurationMs(duration,b.researchLevel);return readableToken(r.id) + " / " + std::to_string(r.fee) + " GSC / " + std::to_string(duration / 1000) + " S"; }
+  if (s.industryTab == 1 || s.industryTab == 4) { const auto& b = s.industryView.blueprints[n]; return b.id.substr(b.id.size() > 18 ? b.id.size() - 18 : 0) + (b.original ? " / ORIGINAL / REUSABLE" : " / COPY / RUNS " + std::to_string(b.runs)) + " / TIME L" + std::to_string(b.researchLevel) + (industry::blueprintLocked(s.industryView,b.id)?" / LOCKED":""); }
+  if (s.industryTab == 2) { const auto& j = s.industryView.jobs[n]; return j.id.substr(j.id.size() > 14 ? j.id.size() - 14 : 0) + " / " + readableToken(j.recipe) + " / " + j.phase + " / " + std::to_string((j.remainingMs + 999) / 1000) + " S"; }
   auto c = s.industryView.cargo.find(s.activeShipInstance), st = s.industryView.stations.find(s.industryStation);
   return std::string(industry::items()[n].name) + " / CARGO " + std::to_string(c == s.industryView.cargo.end() ? 0 : c->second[n]) + " / STORAGE " + std::to_string(st == s.industryView.stations.end() ? 0 : st->second[n]);
 }
@@ -641,15 +676,35 @@ bool readIndustryLine(UiState& s, std::string_view line) {
     std::uint64_t original=0,runs=0,revision=0;
     if (!bounded("id")||!bounded("origin")||!number("original",1,original)||!number("runs",1,runs)||!number("revision",1,revision)||revision!=1||s.industryPendingView.blueprints.size()>=industry::kBlueprintLimit)return false;
     if(std::any_of(s.industryPendingView.blueprints.begin(),s.industryPendingView.blueprints.end(),[&](const auto& b){return b.id==f["id"];}))return false;
-    s.industryPendingView.blueprints.push_back({f["id"],original==1,static_cast<int>(runs),1,f["origin"]});return true;
+    industry::Blueprint b;b.id=f["id"];b.original=original==1;b.runs=static_cast<int>(runs);b.revision=1;b.origin=f["origin"];
+    if(f.count("level")) {
+      std::uint64_t level=0,policy=0,locked=0;
+      if(!number("level",3,level)||!number("policy",1,policy)||policy!=1||!number("locked",1,locked)||!bounded("source-original")||!bounded("acquired-event")||!f.count("research-events"))return false;
+      b.researchLevel=static_cast<int>(level);b.policyRevision=static_cast<int>(policy);b.sourceOriginal=f["source-original"]=="none"?"":f["source-original"];b.acquiredEvent=f["acquired-event"];
+      std::istringstream events(f["research-events"]);std::string event;
+      for(std::size_t n=0;n<3;++n){if(!std::getline(events,event,',')||event.empty()||event.size()>=128)return false;b.researchEvents[n]=event=="-"?"":event;}
+      if(std::getline(events,event,',')||f["research-events"].back()==',')return false;
+    } else if(s.industryResearchNegotiated)return false;
+    s.industryPendingView.blueprints.push_back(std::move(b));return true;
   }
   if (kind == "JOB") {
     std::uint64_t revision=0,remaining=0;
-    if(!bounded("id")||!bounded("recipe")||!bounded("phase")||!bounded("blueprint")||!bounded("output")||!number("revision",1,revision)||revision!=1||!number("remaining-ms",720000,remaining)||s.industryPendingView.jobs.size()>=industry::kJobLimit)return false;
+    if(!bounded("id")||!bounded("recipe")||!bounded("phase")||!bounded("blueprint")||!bounded("output")||!number("revision",1,revision)||revision!=1||!number("remaining-ms",2400000,remaining)||s.industryPendingView.jobs.size()>=industry::kJobLimit)return false;
     if (f["phase"]!="queued"&&f["phase"]!="active"&&f["phase"]!="ready"&&f["phase"]!="claimed"&&f["phase"]!="cancelled")return false;
-    try { if (remaining > static_cast<std::uint64_t>(industry::recipe(f["recipe"]).durationMs)) return false; } catch (...) { return false; }
     if(std::any_of(s.industryPendingView.jobs.begin(),s.industryPendingView.jobs.end(),[&](const auto& j){return j.id==f["id"];}))return false;
-    industry::Job j;j.id=f["id"];j.recipe=f["recipe"];j.phase=f["phase"];j.remainingMs=static_cast<std::int64_t>(remaining);j.blueprint=f["blueprint"]=="none"?"":f["blueprint"];j.output=f["output"]=="none"?"":f["output"];s.industryPendingView.jobs.push_back(j);return true;
+    industry::Job j;j.id=f["id"];j.recipe=f["recipe"];j.phase=f["phase"];j.remainingMs=static_cast<std::int64_t>(remaining);j.blueprint=f["blueprint"]=="none"?"":f["blueprint"];j.output=f["output"]=="none"?"":f["output"];
+    try {
+      const auto& r=industry::recipe(j.recipe);j.durationMs=r.durationMs;j.fee=r.fee;
+      if(f.count("level")) {
+        std::uint64_t level=0,expected=0,next=0,policy=0,fee=0,duration=0;
+        if(!number("level",3,level)||!number("expected-level",3,expected)||!number("next-level",3,next)||!number("policy",1,policy)||policy!=1||!number("fee",1000,fee)||!number("duration-ms",2400000,duration)||duration==0||!bounded("source-original")||!bounded("acquired-event"))return false;
+        j.researchLevel=static_cast<int>(level);j.expectedLevel=static_cast<int>(expected);j.nextLevel=static_cast<int>(next);j.policyRevision=static_cast<int>(policy);j.fee=static_cast<int>(fee);j.durationMs=static_cast<std::int64_t>(duration);j.sourceOriginal=f["source-original"]=="none"?"":f["source-original"];j.blueprintAcquiredEvent=f["acquired-event"];
+        if(r.product==industry::Recipe::Product::research){if(next!=expected+1||next==0||level!=expected||j.durationMs!=industry::researchDurationMs(j.nextLevel)||j.fee!=industry::researchFee(j.nextLevel))return false;}
+        else if(expected||next||j.fee!=r.fee||j.durationMs!=(r.product==industry::Recipe::Product::laser?industry::assemblyDurationMs(r.durationMs,j.researchLevel):r.durationMs))return false;
+      } else if(s.industryResearchNegotiated||r.product==industry::Recipe::Product::research)return false;
+      if(remaining>static_cast<std::uint64_t>(j.durationMs))return false;
+    } catch (...) {return false;}
+    s.industryPendingView.jobs.push_back(std::move(j));return true;
   }
   return false;
 }
@@ -664,6 +719,10 @@ std::string uiCommandFor(UiControlId control, int index, const UiState& state) {
     case UiControlId::industryBuyOriginal: return operation("BLUEPRINT ORIGINAL");
     case UiControlId::industryBuyCopy: return operation("BLUEPRINT COPY");
     case UiControlId::industryCopy: return state.industryBlueprint.empty() ? "" : operation("START copy-pulse-laser " + state.industryBlueprint);
+    case UiControlId::industryResearch:
+      if(!industryResearchBlockedReason(state).empty())return {};
+      for(const auto& b:state.industryView.blueprints)if(b.id==state.industryBlueprint)return operation("RESEARCH "+b.id+" "+std::to_string(b.researchLevel)+" "+std::to_string(b.researchLevel+1));
+      return {};
     case UiControlId::industryClaim: return state.industryJob.empty() ? "" : operation("CLAIM " + state.industryJob);
     case UiControlId::industryCancel: return state.industryJob.empty() ? "" : operation("CANCEL " + state.industryJob);
     case UiControlId::industryRefresh: return "INDUSTRY LIST 0";

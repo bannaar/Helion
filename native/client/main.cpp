@@ -473,7 +473,7 @@ int main(int argc,char** argv) {
       else if(arg=="--acceptance-run" && i+1<argc) { acceptanceRun=true; acceptanceDirectory=argv[++i]; }
       else if(arg=="--acceptance-phase" && i+1<argc) {
         acceptancePhase=argv[++i];
-        if(acceptancePhase!="journey" && acceptancePhase!="reconnect" && acceptancePhase!="soak" && acceptancePhase!="lifecycle" && acceptancePhase!="inventory-legacy" && acceptancePhase!="industry" && acceptancePhase!="industry-legacy" && acceptancePhase!="industry-original" && acceptancePhase!="industry-mining" && acceptancePhase!="hud" && acceptancePhase!="art" && acceptancePhase!="scene")
+        if(acceptancePhase!="journey" && acceptancePhase!="reconnect" && acceptancePhase!="soak" && acceptancePhase!="lifecycle" && acceptancePhase!="inventory-legacy" && acceptancePhase!="industry" && acceptancePhase!="industry-legacy" && acceptancePhase!="industry-original" && acceptancePhase!="industry-mining" && acceptancePhase!="research" && acceptancePhase!="research-fixture" && acceptancePhase!="hud" && acceptancePhase!="art" && acceptancePhase!="scene")
           throw std::runtime_error("unknown acceptance phase");
       }
       else if(arg=="--acceptance-seconds" && i+1<argc) {
@@ -501,8 +501,8 @@ int main(int argc,char** argv) {
   } catch(const std::exception& error) {
     std::cerr<<error.what()<<"\nUsage: helion_client [host] [port] [--ca certificate.pem] [--terminal|--graphics-info] [--legacy-protocol] [--renderer auto|legacy|core] [--render-check path --render-state state --render-size width height]\n"; return 2;
   }
-  if (acceptancePhase == "industry-original" && (acceptanceSeconds < 1 || acceptanceSeconds > 4 || std::floor(acceptanceSeconds) != acceptanceSeconds)) {
-    std::cerr << "industry-original acceptance step must be 1..4\n"; return 2;
+  if ((acceptancePhase == "industry-original" || acceptancePhase == "research-fixture") && (acceptanceSeconds < 1 || acceptanceSeconds > 4 || std::floor(acceptanceSeconds) != acceptanceSeconds)) {
+    std::cerr << "fixture acceptance step must be 1..4\n"; return 2;
   }
   if (acceptanceRun) {
     const char* enabled = std::getenv("HELION_ACCEPTANCE");
@@ -661,6 +661,7 @@ int main(int argc,char** argv) {
   }
   bool running=true,greetingSeen=false,protocolReady=false,binaryMode=false,focused=true;
   bool inventoryAdvertised = false, industryAdvertised = false, industryFetchQueued = false, industryRefreshAfterFetch = false;
+  bool researchAdvertised = false, researchNegotiationSent = false;
   double lastIndustryRefresh = -10;
   bool transportClosed = false;
   bool negotiationSent = false;
@@ -673,9 +674,13 @@ int main(int argc,char** argv) {
   auto queue=[&](const std::string& request) {
     if(!view.connected || !protocolReady) { view.log.push_back("Command link not ready"); return false; }
     const auto parsedRequest = helion::protocol::parseRequest(request);
-    if (!engine.allowsCommand(parsedRequest)) {
+    const bool researchCapability = request == "INDUSTRY CAPABILITY g4-time1";
+    if (!researchCapability && !engine.allowsCommand(parsedRequest)) {
       view.ui.statusMessage = "ACTION UNAVAILABLE IN CURRENT CLIENT STATE";
       return false;
+    }
+    if(parsedRequest.command==helion::protocol::Command::inventory && parsedRequest.second=="RESEARCH" && !view.ui.industryResearchNegotiated) {
+      view.ui.statusMessage="G4 RESEARCH CAPABILITY NOT CONFIRMED";return false;
     }
     if(!helion::protocol::validWireLine(request)) {
       view.log.push_back("Command queue full or invalid request"); return false;
@@ -714,6 +719,10 @@ int main(int argc,char** argv) {
     if (parsedRequest.command == helion::protocol::Command::companion_auth) engine.companionAuthenticationRequested();
     return true;
   };
+  const auto queueResearchCapability=[&] {
+    if(protocolReady&&researchAdvertised&&!researchNegotiationSent)
+      researchNegotiationSent=queue("INDUSTRY CAPABILITY g4-time1");
+  };
   auto queueUi=[&](const std::string& request) {
     // Background INPUT/CONTACTS traffic is expected during flight and may
     // share the bounded output queue with one UI action. Only another pending
@@ -735,6 +744,8 @@ int main(int argc,char** argv) {
   };
   helion::client::UiInput uiInput;
   helion::client::AcceptanceDriver acceptance(
+    acceptancePhase == "research-fixture" ? helion::client::AcceptanceDriver::Phase::researchFixture :
+    acceptancePhase == "research" ? helion::client::AcceptanceDriver::Phase::research :
     acceptancePhase == "scene" ? helion::client::AcceptanceDriver::Phase::scene :
       acceptancePhase == "art" ? helion::client::AcceptanceDriver::Phase::art :
     acceptancePhase == "hud" ? helion::client::AcceptanceDriver::Phase::hud :
@@ -769,6 +780,7 @@ int main(int argc,char** argv) {
     view.connected = engine.connected();
     view.commandReady = engine.commandReady();
     view.authenticated = engine.authenticated();
+    view.ui.industryCredits = view.credits;
     engine.project(view.ui);
     if (!engine.flightInputAllowed()) view.thrust = false;
     if (acceptanceRun && engine.state() != reportedState) {
@@ -799,7 +811,9 @@ int main(int argc,char** argv) {
     outgoing.clear(); pendingUiAction.clear();
     greetingSeen = protocolReady = binaryMode = negotiationSent = false;
     inventoryAdvertised = false; industryAdvertised = false; industryFetchQueued = false; industryRefreshAfterFetch = false;
+    researchAdvertised = false; researchNegotiationSent = false;
     view.ui.industryAvailable = false; view.ui.industryKnown = false; view.ui.industryLoading = false;
+    view.ui.industryResearchAvailable = false; view.ui.industryResearchNegotiated = false;
     nextRequestId = 1; lastResponseRequestId = 0;
     transportClosed = false;
     lastInput = 0; lastReply = SDL_GetTicks64() / 1000.0;
@@ -1038,6 +1052,7 @@ int main(int argc,char** argv) {
             protocolReady = true;
             engine.protocolReady();
             syncPresentation();
+            queueResearchCapability();
             continue;
           }
           if (!protocolReady && frame.line.rfind("ERR ", 0) == 0) {
@@ -1064,10 +1079,20 @@ int main(int argc,char** argv) {
             syncPresentation();
           }
           const auto& response = frame.line;
+          if(response=="OK INDUSTRY CAPABILITY g4-time1") {
+            if(!researchAdvertised||!researchNegotiationSent||view.ui.industryResearchNegotiated) {
+              loseConnection("ERR unexpected research capability acknowledgement",true);break;
+            }
+            view.ui.industryResearchNegotiated=true;
+            continue;
+          }
           if (response.rfind("INFO ", 0) == 0) {
             inventoryAdvertised = response.find(" inventory=g2") != std::string::npos;
             industryAdvertised = response.find(" industry=g3") != std::string::npos;
             view.ui.industryAvailable = industryAdvertised;
+            researchAdvertised=response.find(" research=g4-time1")!=std::string::npos;
+            view.ui.industryResearchAvailable=researchAdvertised;
+            queueResearchCapability();
           }
           const bool genericResult = response.rfind("OK ", 0) == 0 || response.rfind("ERR ", 0) == 0;
           const bool uiComplete = pendingUiAction == "INVENTORY" ? response == "INVENTORY END" :

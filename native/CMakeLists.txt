@@ -51,6 +51,10 @@ if(HELION_BUILD_TESTS)
   target_link_libraries(helion_industry_tests PRIVATE helion_protocol)
   target_compile_options(helion_industry_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
   add_test(NAME helion_industry_tests COMMAND helion_industry_tests)
+  add_executable(helion_research_tests tests/research_tests.cpp)
+  target_link_libraries(helion_research_tests PRIVATE helion_protocol)
+  target_compile_options(helion_research_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+  add_test(NAME helion_research_tests COMMAND helion_research_tests)
   add_executable(helion_inventory_tests tests/inventory_tests.cpp)
   target_link_libraries(helion_inventory_tests PRIVATE helion_protocol)
   target_compile_options(helion_inventory_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
@@ -161,6 +165,11 @@ if(HELION_BUILD_TESTS)
     add_test(NAME helion_industry_integration COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/industry_integration.py --server $<TARGET_FILE:helion_server>)
     set_tests_properties(helion_industry_integration PROPERTIES TIMEOUT 120 RESOURCE_LOCK helion_gameplay_integration)
+    foreach(research_check integration migration)
+      add_test(NAME helion_research_${research_check} COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/research_${research_check}.py --server $<TARGET_FILE:helion_server>)
+      set_tests_properties(helion_research_${research_check} PROPERTIES TIMEOUT 180 RESOURCE_LOCK helion_gameplay_integration)
+    endforeach()
     add_test(NAME helion_inventory_integration COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/inventory_integration.py --server $<TARGET_FILE:helion_server>)
     set_tests_properties(helion_inventory_integration PROPERTIES TIMEOUT 120 RESOURCE_LOCK helion_gameplay_integration)
@@ -263,6 +272,10 @@ if(HELION_BUILD_TESTS AND HELION_BUILD_SERVER AND HELION_BUILD_CLIENT)
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/industry_graphical.py --server $<TARGET_FILE:helion_server>
     --client $<TARGET_FILE:helion_client> --cert-helper ${CMAKE_CURRENT_SOURCE_DIR}/scripts/helion-dev-cert)
   set_tests_properties(helion_industry_graphical PROPERTIES TIMEOUT 1500 RESOURCE_LOCK "helion_graphics_display;helion_gameplay_integration")
+  add_test(NAME helion_research_graphical COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/research_graphical.py --server $<TARGET_FILE:helion_server>
+    --client $<TARGET_FILE:helion_client> --accelerated)
+  set_tests_properties(helion_research_graphical PROPERTIES TIMEOUT 1900 RESOURCE_LOCK "helion_graphics_display;helion_gameplay_integration")
   add_test(NAME helion_graphical_acceptance COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/graphical_acceptance.py
     --server $<TARGET_FILE:helion_server> --client $<TARGET_FILE:helion_client>

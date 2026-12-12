@@ -167,5 +167,17 @@ int main() {
   check(hud.ui.screen == UiScreen::station && hud.ui.flightDetails == detailsBeforeStationKey);
   check(hudInput.handle(hud, key(SDLK_F6),960,600) == "OUTFIT LIST");
   check(hud.ui.screen == UiScreen::outfitting);
+  hud.ui.industryAvailable=hud.ui.industryKnown=hud.ui.industryPanel=true;
+  hud.ui.industryResearchAvailable=hud.ui.industryResearchNegotiated=true;
+  hud.ui.industryStation="KEPLER";hud.ui.industryCredits=250;hud.ui.inventorySequence=9;
+  helion::industry::Blueprint original;original.id="bp-input-original";original.original=true;original.runs=0;original.sourceOriginal=original.id;
+  hud.ui.industryView.blueprints.push_back(original);
+  check(hudInput.handle(hud,key(SDLK_5),960,600).empty()&&hud.ui.industryTab==4);
+  check(hudInput.handle(hud,key(SDLK_DOWN),960,600).empty()&&hud.ui.industryBlueprint==original.id);
+  check(hudInput.handle(hud,key(SDLK_RETURN),960,600)=="INVENTORY 9 RESEARCH bp-input-original 0 1");
+  hud.ui.commandPending=true;
+  check(hudInput.handle(hud,key(SDLK_RETURN),960,600).empty());
+  hud.ui.commandPending=false;hud.ui.industryResearchNegotiated=false;
+  check(hudInput.handle(hud,key(SDLK_RETURN),960,600).empty());
 
 }

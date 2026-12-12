@@ -1,4 +1,5 @@
 #include "client/ui.h"
+#include "shared/industry.h"
 
 #include <iostream>
 #include <algorithm>
@@ -41,6 +42,9 @@ int main() {
         uiActivityMessage("OK INVENTORY BUY asset=eq-fixture-1 definition=pulse-laser cost=650") ==
         "INVENTORY BUY asset Pulse Laser cost 650 GSC" &&
         uiSlotDisplayName("core.thrusters") == "Core thrusters", "physical module results retain meaning without opaque IDs or raw slot syntax");
+  check(uiActivityMessage("OK INVENTORY CLAIM job=job-fixture-1 capability=g4-time1") ==
+        uiActivityMessage("OK INVENTORY CLAIM job=job-fixture-1"),
+        "G4 receipt capability stays out of ordinary player activity");
   check(uiActivityMessage("OK INVENTORY START job=job-fixture-1").find("job-fixture-1") == std::string::npos,
         "job identities remain secondary details rather than ordinary activity");
   check(uiActivityMessage("ERR insufficient-credits") == "ACTION FAILED / insufficient credits" &&
@@ -219,6 +223,42 @@ int main() {
   compact.screen = UiScreen::station;
   check(hitTestUi(compact, {30,190}, 960,600).id == UiControlId::stationMarket,
         "station layout and hit regions are unchanged");
+  UiState research;
+  research.screen=UiScreen::outfitting;research.connected=research.authenticated=research.docked=true;
+  research.industryAvailable=research.industryPanel=research.industryResearchAvailable=research.industryResearchNegotiated=true;
+  research.industryStation="KEPLER";research.industryCredits=1000;research.industryTab=4;research.industryBlueprint="bp-g4-1";
+  check(readIndustryLine(research,"INDUSTRY META station=KEPLER offset=0 next-page=end total=2"),"G4 snapshot starts in staging storage");
+  check(readIndustryLine(research,"INDUSTRY BLUEPRINT id=bp-g4-1 original=1 runs=0 revision=1 origin=supplier level=0 policy=1 source-original=bp-g4-1 acquired-event=bp-g4-1 research-events=-,-,- locked=1"),"G4 original exposes level, source and acquisition provenance");
+  check(readIndustryLine(research,"INDUSTRY JOB id=job-g4-1 recipe=research-pulse-laser revision=1 phase=ready remaining-ms=0 blueprint=bp-g4-1 output=none level=0 expected-level=0 next-level=1 policy=1 fee=250 duration-ms=600000 source-original=bp-g4-1 acquired-event=bp-g4-1")&&readIndustryLine(research,"INDUSTRY END"),"ready research keeps its exact accepted fee and duration");
+  check(research.industryView.jobs[0].durationMs==600000&&research.industryView.jobs[0].nextLevel==1&&industryResearchBlockedReason(research).find("LOCKED")!=std::string::npos,"ready unclaimed research still explains original lock");
+  research.industryJob="job-g4-1";research.industryTab=2;
+  const auto enabled=[&](UiControlId id){const auto controls=buildUiControls(research);return std::any_of(controls.begin(),controls.end(),[&](const auto& c){return c.id==id&&c.enabled;});};
+  check(enabled(UiControlId::industryClaim)&&!enabled(UiControlId::industryCancel),"ready research offers claim without cancellation/refund");
+  research.industryView.jobs[0].phase="active";research.industryView.jobs[0].remainingMs=1;
+  check(!enabled(UiControlId::industryClaim)&&enabled(UiControlId::industryCancel),"active research offers cancellation but never early claim");
+  research.industryView.jobs.clear();research.industryTab=4;
+  for(int level=0;level<3;++level){
+    research.industryView.blueprints[0].researchLevel=level;
+    check(industryResearchBlockedReason(research).empty()&&enabled(UiControlId::industryResearch),"all three sequential research upgrades are accessible");
+    check(uiCommandFor(UiControlId::industryResearch,0,research)=="INVENTORY 1 RESEARCH bp-g4-1 "+std::to_string(level)+" "+std::to_string(level+1),"research command pins expected and next level with durable sequence");
+  }
+  research.industryView.blueprints[0].researchLevel=3;
+  check(!enabled(UiControlId::industryResearch)&&industryResearchBlockedReason(research).find("MAXIMUM")!=std::string::npos,"level-three cap has an explicit disabled reason");
+  research.industryView.blueprints[0].researchLevel=0;research.industryCredits=249;
+  check(!enabled(UiControlId::industryResearch)&&industryResearchBlockedReason(research).find("INSUFFICIENT")!=std::string::npos,"exact next-level fee gates funds");
+  research.industryCredits=1000;research.industryView.blueprints[0].original=false;
+  check(!enabled(UiControlId::industryResearch)&&industryResearchBlockedReason(research).find("COPIES")!=std::string::npos,"copies cannot be researched");
+  research.industryView.blueprints[0].original=true;research.industryStation="CINDER";
+  check(industryResearchBlockedReason(research).find("KEPLER")!=std::string::npos,"research location limitation is readable");
+  research.industryStation="KEPLER";research.commandPending=true;
+  check(!enabled(UiControlId::industryResearch),"research retains existing pending transaction gate");
+  research.commandPending=false;research.industryResearchNegotiated=false;
+  check(uiCommandFor(UiControlId::industryResearch,0,research).empty(),"unconfirmed G4 capability cannot issue a research write");
+  research.industryResearchNegotiated=true;
+  check(readIndustryLine(research,"INDUSTRY META station=KEPLER offset=0 next-page=end total=1")&&!readIndustryLine(research,"INDUSTRY BLUEPRINT id=bp-bad original=1 runs=0 revision=1 origin=supplier level=4 policy=1 source-original=bp-bad acquired-event=unknown research-events=-,-,- locked=0"),"out-of-range research level cannot replace visible model");
+  check(readIndustryLine(research,"INDUSTRY META station=KEPLER offset=0 next-page=end total=1")&&readIndustryLine(research,"INDUSTRY JOB id=job-l3 recipe=research-pulse-laser revision=1 phase=active remaining-ms=2400000 blueprint=bp-g4-1 output=none level=2 expected-level=2 next-level=3 policy=1 fee=1000 duration-ms=2400000 source-original=bp-g4-1 acquired-event=unknown")&&readIndustryLine(research,"INDUSTRY END"),"full forty-minute level-three work fits the bounded read model");
+  check(research.industryView.jobs[0].remainingMs==2400000,"research duration is never truncated to former twelve-minute bound");
+  check(readIndustryLine(research,"INDUSTRY META station=KEPLER offset=0 next-page=end total=1")&&!readIndustryLine(research,"INDUSTRY JOB id=job-bad recipe=pulse-laser revision=1 phase=active remaining-ms=720000 blueprint=bp-g4-1 output=eq-one level=1 expected-level=0 next-level=0 policy=1 fee=40 duration-ms=720000 source-original=bp-g4-1 acquired-event=unknown"),"researched manufacturing must expose its correct pinned duration");
   if (!failures) std::cout << "UI model tests passed\n";
   return failures == 0 ? 0 : 1;
 }

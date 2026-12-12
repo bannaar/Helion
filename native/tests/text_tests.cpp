@@ -171,6 +171,21 @@ int main() {
               "service captions and wrapped result stay within supported viewport bounds");
     }
   }
+  snapshot.ui.screen=UiScreen::outfitting;snapshot.ui.industryPanel=true;
+  snapshot.ui.industryTab=4;snapshot.ui.industryKnown=true;
+  snapshot.ui.industryResearchAvailable=snapshot.ui.industryResearchNegotiated=true;
+  snapshot.ui.authenticated=snapshot.ui.connected=snapshot.ui.docked=true;
+  snapshot.ui.industryStation="KEPLER";snapshot.ui.industryCredits=1000;
+  helion::industry::Blueprint researchOriginal;researchOriginal.id="bp-text-original";researchOriginal.original=true;researchOriginal.runs=0;
+  snapshot.ui.industryView.blueprints={researchOriginal};snapshot.ui.industryBlueprint=researchOriginal.id;
+  for(int level=0;level<=3;++level) {
+    snapshot.ui.industryView.blueprints[0].researchLevel=level;
+    for(const auto& size:{std::pair<int,int>{960,600},{1366,768}}) {
+      const auto researchText=buildCockpitText(snapshot,size.first,size.second);
+      check(!researchText.vertices.empty(),"research controls and level/cost/duration details produce readable text");
+      for(const auto& v:researchText.vertices)check(v.x>=0&&v.x<=size.first&&v.y>=0&&v.y<=size.second,"all research text remains inside minimum/native viewport bounds");
+    }
+  }
   if (!failures) std::cout << "text and cockpit layout tests passed\n";
   return failures == 0 ? 0 : 1;
 }

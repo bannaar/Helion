@@ -145,6 +145,10 @@ bool galaxyMigrationPending = true;
 bool knowledgeMigrationPending = true;
 bool inventoryMigrationPending = false;
 bool industryMigrationPending = false;
+bool researchMigrationPending = false;
+// Offline G4 conversion preserves even expired credential records byte-for-field;
+// ordinary runtime loading/writing retains its established expiry behavior.
+bool preserveResearchMigrationRecords = false;
 std::chrono::steady_clock::time_point industryClockSample = std::chrono::steady_clock::now();
 std::chrono::steady_clock::duration industryProductive{};
 std::map<std::string, std::chrono::steady_clock::duration> industryAccounted;
@@ -471,7 +475,7 @@ void saveStateLocked() {
   snapshot << "E\t" << helion::server::runtimeEnvironmentName(runtimeEnvironment) << '\n';
   snapshot << "V\tGALAXY_KNOWLEDGE\t1\n";
   snapshot << "V\tINVENTORY\t2\n";
-  snapshot << "V\tINDUSTRY\t1\n";
+  snapshot << "V\tINDUSTRY\t2\n";
   snapshot << "L\tTEST_ADMIN\t1\t" << adminReceipts.size() << '\n';
   for (const auto& [key, receipt] : adminReceipts)
     snapshot << "A\t" << key << '\t' << receipt.fingerprint << '\t' << encode(receipt.result) << '\n';
@@ -536,7 +540,7 @@ void saveStateLocked() {
     snapshot << "G\t" << encode(event.id) << '\t' << encode(event.headline) << '\n';
   const auto now = static_cast<std::int64_t>(std::time(nullptr));
   for (const auto& [id, token] : companionTokens) {
-    if (token.expiresAt <= now) continue;
+    if (token.expiresAt <= now && !preserveResearchMigrationRecords) continue;
     snapshot << "T\t" << encode(id) << '\t' << encode(token.user) << '\t'
          << encode(token.tokenHash) << '\t' << token.expiresAt << '\t'
          << encode(token.scope) << '\n';
@@ -617,6 +621,7 @@ void loadState() {
   bool knowledgeVersionRecord = false;
   bool inventoryVersionRecord = false;
   bool industryVersionRecord = false;
+  int industrySchema = 0;
   std::map<std::string, helion::industry::LoadCounts> industryCounts;
   std::map<std::string, std::array<std::size_t, 3>> inventoryCounts;
   std::string galaxyEndRecord;
@@ -676,8 +681,9 @@ void loadState() {
         if (inventoryVersionRecord || line != "V\tINVENTORY\t2") throw std::runtime_error("invalid or duplicate inventory schema version");
         inventoryVersionRecord = true;
       } else if (kind == "V" && first == "INDUSTRY") {
-        if (industryVersionRecord || line != "V\tINDUSTRY\t1") throw std::runtime_error("invalid or duplicate industry schema version");
+        if (industryVersionRecord || (line != "V\tINDUSTRY\t1" && line != "V\tINDUSTRY\t2")) throw std::runtime_error("invalid or duplicate industry schema version");
         industryVersionRecord = true;
+        industrySchema = line == "V\tINDUSTRY\t1" ? 1 : 2;
       } else if (kind == "V") {
         if (knowledgeVersionRecord || line != "V\tGALAXY_KNOWLEDGE\t1")
           throw std::runtime_error("invalid or duplicate knowledge schema version");
@@ -964,7 +970,7 @@ void loadState() {
         if (!industryVersionRecord || found == profiles.end()) throw std::runtime_error("industry references missing schema or owner");
         std::vector<std::string> fields; std::istringstream row(line); std::string field;
         while (std::getline(row, field, '\t')) fields.push_back(field);
-        helion::industry::read(found->second.inventory.industry, industryCounts[owner], fields);
+        helion::industry::read(found->second.inventory.industry, industryCounts[owner], fields, industrySchema);
       } else if (kind == "I" || kind == "J" || kind == "Q" || kind == "O") {
         std::vector<std::string> fields; std::istringstream row(line); std::string field;
         while (std::getline(row, field, '\t')) fields.push_back(field);
@@ -1125,11 +1131,12 @@ void loadState() {
     }
     inventoryMigrationPending = !inventoryVersionRecord;
     industryMigrationPending = !industryVersionRecord;
+    researchMigrationPending = industrySchema == 1;
     const auto now = static_cast<std::int64_t>(std::time(nullptr));
     for (auto it = companionTokens.begin(); it != companionTokens.end();) {
       if (profiles.count(it->second.user) == 0)
         throw std::runtime_error("companion token references missing profile");
-      if (it->second.expiresAt <= now) it = companionTokens.erase(it);
+      if (it->second.expiresAt <= now && !preserveResearchMigrationRecords) it = companionTokens.erase(it);
       else ++it;
     }
   } catch (...) {
@@ -1142,12 +1149,13 @@ void loadState() {
 }
 
 bool migrationRequired() {
-  return industryMigrationPending || inventoryMigrationPending || ownershipMigrationPending || environmentMigrationPending || economyMigrationPending ||
+  return researchMigrationPending || industryMigrationPending || inventoryMigrationPending || ownershipMigrationPending || environmentMigrationPending || economyMigrationPending ||
     galaxyMigrationPending || knowledgeMigrationPending || std::any_of(profiles.begin(), profiles.end(),
       [](const auto& entry) { return entry.second.legacyCredential; });
 }
 
 void migrateLegacyProfiles() {
+  if (researchMigrationPending) throw std::runtime_error("offline G4 migration required: --research-migration plan|apply");
   if (industryMigrationPending && !inventoryMigrationPending) throw std::runtime_error("offline G3 migration required: --industry-migration plan|apply");
   if (inventoryMigrationPending) throw std::runtime_error("offline G2 migration required: --inventory-migration plan|apply");
   auto migrated = profiles;
@@ -1218,6 +1226,7 @@ int offlineInventoryMigration(const std::string& action) {
     helion::server::syncDirectory(backup);
     profiles.swap(converted); inventoryMigrationPending = false;
     industryMigrationPending = false;
+    researchMigrationPending = false;
     // Other legacy transitions share the existing atomic writer and stable lock.
     try {
       for (auto& [name, p] : profiles) {
@@ -1246,13 +1255,46 @@ int offlineIndustryMigration(const std::string& action) {
     } else helion::server::writePrivateFile(preimage, original);
     helion::server::syncDirectory(preimage);
     industryMigrationPending = false;
+    researchMigrationPending = false;
     try {
       saveStateLocked();
       if (serviceMetrics.storageFatal) throw std::runtime_error("uncertain G3 durability; freeze writes and recover");
     } catch (...) { industryMigrationPending = true; throw; }
   }
-  std::cout << "{\"valid\":true,\"industry_schema\":1,\"conversion_required\":"
+  std::cout << "{\"valid\":true,\"industry_schema\":" << (researchMigrationPending ? 1 : 2) << ",\"conversion_required\":"
             << (required ? "true" : "false") << ",\"action\":" << std::quoted(action) << "}\n";
+  return 0;
+}
+
+int offlineResearchMigration(const std::string& action) {
+  if (inventoryMigrationPending || industryMigrationPending)
+    throw std::runtime_error("perform required offline G2/G3 migration first");
+  if (ownershipMigrationPending || environmentMigrationPending || economyMigrationPending ||
+      galaxyMigrationPending || knowledgeMigrationPending ||
+      std::any_of(profiles.begin(), profiles.end(), [](const auto& entry) { return entry.second.legacyCredential; }))
+    throw std::runtime_error("complete prerequisite schema/credential migration with the matching pre-G4 binary first");
+  // Schema1 is parsed only as a conversion candidate; no live writer may use it.
+  // Full model/reference/lock validation precedes preimage creation or state writes.
+  for (const auto& [name, p] : profiles)
+    helion::inventory::validate(p.inventory, name, p.ownedShips);
+  const bool required = researchMigrationPending;
+  if (action == "apply" && required) {
+    const auto original = helion::server::readPrivateFile(dataPath, helion::server::kMaxPersistenceBytes);
+    const auto preimage = dataPath + ".pre-g4";
+    if (std::filesystem::exists(preimage)) {
+      if (helion::server::readPrivateFile(preimage, helion::server::kMaxPersistenceBytes) != original)
+        throw std::runtime_error("pre-G4 backup conflict; original unchanged");
+    } else helion::server::writePrivateFile(preimage, original);
+    helion::server::syncDirectory(preimage);
+    researchMigrationPending = false;
+    try {
+      saveStateLocked();
+      if (serviceMetrics.storageFatal) throw std::runtime_error("uncertain G4 durability; freeze writes and recover");
+    } catch (...) { researchMigrationPending = true; throw; }
+  }
+  std::cout << "{\"valid\":true,\"industry_schema\":2,\"conversion_required\":"
+    << (required ? "true" : "false") << ",\"action\":" << std::quoted(action)
+    << ",\"historical_research_level\":0,\"unknown_historical_events_preserved\":true}\n";
   return 0;
 }
 
@@ -1350,6 +1392,13 @@ std::string inventoryMutation(Profile& p, const std::string& owner, const helion
       return static_cast<int>(n);
     };
     std::string result = "OK INVENTORY " + request.second;
+    const auto appendJob = [&](const std::string& id) {
+      result += " job=" + id;
+      const auto& jobs = p.inventory.industry.jobs;
+      const auto found = std::find_if(jobs.begin(), jobs.end(), [&](const auto& j) { return j.id == id; });
+      if (found != jobs.end() && (found->recipe == "research-pulse-laser" || found->researchLevel > 0))
+        result += " capability=g4-time1";
+    };
     const auto industryCurrency = before.inventory.industry.currencySunk;
     if (request.second == "EXTRACT") {
       count(1); const auto* mining = fittedModule(p, helion::loadout::Slot::mining);
@@ -1365,18 +1414,24 @@ std::string inventoryMutation(Profile& p, const std::string& owner, const helion
       const int n = amount(args[1], maximum);
       helion::industry::transfer(p.inventory, p.ownedShips, p.activeShipId, args[0], n, request.second == "STORE_MATERIAL");
       result += " resource=" + args[0] + " quantity=" + std::to_string(n);
-    } else if (request.second == "BLUEPRINT" || request.second == "START" || request.second == "CANCEL" || request.second == "CLAIM") {
+    } else if (request.second == "BLUEPRINT" || request.second == "START" || request.second == "RESEARCH" || request.second == "CANCEL" || request.second == "CLAIM") {
       if (f.flight.station != 0) throw std::runtime_error("kepler-facility-required");
       if (request.second == "BLUEPRINT") {
         count(1); if (args[0] != "ORIGINAL" && args[0] != "COPY") throw std::runtime_error("unknown-blueprint-type");
         result += " blueprint=" + helion::industry::buyBlueprint(p.inventory, p.credits, owner, args[0] == "ORIGINAL");
       } else if (request.second == "START") {
         if (args.size() != 1 && args.size() != 2) throw std::runtime_error("invalid-arguments");
-        result += " job=" + helion::industry::enqueue(p.inventory, p.credits, owner, args[0], args.size() == 2 ? args[1] : "");
+        appendJob(helion::industry::enqueue(p.inventory, p.credits, owner, args[0], args.size() == 2 ? args[1] : ""));
+      } else if (request.second == "RESEARCH") {
+        count(3);
+        const auto expected = inventoryNumber(args[1]), next = inventoryNumber(args[2]);
+        if (expected > 3 || next > 3) throw std::runtime_error("invalid-research-level");
+        appendJob(helion::industry::enqueueResearch(p.inventory, p.credits, owner, args[0],
+          static_cast<int>(expected), static_cast<int>(next)));
       } else if (request.second == "CANCEL") {
-        count(1); helion::industry::cancel(p.inventory, p.credits, args[0]); result += " job=" + args[0];
+        count(1); helion::industry::cancel(p.inventory, p.credits, args[0]); appendJob(args[0]);
       } else {
-        count(1); helion::industry::claim(p.inventory, owner, args[0]); result += " job=" + args[0];
+        count(1); helion::industry::claim(p.inventory, owner, args[0]); appendJob(args[0]);
       }
     } else if (request.second == "BUY") {
       count(1); const auto* m = helion::loadout::find(args[0]); if (!m) throw std::runtime_error("unknown-module");
@@ -1970,7 +2025,7 @@ int performTestRecovery(const std::string& action, const std::string& id, const 
       const auto content = readPrivateFile(dataPath, 64 * 1024 * 1024);
       const auto header = "HELION_TEST_SNAPSHOT_V1 test " + environmentPolicy.instance + " " +
         (environmentPolicy.cheapEconomy() ? "convenience" : "production-like") + " " + id + " " +
-        std::to_string(std::time(nullptr)) + " native-industry1-admin1 " + digest(content) + "\n";
+        std::to_string(std::time(nullptr)) + " native-industry2-admin1 " + digest(content) + "\n";
       audit.before = digest(content); audit.after = audit.before; audit.requested = id;
       log("intent", "snapshot");
       writePrivateFile(snapshot, header + content);
@@ -1993,7 +2048,7 @@ int performTestRecovery(const std::string& action, const std::string& id, const 
       std::string version, env, instance, policy, snapshotId, timestamp, build, checksum, extra;
       if (!(header >> version >> env >> instance >> policy >> snapshotId >> timestamp >> build >> checksum) ||
           (header >> extra) || version != "HELION_TEST_SNAPSHOT_V1" || env != "test" ||
-          instance != environmentPolicy.instance || snapshotId != id || build != "native-industry1-admin1" ||
+          instance != environmentPolicy.instance || snapshotId != id || build != "native-industry2-admin1" ||
           timestamp.empty() || timestamp.find_first_not_of("0123456789") != std::string::npos ||
           policy != (environmentPolicy.cheapEconomy() ? "convenience" : "production-like") ||
           checksum != digest(std::string_view(content).substr(end + 1))) throw std::runtime_error("snapshot-compatibility-failed");
@@ -2105,6 +2160,7 @@ void validateBackupPayload(std::string_view payload) {
     galaxyState = helion::galaxy::seedState(); economicTelemetry = {};
     dataPath = candidate;
     loadState();
+    if (researchMigrationPending) throw std::runtime_error("pre-G4 backup requires matching binary and explicit offline research migration");
     if (payload.empty() || payload.substr(0, 13) != "E\tproduction\n")
       throw std::runtime_error("Production backup requires tagged persistence");
     dataPath = original;
@@ -2175,7 +2231,7 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
     clients.push_back(fd);
   }
   sendLine(fd, helion::protocol::welcomeLine());
-  sendLine(fd, "INFO commands=PROTOCOL CREATE LOGIN COMPANION CHAT PROFILE STATE GALNET ECONOMY GALAXY CONTACTS BUY SELL MISSION ACCEPT TURNIN CAREER UPGRADE REPAIR REFUEL OUTFIT SHIPYARD FIRE RECOVER LAUNCH INPUT FLIGHT MINE DOCK QUIT INVENTORY INDUSTRY legacy-version=2 binary-version=1 inventory=g2 industry=g3");
+  sendLine(fd, "INFO commands=PROTOCOL CREATE LOGIN COMPANION CHAT PROFILE STATE GALNET ECONOMY GALAXY CONTACTS BUY SELL MISSION ACCEPT TURNIN CAREER UPGRADE REPAIR REFUEL OUTFIT SHIPYARD FIRE RECOVER LAUNCH INPUT FLIGHT MINE DOCK QUIT INVENTORY INDUSTRY legacy-version=2 binary-version=1 inventory=g2 industry=g3 research=g4-time1");
 
   std::string user;
   AuthKind authKind = AuthKind::none;
@@ -2186,6 +2242,7 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
   helion::protocol::LineDecoder decoder;
   helion::protocol::binary::Decoder binaryDecoder;
   bool binaryMode = false;
+  bool researchCapable = false;
   std::uint32_t lastBinaryRequestId = 0;
   bool running = true;
   auto lastCompleteLine = std::chrono::steady_clock::now();
@@ -3011,6 +3068,11 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
         }
         for (const auto& response : responses) sendResponse(fd, response);
       } else if (request.command == helion::protocol::Command::industry) {
+        if (request.first == "CAPABILITY") {
+          if (request.second != "g4-time1") sendLine(fd, "ERR unsupported-industry-capability");
+          else { researchCapable = true; sendLine(fd, "OK INDUSTRY CAPABILITY g4-time1"); }
+          continue;
+        }
         if (user.empty()) { sendLine(fd, "ERR login-required"); continue; }
         std::vector<std::string> responses;
         {
@@ -3020,7 +3082,7 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
             auto offset = inventoryNumber(request.second);
             if (offset > 128) throw std::runtime_error("invalid-page");
             responses = helion::industry::view(p.inventory.industry, p.activeShipId, static_cast<std::size_t>(offset),
-              f.flight.docked ? helion::inventory::stationId(f.flight.station) : "none");
+              f.flight.docked ? helion::inventory::stationId(f.flight.station) : "none", researchCapable);
           } catch (...) { responses = {"ERR invalid-industry-page"}; }
         }
         for (const auto& line : responses) sendLine(fd, line);
@@ -3037,7 +3099,31 @@ void clientLoop(int fd, helion::tls::Connection& connection) {
               for (const auto& line : inventoryView(p, static_cast<std::size_t>(offset))) responses.push_back(line);
             } catch (...) { responses.push_back("ERR invalid-inventory-page"); }
           } else {
-            responses.push_back(inventoryMutation(p, user, request));
+            // Reject unsupported G4 intent before the transactional path samples
+            // productive time, consumes a sequence, or changes any reservation.
+            bool needsResearch = request.second == "RESEARCH";
+            std::istringstream args(request.payload); std::string first, second;
+            args >> first >> second;
+            if (request.second == "START") {
+              needsResearch = first == "research-pulse-laser";
+              for (const auto& b : p.inventory.industry.blueprints)
+                if (b.id == second && b.researchLevel > 0) needsResearch = true;
+            } else if (request.second == "CANCEL" || request.second == "CLAIM") {
+              for (const auto& j : p.inventory.industry.jobs)
+                if (j.id == first && (j.recipe == "research-pulse-laser" || j.researchLevel > 0)) needsResearch = true;
+            }
+            try {
+              // Replay classification uses the accepted receipt, not today's
+              // parent level. A valid level-zero legacy receipt remains replayable
+              // after research, even after its bounded terminal job was pruned.
+              const auto sequence = inventoryNumber(request.first);
+              const auto command = request.second + (request.payload.empty() ? "" : " " + request.payload);
+              const auto* cached = helion::inventory::replay(p.inventory, sequence, command);
+              if (cached) needsResearch = request.second == "RESEARCH" || cached->result.find(" capability=g4-time1") != std::string::npos;
+              responses.push_back(!researchCapable && needsResearch ? "ERR research-capability-required" : cached ? cached->result : inventoryMutation(p, user, request));
+            } catch (const std::exception& error) {
+              responses.push_back("ERR inventory-rejected reason=" + std::string(error.what()));
+            }
             for (const auto& line : inventoryView(p, 0)) responses.push_back(line);
             responses.push_back(loadoutLine(p)); appendFlightState(responses, p);
           }
@@ -3302,6 +3388,7 @@ int main(int argc, char** argv) {
   std::string recoveryAction, recoveryId, recoveryOperator;
   std::string inventoryMigrationAction;
   std::string industryMigrationAction;
+  std::string researchMigrationAction;
   std::string operationAction, operationId, operationReason;
   unsigned drainSeconds = 1, warningSeconds = 60;
   bool drainSelected = false, warningSelected = false, validateOnly = false;
@@ -3343,6 +3430,10 @@ int main(int argc, char** argv) {
       else if (arg == "--reason" && i + 1 < argc && operationReason.empty()) {
         operationReason = argv[++i];
         if (!helion::server::safeIdentifier(operationReason, 96)) throw std::invalid_argument("invalid operational reason");
+      }
+      else if (arg == "--research-migration" && i + 1 < argc && researchMigrationAction.empty()) {
+        researchMigrationAction = argv[++i];
+        if (researchMigrationAction != "plan" && researchMigrationAction != "apply") throw std::invalid_argument("invalid research migration action");
       }
       else if (arg == "--industry-migration" && i + 1 < argc && industryMigrationAction.empty()) {
         industryMigrationAction = argv[++i];
@@ -3392,7 +3483,8 @@ int main(int argc, char** argv) {
       (!operationReason.empty() && operationAction.empty())) {
     std::cerr << "explicit Production operation/environment/reason required\n"; return 2;
   }
-  if ((!industryMigrationAction.empty() && (validateOnly || !inventoryMigrationAction.empty() || !recoveryAction.empty() || !operationAction.empty())) ||
+  if ((!researchMigrationAction.empty() && (validateOnly || !inventoryMigrationAction.empty() || !industryMigrationAction.empty() || !recoveryAction.empty() || !operationAction.empty())) ||
+      (!industryMigrationAction.empty() && (validateOnly || !inventoryMigrationAction.empty() || !recoveryAction.empty() || !operationAction.empty())) ||
       (!inventoryMigrationAction.empty() && (validateOnly || !recoveryAction.empty() || !operationAction.empty())) ||
       (validateOnly && !recoveryAction.empty()) ||
       (runtimeEnvironment == helion::server::RuntimeEnvironment::production && helion::build::channel == "TEST")) {
@@ -3437,13 +3529,18 @@ int main(int argc, char** argv) {
   try {
     dataLock = std::make_unique<helion::server::DataLock>(dataPath);
     std::lock_guard<std::mutex> lock(stateMutex);
-    if (inventoryMigrationAction.empty() && industryMigrationAction.empty()) helion::server::publishStatus(dataPath, environmentPolicy, helion::server::ServicePhase::loading,
+    if (inventoryMigrationAction.empty() && industryMigrationAction.empty() && researchMigrationAction.empty()) helion::server::publishStatus(dataPath, environmentPolicy, helion::server::ServicePhase::loading,
       serviceMetrics, 0, 0, 0, false);
     dummyPasswordHash = helion::security::hashPassword(std::string(12, 'x'));
     helion::server::operationLog(environmentPolicy, "persistence-load", "loading");
     // Verification can diagnose backups even when the live file is damaged.
     if (validateOnly && !std::filesystem::exists(dataPath)) throw std::runtime_error("validation requires existing state");
+    preserveResearchMigrationRecords = !researchMigrationAction.empty();
     if (operationAction.empty() || operationAction == "BACKUP" || operationAction == "PREPARE_UPGRADE") loadState();
+    if (!researchMigrationAction.empty()) {
+      if (!std::filesystem::exists(dataPath)) throw std::runtime_error("migration requires existing state");
+      return offlineResearchMigration(researchMigrationAction);
+    }
     if (!industryMigrationAction.empty()) {
       if (!std::filesystem::exists(dataPath)) throw std::runtime_error("migration requires existing state");
       return offlineIndustryMigration(industryMigrationAction);
@@ -3460,6 +3557,7 @@ int main(int argc, char** argv) {
     }
     if (inventoryMigrationPending) throw std::runtime_error("offline G2 migration required: --inventory-migration plan|apply");
     if (industryMigrationPending) throw std::runtime_error("offline G3 migration required: --industry-migration plan|apply");
+    if (researchMigrationPending) throw std::runtime_error("offline G4 migration required: --research-migration plan|apply");
     if (operationAction.empty() || operationAction == "BACKUP" || operationAction == "PREPARE_UPGRADE")
       environmentPolicy.protectStorage(dataPath, accessFile, certificate, privateKey);
     if (!operationAction.empty()) return performProductionOperation(operationAction, operationId, operationReason);
@@ -3476,7 +3574,7 @@ int main(int argc, char** argv) {
     if (!recoveryAction.empty()) return performTestRecovery(recoveryAction, recoveryId, recoveryOperator);
   } catch (const std::exception& error) {
     helion::server::operationLog(environmentPolicy, "startup", "fatal");
-    if (dataLock && inventoryMigrationAction.empty()) {
+    if (dataLock && inventoryMigrationAction.empty() && industryMigrationAction.empty() && researchMigrationAction.empty()) {
       try { helion::server::publishStatus(dataPath, environmentPolicy, helion::server::ServicePhase::fatal,
         serviceMetrics, 0, 0, 0, false); } catch (...) {}
     }

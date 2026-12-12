@@ -17,9 +17,11 @@
   "tls_minimum": "1.2",
   "legacy_protocol": 2,
   "binary_protocol": 1,
-  "persistence_compatibility": "persistence-industry1-inventory2-admin1",
+  "persistence_compatibility": "persistence-industry2-inventory2-admin1",
+  "industry_schema": 2,
+  "research_capability": "g4-time1",
   "backup_envelope": "HELION_BACKUP_V1",
-  "client_server_compatibility": "helion-tls-legacy2-binary1",
-  "supported_migrations": ["development-untagged-P-H", "owned-ships", "economy", "galaxy-28-90-200", "knowledge-v1", "admin-ledger-v1", "inventory-g2-offline", "industry-g3-offline"],
+  "client_server_compatibility": "helion-tls-legacy2-binary1-industry2-research1",
+  "supported_migrations": ["development-untagged-P-H", "owned-ships", "economy", "galaxy-28-90-200", "knowledge-v1", "admin-ledger-v1", "inventory-g2-offline", "industry-g3-offline", "research-g4-offline"],
   "reverse_migration": false
 }

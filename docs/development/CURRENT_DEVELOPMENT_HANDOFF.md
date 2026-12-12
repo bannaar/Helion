@@ -1,6 +1,35 @@
 # HELION current development handoff
 
-## Current checkpoint: Kepler scene/interface local visual review · 2026-12-10 UTC
+## Current checkpoint: G4 candidate / one review PR — 2026-12-12
+
+Latest owner authorization: finish the existing bounded G4 candidate, regressions,
+documentation and one review PR. No merge or live TEST cutover in this resumption.
+Preserve PROVING, operational clients, credentials, saves and the original private
+checkout. Baseline verified remotely at resumption: `203a44517e9f3e25d6f66e849c34cc0fa6c419ee`;
+branch `g4/pulse-laser-time-research`. No G4 publication existed at recovery.
+Read [execution](G4_EXECUTION.md), [design](../design/G4_PULSE_LASER_RESEARCH.md)
+and [migration](G4_MIGRATION.md) for candidate behavior, evidence and remaining gates.
+
+Batch 14 is **NOT VERIFIED COMPLETE**. Earlier M9/closure reports are retained as
+historical evidence and have not been independently reconciled into a current full
+completion verdict. The Industrial Age overlay maps G4 research to Batch 16
+prerequisites; G4 is a separately scoped slice, not Batch 14 completion. Batch 15
+is **NOT AUTHORIZED** and has not been started here. No G5, Commander or Production.
+
+The recovered missing-client runner completed 8/8 with exit 0. Earlier client and
+server sanitizer invocations ended with SIGTERM/143; their successful segments
+are retained, not described as uninterrupted passes. Revalidate final-source
+required suites and inspect hosted results before calling the PR verified.
+Local/hosted G4 graphical fixtures are explicitly accelerated. Normal-duration
+first-level physical TEST acceptance remains pending for a later authorized upgrade.
+
+Prepare private TEST maintenance tooling and exact-source packages for owner review;
+never fabricate CI, authenticated backup/restore, migration rehearsal or root-owned
+cutover receipts. Existing privileged owner-session availability is not a completed
+cutover gate. Credential-backed screenshots stay disabled. Full client sanitizer
+coverage remains inconclusive; existing art remains proposed prototype presentation.
+
+## Historical checkpoint: Kepler scene/interface local visual review · 2026-12-10 UTC
 
 Active continuation branch: `visual/kepler-scene-interface`. Sole starting point:
 unpublished Driftjack prototype `d26cd19883259db9c7902e9587d88b0c56d349b1`, preserved

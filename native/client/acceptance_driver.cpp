@@ -157,7 +157,8 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
     std::cout << "ACCEPTANCE INPUT focus-cycle=1" << std::endl;
   }
   if (stageStarted_ == 0) stageStarted_ = now;
-  if (now - stageStarted_ > (phase_ == Phase::industry && stage_ == 11 ? 780.0 : (phase_ == Phase::hud || phase_ == Phase::art || phase_ == Phase::scene) ? soakSeconds_ + 60.0 : phase_ == Phase::soak ? kSoakStageTimeout : kStageTimeout)) {
+  const double researchTimeout=stage_==6?660.0:stage_==10?120.0:stage_==14?750.0:kStageTimeout;
+  if (now - stageStarted_ > (phase_ == Phase::research ? researchTimeout : phase_ == Phase::industry && stage_ == 11 ? 780.0 : (phase_ == Phase::hud || phase_ == Phase::art || phase_ == Phase::scene) ? soakSeconds_ + 60.0 : phase_ == Phase::soak ? kSoakStageTimeout : kStageTimeout)) {
     fail("stage-timeout:x=" + std::to_string(static_cast<int>(view.ship.x)) +
          ":y=" + std::to_string(static_cast<int>(view.ship.y)) +
          ":speed=" + std::to_string(static_cast<int>(flight::speed(view.ship))) +
@@ -436,6 +437,152 @@ void AcceptanceDriver::tick(const View& view, int width, int height, double now)
         std::cout << "ACCEPTANCE PASS phase=art" << std::endl; return;
     }
     return;
+  }
+
+  if(phase_==Phase::research || phase_==Phase::researchFixture) {
+    // Full-duration G4 route: ordinary SDL actions only. The harness seeds
+    // synthetic starting holdings before this process. Only the separately
+    // labelled researchFixture branch permits offline progress fixtures.
+    const bool fixture=phase_==Phase::researchFixture;
+    const int fixtureStep=fixture?static_cast<int>(soakSeconds_):1;
+    const auto fixtureDone=[&]{done_=true;std::cout<<"ACCEPTANCE PASS phase=research-fixture step="<<fixtureStep<<" ACCELERATED / OFFLINE REMAINING-TIME FIXTURE ONLY"<<std::endl;};
+    const auto tab=[&](int n){if(view.ui.industryTab==n)return true;click(view.ui,UiControlId::industryTab,n,width,height);nextAction_=now+.2;return false;};
+    const auto& s=view.ui.industryView;
+    const auto latest=[&](std::string_view recipe)->const industry::Job* {for(auto i=s.jobs.rbegin();i!=s.jobs.rend();++i)if(i->recipe==recipe)return &*i;return nullptr;};
+    const auto selectJob=[&](const industry::Job& j){
+      if(!tab(2))return false;
+      for(std::size_t n=0;n<s.jobs.size();++n)if(s.jobs[n].id==j.id){click(view.ui,UiControlId::industryRow,static_cast<int>(n),width,height);return true;}
+      return false;
+    };
+    const auto timedReady=[&](const industry::Job& j,std::int64_t expected){
+      if(j.durationMs!=expected){fail("research-pinned-duration");return false;}
+      if(j.phase!="ready")return false;
+      if(fixture){std::cout<<"RESEARCH FIXTURE ACCELERATED ready="<<j.recipe<<" duration-ms="<<j.durationMs<<std::endl;return true;}
+      const double elapsed=now-industryStarted_;
+      if(elapsed+.05<expected/1000.0){fail("research-early-completion");return false;}
+      std::cout<<"RESEARCH TIMED ready="<<j.recipe<<" elapsed="<<elapsed<<" duration-ms="<<j.durationMs<<std::endl;
+      return true;
+    };
+    if(view.ui.industryLoading)return;
+    switch(stage_) {
+      case 0:
+        if(view.ui.screen!=UiScreen::account||!view.commandReady||!view.ui.industryResearchNegotiated)return;
+        click(view.ui,UiControlId::accountName,-1,width,height);type("g4research");
+        click(view.ui,UiControlId::accountPassword,-1,width,height);type(kPassword);
+        click(view.ui,UiControlId::accountLogin,-1,width,height);advance(1,now);return;
+      case 1:
+        if(!view.authenticated||!view.ui.careerKnown)return;
+        if(!view.ui.career.introDismissed){if(view.ui.screen==UiScreen::help)click(view.ui,UiControlId::introDismiss,-1,width,height);nextAction_=now+.4;return;}
+        if((!fixture||fixtureStep==1)&&view.credits!=50000){fail("research-starting-credit-fixture");return;}
+        tap(SDLK_F6);advance(2,now);return;
+      case 2:
+        if(view.ui.screen!=UiScreen::outfitting||!view.ui.industryKnown)return;
+        click(view.ui,UiControlId::industryToggle,-1,width,height);advance(fixture&&fixtureStep>1?18:3,now);return;
+      case 3:
+        if(!tab(1))return;
+        click(view.ui,UiControlId::industryBuyOriginal,-1,width,height);advance(4,now);return;
+      case 4:
+        if(s.blueprints.size()!=1||!s.blueprints[0].original||view.credits!=35000)return;
+        researchOriginal_=s.blueprints[0].id;
+        click(view.ui,UiControlId::industryRow,0,width,height);advance(5,now);return;
+      case 5:
+        if(!tab(4)||view.ui.industryBlueprint!=researchOriginal_)return;
+        if(!capture("research-original-level-zero"))return;
+        click(view.ui,UiControlId::industryResearch,-1,width,height);industryStarted_=now;
+        std::cout<<(fixture?"RESEARCH FIXTURE ACCELERATED start=":"RESEARCH TIMED start=")<<"research-pulse-laser at="<<now<<" duration-ms=600000"<<std::endl;advance(6,now);return;
+      case 6: {
+        const auto* j=latest("research-pulse-laser");if(!j)return;
+        if(j->phase=="active"&&!capture("research-active-level-one"))return;
+        if(fixture&&fixtureStep==1&&j->phase=="active") {
+          if(j->durationMs!=600000||j->expectedLevel!=0||j->nextLevel!=1){fail("research-fixture-accepted-snapshot");return;}
+          fixtureDone();return;
+        }
+        if(j->phase!="ready")return;
+        if(!industry::blueprintLocked(s,researchOriginal_)){fail("research-ready-original-unlocked");return;}
+        if(!selectJob(*j)||!capture("research-ready-level-one"))return;
+        if(!timedReady(*j,600000))return;
+        industryJob_=j->id;advance(7,now);return;
+      }
+      case 7:
+        click(view.ui,UiControlId::industryClaim,-1,width,height);advance(8,now);return;
+      case 8: {
+        const auto* j=latest("research-pulse-laser");if(!j||j->phase!="claimed"||s.blueprints.size()!=1||s.blueprints[0].researchLevel!=1||view.credits!=34750)return;
+        if(industry::blueprintLocked(s,researchOriginal_)){fail("research-claim-lock-not-released");return;}
+        if(!tab(4)||!capture("research-level-one-claimed"))return;
+        advance(9,now);return;
+      }
+      case 9:
+        if(!tab(1))return;
+        click(view.ui,UiControlId::industryRow,0,width,height);click(view.ui,UiControlId::industryCopy,-1,width,height);industryStarted_=now;
+        std::cout<<(fixture?"RESEARCH FIXTURE ACCELERATED start=":"RESEARCH TIMED start=")<<"copy-pulse-laser at="<<now<<" duration-ms=60000"<<std::endl;advance(10,now);return;
+      case 10: {
+        const auto* j=latest("copy-pulse-laser");if(!j)return;
+        if(fixture&&fixtureStep==2&&j->phase=="active") {
+          if(j->durationMs!=60000||j->researchLevel!=1||j->sourceOriginal!=researchOriginal_){fail("research-fixture-copy-snapshot");return;}
+          if(!capture("research-fixture-copy-active"))return;
+          fixtureDone();return;
+        }
+        if(j->phase!="ready")return;
+        if(j->researchLevel!=1||j->sourceOriginal!=researchOriginal_){fail("research-copy-job-snapshot");return;}
+        if(!selectJob(*j)||!capture("research-copy-ready"))return;
+        if(!timedReady(*j,60000))return;
+        advance(11,now);return;
+      }
+      case 11:
+        click(view.ui,UiControlId::industryClaim,-1,width,height);advance(12,now);return;
+      case 12:
+        if(s.blueprints.size()!=2||!tab(1))return;
+        for(std::size_t n=0;n<s.blueprints.size();++n)if(!s.blueprints[n].original) {
+          const auto& b=s.blueprints[n];if(b.researchLevel!=1||b.sourceOriginal!=researchOriginal_||b.runs!=1){fail("research-inherited-copy-snapshot");return;}
+          researchCopy_=b.id;click(view.ui,UiControlId::industryRow,static_cast<int>(n),width,height);
+          if(!capture("research-inherited-copy"))return;
+          advance(13,now);return;
+        }return;
+      case 13:
+        if(!tab(0))return;
+        if(view.ui.scrollOffset<6){click(view.ui,UiControlId::industryNext,-1,width,height);nextAction_=now+.2;return;}
+        if(view.ui.industryBlueprint!=researchCopy_){fail("research-assembly-copy-selection");return;}
+        click(view.ui,UiControlId::industryRow,11,width,height);click(view.ui,UiControlId::industryStart,-1,width,height);industryStarted_=now;
+        std::cout<<(fixture?"RESEARCH FIXTURE ACCELERATED start=":"RESEARCH TIMED start=")<<"pulse-laser at="<<now<<" duration-ms=684000"<<std::endl;advance(14,now);return;
+      case 14: {
+        const auto* j=latest("pulse-laser");if(!j)return;
+        if(fixture&&fixtureStep==3&&j->phase=="active") {
+          if(j->durationMs!=684000||j->researchLevel!=1||j->blueprint!=researchCopy_||j->sourceOriginal!=researchOriginal_){fail("research-fixture-assembly-snapshot");return;}
+          if(!capture("research-fixture-assembly-active"))return;
+          fixtureDone();return;
+        }
+        if(j->phase!="ready")return;
+        if(j->researchLevel!=1||j->sourceOriginal!=researchOriginal_||j->blueprint!=researchCopy_){fail("research-assembly-snapshot");return;}
+        if(!selectJob(*j)||!capture("research-assembly-ready"))return;
+        if(!timedReady(*j,684000))return;
+        advance(15,now);return;
+      }
+      case 15:
+        click(view.ui,UiControlId::industryClaim,-1,width,height);advance(16,now);return;
+      case 16: {
+        const auto* j=latest("pulse-laser");if(!j||j->phase!="claimed"||view.credits!=34660)return;
+        if(s.blueprints.size()!=1||!s.blueprints[0].original||s.blueprints[0].researchLevel!=1||s.jobs.size()!=3||std::any_of(s.jobs.begin(),s.jobs.end(),[](const auto& job){return job.phase!="claimed";})){fail("research-final-conservation");return;}
+        int lasers=0;for(const auto& e:view.ui.inventoryAssets)if(e.definition=="pulse-laser"){++lasers;if(e.id!=j->output){fail("research-output-identity");return;}}
+        if(lasers!=1)return;
+        if(!capture("research-laser-claimed"))return;
+        if(auto* window=SDL_GL_GetCurrentWindow();!window||SDL_SetWindowFullscreen(window,SDL_WINDOW_FULLSCREEN_DESKTOP)!=0){fail("research-native-resize");return;}
+        advance(17,now);nextAction_=now+.4;return;
+      }
+      case 17:
+        if(!capture("research-laser-claimed-native"))return;
+        if(fixture){fixtureDone();return;}
+        done_=true;std::cout<<"ACCEPTANCE PASS phase=research level=1 research-ms=600000 copy-ms=60000 assembly-ms=684000 credits=34660 viewport="<<width<<"x"<<height<<std::endl;return;
+      case 18:
+        if(!fixture||!tab(1))return;
+        for(std::size_t n=0;n<s.blueprints.size();++n)if(s.blueprints[n].original) {
+          researchOriginal_=s.blueprints[n].id;
+          click(view.ui,UiControlId::industryRow,static_cast<int>(n),width,height);
+          if(fixtureStep==4){const auto* j=latest("pulse-laser");if(!j){fail("research-fixture-resume-missing-assembly");return;}researchCopy_=j->blueprint;}
+          advance(fixtureStep==2?6:fixtureStep==3?10:14,now);return;
+        }
+        fail("research-fixture-resume-missing-original");return;
+      default:return;
+    }
   }
 
   if (phase_ == Phase::industryOriginal) {

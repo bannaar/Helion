@@ -147,12 +147,13 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
       "PULSE LASER / 650 GSC / RANGE 240 / DAMAGE 25 / RECHARGE 1 SECOND");
     appendUiLine(batch, layout, 370, false, "UP/DOWN OR CLICK CONTRACT / ENTER ACCEPT OR TURN IN", muted);
   } else if (ui.screen == UiScreen::outfitting && ui.industryPanel) {
-    const char* tabs[] = {"1 RECIPES","2 BLUEPRINTS","3 JOBS","4 MATERIALS"};
-    for (int n = 0; n < 4; ++n) appendLine(batch,layout,30+n*230,130,1.4f,n == ui.industryTab ? teal : muted,tabs[n],210);
+    const char* tabs[] = {"1 RECIPES","2 BLUEPRINTS","3 JOBS","4 MATERIALS","5 RESEARCH"};
+    for (int n = 0; n < 5; ++n) appendLine(batch,layout,30+n*184,130,1.4f,n == ui.industryTab ? teal : muted,tabs[n],164);
     appendUiLine(batch,layout,158,false,"KEPLER INDUSTRY / " + std::string(ui.industryLoading ? "LOADING" : "SERVER-VALIDATED") + " / ONE ACTIVE + ONE QUEUED",muted);
     const int last = std::min(industryRowCount(ui),ui.scrollOffset+kIndustryVisibleRows);
     for (int row = ui.scrollOffset; row < last; ++row) appendUiLine(batch,layout,182+(row-ui.scrollOffset)*27,ui.selected == row,industryRowLabel(ui,row));
     const auto shortId = [](const std::string& id) { return id.empty() ? std::string("SELECT OWN BLUEPRINT") : id.substr(id.size() > 24 ? id.size()-24 : 0); };
+    const auto selectedBlueprint=std::find_if(ui.industryView.blueprints.begin(),ui.industryView.blueprints.end(),[&](const auto& b){return b.id==ui.industryBlueprint;});
     if (ui.industryTab == 0 && ui.selected >= 0 && ui.selected < static_cast<int>(industry::recipes().size())) {
       const auto& r = industry::recipes()[static_cast<std::size_t>(ui.selected)];
       std::vector<std::string> inputs;
@@ -167,10 +168,40 @@ void buildUiScreenText(CockpitTextBatch& batch, const HudLayout& layout,
       appendLine(batch,layout,30,378,1.15f,teal,"OUTPUT / " + output,900);
     }
     if (ui.industryTab == 3) appendLine(batch,layout,30,355,1.2f,teal,"VEINS / FERROUS -240,-160 / COPPER -280,-80 / SILICATE -280,0",900);
-    if (ui.industryTab == 1) appendLine(batch,layout,30,355,1.2f,muted,"SELECT OWN BLUEPRINT / COPIES HAVE ONE RUN / COPYING REQUIRES ORIGINAL",900);
-    if (ui.industryTab == 2) appendLine(batch,layout,30,355,1.2f,muted,"QUEUED CANCEL REFUNDS / ACTIVE CANCEL CONSUMES INPUTS, FEE AND RUN",900);
-    appendUiLine(batch,layout,397,false,"BLUEPRINT / " + shortId(ui.industryBlueprint),muted);
-    appendUiLine(batch,layout,463,false,"SERVER DOWNTIME PAUSES WORK / FEES CONSUMED AT START / CLAIM ONCE",muted);
+    if (ui.industryTab == 1) {
+      appendLine(batch,layout,30,347,1.15f,muted,"VENDOR ORIGINAL 15000 GSC / LEVEL-ZERO COPY 50 GSC / COPY JOB 50 GSC, 60 S",900);
+      if(selectedBlueprint!=ui.industryView.blueprints.end()) {
+        appendLine(batch,layout,30,368,1.15f,teal,"TIME LEVEL "+std::to_string(selectedBlueprint->researchLevel)+" / ASSEMBLY "+std::to_string(industry::assemblyDurationMs(720000,selectedBlueprint->researchLevel)/1000)+" S / "+(industry::blueprintLocked(ui.industryView,selectedBlueprint->id)?"LOCKED BY JOB":"AVAILABLE"),900);
+      }
+    }
+    if (ui.industryTab == 2) {
+      const auto j=std::find_if(ui.industryView.jobs.begin(),ui.industryView.jobs.end(),[&](const auto& job){return job.id==ui.industryJob;});
+      if(j!=ui.industryView.jobs.end()) {
+        appendLine(batch,layout,30,347,1.15f,teal,"PINNED / TIME LEVEL "+std::to_string(j->researchLevel)+" / "+std::to_string(j->durationMs/1000)+" PRODUCTIVE S / FEE "+std::to_string(j->fee)+" GSC",900);
+        const bool research=j->nextLevel>0;
+        const std::string status=j->phase=="ready"?(research?"READY / CLAIM UPGRADE ONCE / ORIGINAL REMAINS LOCKED":"READY / CLAIM OUTPUT ONCE / NO CANCEL REFUND"):
+          j->phase=="queued"?"QUEUED / CANCEL RELEASES RESERVATIONS AND REFUNDS RESERVED FEE":
+          j->phase=="active"?(research?"ACTIVE / CANCEL FORFEITS FEE / NO LEVEL GAIN":"ACTIVE / CANCEL FORFEITS CONSUMED INPUTS, FEE AND RUN"):
+          j->phase=="claimed"?"CLAIMED / NO SECOND DELIVERY OR UPGRADE":"CANCELLED / NO OUTPUT OR UPGRADE";
+        appendLine(batch,layout,30,369,1.1f,muted,status,900);
+      } else appendLine(batch,layout,30,355,1.2f,muted,"SELECT A JOB / CLAIM READY WORK / CANCEL QUEUED OR ACTIVE WORK",900);
+    }
+    if(ui.industryTab==4) {
+      if(selectedBlueprint!=ui.industryView.blueprints.end()) {
+        const auto& b=*selectedBlueprint;
+        appendLine(batch,layout,30,340,1.15f,teal,"CURRENT / TIME LEVEL "+std::to_string(b.researchLevel)+" / TOTAL REDUCTION "+std::to_string(b.researchLevel*5)+"% / ASSEMBLY "+std::to_string(industry::assemblyDurationMs(720000,b.researchLevel)/1000)+" S",900);
+        if(b.researchLevel<industry::kMaxResearchLevel) {
+          const auto next=b.researchLevel+1;
+          appendLine(batch,layout,30,361,1.15f,white,"NEXT / LEVEL "+std::to_string(next)+" / "+std::to_string(industry::researchFee(next))+" GSC / "+std::to_string(industry::researchDurationMs(next)/60000)+" PRODUCTIVE MIN / ASSEMBLY "+std::to_string(industry::assemblyDurationMs(720000,next)/1000)+" S",900);
+        } else appendLine(batch,layout,30,361,1.15f,white,"LEVEL THREE CAP / NO FURTHER UPGRADE",900);
+      }
+      const auto reason=industryResearchBlockedReason(ui);
+      appendLine(batch,layout,30,386,1.1f,reason.empty()?teal:amber,reason.empty()?"READY / ORIGINAL LOCKED UNTIL CLAIM OR CANCELLATION":reason,900);
+      appendLine(batch,layout,30,461,1.0f,muted,"BLUEPRINT / "+shortId(ui.industryBlueprint)+" / COPIES KEEP THEIR ACCEPTED LEVEL FOREVER",900);
+    } else {
+      appendUiLine(batch,layout,397,false,"BLUEPRINT / " + shortId(ui.industryBlueprint),muted);
+      appendUiLine(batch,layout,463,false,"SERVER DOWNTIME PAUSES WORK / FEES CONSUMED AT START / CLAIM ONCE",muted);
+    }
   } else if (ui.screen == UiScreen::outfitting && ui.inventoryPanel) {
     const char* resources[] = {"ORE", "FOOD", "PARTS"};
     for (int r = 0; r < 3; ++r)

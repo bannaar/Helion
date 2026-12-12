@@ -56,7 +56,9 @@ Request parseRequest(std::string_view line) {
     std::getline(input, request.payload);
   } else if (command == "INDUSTRY") {
     std::string extra;
-    if (!(input >> request.first >> request.second) || request.first != "LIST" || request.second.size() > 4 || (input >> extra)) {
+    if (!(input >> request.first >> request.second) ||
+        (request.first != "LIST" && request.first != "CAPABILITY") ||
+        request.second.size() > (request.first == "LIST" ? 4u : 32u) || (input >> extra)) {
       request.error = "usage=INDUSTRY LIST offset"; return request;
     }
     request.command = Command::industry;

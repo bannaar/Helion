@@ -127,7 +127,8 @@ std::string createBackup(const std::string& data, const EnvironmentPolicy& polic
   const auto payload = readPrivateFile(data, kMaxPersistenceBytes);
   const auto path = backupPath(data, id);
   const bool industry = payload.find("V\tINDUSTRY\t1\n") != std::string::npos;
-  const auto compatibility = industry ? " persistence-industry1-inventory2-admin1 native-0.2.4 " :
+  const bool research = payload.find("V\tINDUSTRY\t2\n") != std::string::npos;
+  const auto compatibility = research ? " persistence-industry2-inventory2-admin1 native-0.2.6 " : industry ? " persistence-industry1-inventory2-admin1 native-0.2.4 " :
                                         " persistence-inventory2-admin1 native-0.2.0 ";
   const auto header = "HELION_BACKUP_V1 " + identity(policy) + " " + id + " " +
     std::to_string(std::time(nullptr)) + compatibility + digest(payload) + "\n";
@@ -155,8 +156,9 @@ std::string readBackup(const std::string& data, const EnvironmentPolicy& policy,
   std::string version, env, instance, economy, backupId, timestamp, format, build, checksum, extra;
   const auto payload = std::string_view(bytes).substr(end + 1);
   const bool industry = payload.find("V\tINDUSTRY\t1\n") != std::string_view::npos;
-  const auto expectedFormat = industry ? "persistence-industry1-inventory2-admin1" : "persistence-inventory2-admin1";
-  const auto expectedBuild = industry ? "native-0.2.4" : "native-0.2.0";
+  const bool research = payload.find("V\tINDUSTRY\t2\n") != std::string_view::npos;
+  const auto expectedFormat = research ? "persistence-industry2-inventory2-admin1" : industry ? "persistence-industry1-inventory2-admin1" : "persistence-inventory2-admin1";
+  const auto expectedBuild = research ? "native-0.2.6" : industry ? "native-0.2.4" : "native-0.2.0";
   if (!(header >> version >> env >> instance >> economy >> backupId >> timestamp >> format >> build >> checksum) ||
       (header >> extra) || version != "HELION_BACKUP_V1" || env + " " + instance + " " + economy != identity(policy) ||
       backupId != id || timestamp.empty() || timestamp.find_first_not_of("0123456789") != std::string::npos ||

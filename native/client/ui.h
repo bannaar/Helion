@@ -66,7 +66,7 @@ enum class UiControlId {
   inventoryWithdraw, inventoryFit, inventoryUnfit, inventoryPrevious,
   inventoryNext, inventorySlotPrevious, inventorySlotNext,
   industryToggle, industryTab, industryRow, industryStart, industryClaim, industryCancel,
-  industryBuyOriginal, industryBuyCopy, industryCopy, industryStore, industryWithdraw,
+  industryBuyOriginal, industryBuyCopy, industryCopy, industryResearch, industryStore, industryWithdraw,
   industryPrevious, industryNext, industryRefresh, extractFerrous, extractCopper, extractSilicate,
   flightDetails, flightStation
 };
@@ -194,6 +194,8 @@ struct UiState {
   std::array<std::string, 4> fittedModules{};
   bool inventoryKnown = false, inventoryPanel = false, oreDelivered = false;
   bool industryAvailable = false, industryPanel = false, industryLoading = false, industryKnown = false;
+  bool industryResearchAvailable = false, industryResearchNegotiated = false;
+  int industryCredits = 0;
   int industryTab = 0, industryOffset = 0, industryNext = -1;
   std::string industryBlueprint, industryJob, industryStation;
   industry::State industryView, industryPendingView;
@@ -226,6 +228,7 @@ std::string uiInventoryAddress(const UiState& state);
 bool readInventoryLine(UiState& state, std::string_view line);
 int industryRowCount(const UiState&);
 std::string industryRowLabel(const UiState&, int row);
+std::string industryResearchBlockedReason(const UiState&);
 bool readIndustryLine(UiState&, std::string_view);
 void populateUiDerived(UiState& state, const flight::State& ship);
 

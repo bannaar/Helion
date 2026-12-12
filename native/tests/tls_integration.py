@@ -96,9 +96,13 @@ def start_server(binary, root, cert, key, database='tls.db', extra=None):
         # never to ordinary server startup or operational data.
         fixture.chmod(0o600)
         run(command + ['--inventory-migration', 'apply'])
-    if fixture.is_file() and not fixture.is_symlink() and b'V\tINDUSTRY\t1\n' not in fixture.read_bytes():
+    if fixture.is_file() and not fixture.is_symlink() and not any(v in fixture.read_bytes() for v in (b'V\tINDUSTRY\t1\n', b'V\tINDUSTRY\t2\n')):
         fixture.chmod(0o600)
         run(command + ['--industry-migration', 'apply'])
+    if fixture.is_file() and not fixture.is_symlink() and b'V\tINDUSTRY\t1\n' in fixture.read_bytes():
+        # Explicit conversion of a disposable old fixture, never operational startup.
+        fixture.chmod(0o600)
+        run(command + ['--research-migration', 'apply'])
     process = subprocess.Popen(command,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
